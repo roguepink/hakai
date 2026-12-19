@@ -18,6 +18,8 @@ export const Damage = {
       return ev;
     }
     if (mat === 'wall') { ev.push({ type: 'hole', obj }); if (dead) ev.push({ type: 'break', obj, cause }); return ev; }
+    // 吊り荷(照明以外で drop を持つ物): 壊れる代わりに落ちる。床で壊れる
+    if (dead && obj.drop && !obj.dropped) { obj.dropped = true; ev.push({ type: 'drop', obj, cause }); return ev; }
     if (dead) { ev.push({ type: 'break', obj, cause }); return ev; }
 
     // まだ生きている: 素材ごとの 1発の見た目

@@ -11,6 +11,7 @@ import { Debris } from './debris.js';
 import { Fx } from './fx.js';
 import { Gun } from './gun.js';
 import { Audio } from './audio.js';
+import { SFX } from './audio-sfx.js';
 import { Score } from './score.js';
 import { UI } from './ui.js';
 import { Records } from './records.js';
@@ -28,6 +29,7 @@ export const Game = {
   lamps: [], hinted: false,
 
   async init() {
+    if (HASH.has('sfx')) { this.sfxPage(); return; }   // 音の確認ページ(#sfx)。ゲームは始めない
     const app = document.getElementById('app');
     const ok = Engine.init(app);
     if (!ok) { Fallback.show('no-webgl'); window.__game = this; return; }
@@ -78,6 +80,29 @@ export const Game = {
     else if (HASH.has('select')) { await this.demoLoad(); this.toSelect(); }
     else await this.toTitle();
     requestAnimationFrame((t) => { this.last = t; this.loop(t); });
+  },
+
+  // 音の確認ページ(設計書 5-4): 音の名前のボタンが並ぶだけ。スマホで押して聞く
+  sfxPage() {
+    window.__game = { sfx: true, Audio };
+    Audio.init(); Audio.muted = false;
+    document.body.className = 'st-sfx';
+    for (const id of ['title', 'select', 'loading', 'hud', 'pause', 'result', 'floats']) { const el = document.getElementById(id); if (el) el.classList.add('hidden'); }
+    const wrap = document.createElement('div');
+    wrap.id = 'sfxPage';
+    wrap.style.cssText = 'position:fixed;inset:0;overflow:auto;background:#0b0a12;color:#fff;padding:16px;font:16px/1.4 system-ui,sans-serif;z-index:50;-webkit-overflow-scrolling:touch';
+    wrap.innerHTML = '<h2 style="margin:4px 0 10px;font-size:20px">音の確認(' + Object.keys(SFX).length + '種)</h2><p style="margin:0 0 12px;color:#aaa;font-size:14px">ボタンを押すと その音が鳴ります。ピアノ・金管は押すたびに音階が変わります。</p>';
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px';
+    let note = 0, combo = 0;
+    for (const name of Object.keys(SFX)) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+      b.style.cssText = 'padding:12px 4px;font-size:15px;font-weight:700;border:0;border-radius:10px;background:#2a2740;color:#ffe066';
+      b.addEventListener('click', () => { Audio.unlock(); note = (note + 1) % 8; combo = name === 'combo' ? combo + 1 : combo; setTimeout(() => Audio.play(name, { note, n: combo, size: 0.6 }), 10); });
+      grid.appendChild(b);
+    }
+    wrap.appendChild(grid);
+    document.body.appendChild(wrap);
   },
 
   _applyQuality() { Parts.setGlassAlpha(Engine.prof.glassAlpha); Debris.setQuality(Engine.prof); Fx.setQuality(Engine.prof); if (World.shadows) World.shadows.visible = Engine.prof.shadows !== false; },
@@ -206,9 +231,11 @@ export const Game = {
     const demo = this.demo && this.state !== 'play';
     const snd = (name, opt) => { if (!demo) Audio.play(name, opt); };
     const size = obj.maxDim;
+    let hitSound = true;
     for (const ev of evs) {
       switch (ev.type) {
         case 'dent':
+          if (this._breakGlassPart(obj, point, normal, snd)) { hitSound = false; break; }   // 洗濯機の窓・画面のガラスが先に割れる
           Fx.decal(obj, point, normal, 'dent', 0.14 + size * 0.05); Fx.sparks(point, 20, 0xffb347, { speed: 3, normal, life: 0.4 });
           this._squash(obj, normal, 0.9); snd(obj.mat === 'soft' ? 'soft' : 'dent', { size }); if (!demo) Engine.shake(0.1);
           break;
@@ -222,6 +249,7 @@ export const Game = {
           snd(obj.mat === 'stone' ? 'stone' : 'crack', { size, vol: 0.6 }); if (obj.mat === 'stone') Fx.dust(point, 6);
           break;
         case 'chip':
+          if (obj.kind === 'neon') { this._neonPop(obj, point, snd); hitSound = false; break; }   // ネオンは 1発ごとに 1文字消える
           this._shrink(obj, 0.9); Debris.spawn(obj.box, obj.spec.color || obj.M && 0xaaaaaa, 4, { shape: obj.M.debris.shape, life: 1.5, dir: normal, size: 0.06 });
           snd(obj.mat === 'stone' ? 'stone' : 'crack', { size, vol: 0.7 }); if (obj.mat === 'stone') Fx.dust(point, 6);
           break;
@@ -231,11 +259,42 @@ export const Game = {
           obj.hp = 1;   // 落ちている間は生きている(床で壊れる)
           Chain.drop(obj, (obj.drop && obj.drop.damage) || 6, (obj.drop && obj.drop.radius) || 0.9, 'drop');
           break;
-        case 'break': this.breakObject(obj, point, normal, cause); break;
-        case 'explode': Chain.scheduleExplode(obj, (obj.explode && obj.explode.delay) || 0.15); break;
-        case 'roll': if (!obj.rolling) { const d = (obj.roll && obj.roll.dir) || [0, 0, -1]; Chain.roll(obj, d, (obj.roll && obj.roll.speed) || CONFIG.ROLL_SPEED); snd('roll'); } break;
+        case 'break': this.breakObject(obj, point, normal, cause); hitSound = false; break;
+        case 'explode': Chain.scheduleExplode(obj, (obj.explode && obj.explode.delay) || 0.15); hitSound = false; break;
+        case 'roll':
+          if (!obj.rolling && obj.group && obj.group.position.y > 0.05) { Chain.drop(obj, 1, obj.radius, 'chain'); snd('fall', { vol: 0.5 }); break; }   // 棚の上のボールは まず落ちてから(床で転がる)
+          if (!obj.rolling) {   // 撃った向きの反対(カメラから見て奥)へ転がる。ステージで dir を書けばそちらへ
+            let d = obj.roll && obj.roll.dir;
+            if (!d) { _n.copy(obj.center).sub(Engine.camera.position); _n.y = 0; d = [_n.x, 0, _n.z]; }
+            Chain.roll(obj, d, (obj.roll && obj.roll.speed) || CONFIG.ROLL_SPEED, obj.roll && obj.roll.hitPad); snd('roll');
+          }
+          break;
       }
     }
+    // 楽器: 1発ごとに その楽器の音(壊れたときは breakObject が鳴らす)。ドラ(gong)は揺れも
+    if (hitSound && obj.sound && obj.alive && evs.length) { snd(obj.sound === 'harp' ? 'pluck' : obj.sound, { size, note: obj.spec.note, vol: 0.8 }); }
+    if (obj.def && obj.def.shakeHit && !demo && evs.length) Engine.shake(obj.def.shakeHit);
+  },
+
+  // 金属の物についているガラス(tag 'glass')を先に割る。割ったら true
+  _breakGlassPart(obj, point, normal, snd) {
+    if (!obj.group) return false;
+    const gl = obj.group.children.find((m) => m.isMesh && m.visible && m.userData.tag === 'glass');
+    if (!gl) return false;
+    gl.visible = false;
+    const b = new THREE.Box3().setFromObject(gl);
+    Debris.spawn(b, 0xdff4ff, 8, { shape: 'shard', life: 1.8, sparkle: true, dir: normal });
+    Fx.sparks(point, 8, 0xffffff, { speed: 2, life: 0.3 }); Fx.ring(point, false);
+    snd('glass', { size: obj.maxDim * 0.5, vol: 0.8 });
+    return true;
+  },
+  // ネオンの文字を 1つ消す
+  _neonPop(obj, point, snd) {
+    if (!obj.group) return;
+    const letters = obj.group.children.filter((m) => m.isMesh && m.visible && m.userData.tag === 'letter');
+    const m = letters.length ? letters[(Math.random() * letters.length) | 0] : null;
+    if (m) { m.visible = false; const b = new THREE.Box3().setFromObject(m); Debris.spawn(b, obj.spec.color || obj.def.color, 5, { shape: 'shard', life: 1.5, sparkle: true, size: 0.05 }); Fx.sparks(b.getCenter(_v), 10, 0xffffff, { speed: 1.5, life: 0.3 }); }
+    snd('neonPop');
   },
 
   // へこみ: 当たった側の軸を 10% つぶす
@@ -249,7 +308,8 @@ export const Game = {
   // 金属の部品が外れる: 子メッシュを1つ消して、その箱の形で破片に
   _detach(obj, point, normal) {
     if (!obj.group) return;
-    const kids = obj.group.children.filter((m) => m.isMesh && m.visible && m.userData.tag !== 'body');
+    let kids = obj.group.children.filter((m) => m.isMesh && m.visible && m.userData.tag !== 'body');
+    const doors = kids.filter((m) => m.userData.tag === 'door'); if (doors.length) kids = doors;   // 冷蔵庫は扉が先に外れる
     const m = kids.length ? kids[(Math.random() * kids.length) | 0] : null;
     if (m) { const b = new THREE.Box3().setFromObject(m); Debris.spawn(b, m.material.color, 3, { shape: 'chunk', life: 2.5, dir: normal, power: 0.8 }); m.visible = false; }
     Fx.sparks(point, 12, 0xffb347, { speed: 3, normal });
@@ -261,31 +321,45 @@ export const Game = {
     const demo = this.demo && this.state !== 'play';
     const M = obj.M, box = obj.box, size = obj.maxDim;
     World.destroy(obj);
-    const color = obj.mat === 'glass' || obj.mat === 'lamp' ? 0xdff4ff : (obj.spec.color || obj.def && obj.def.color || 0xaaaaaa);
-    const cnt = M.debris.count, n = Math.round(cnt[0] + Math.random() * (cnt[1] - cnt[0]));
-    Debris.spawn(box, color, n, { shape: M.debris.shape, life: M.debris.life, sparkle: !!M.sparkle, gravity: M.debris.gravity, dir: normal, power: cause === 'explode' ? 1.6 : 1 });
+    const color = obj.mat === 'glass' || (obj.mat === 'lamp' && obj.kind !== 'mirrorBall') ? 0xdff4ff : (obj.spec.color || obj.def && obj.def.color || 0xaaaaaa);
+    const dbo = obj.spec.debris || (obj.def && obj.def.debris) || {};   // 部品ごとの破片の上書き(ミラーボール 40 など)
+    const cnt = dbo.count || M.debris.count, n = Math.round(cnt[0] + Math.random() * (cnt[1] - cnt[0]));
+    Debris.spawn(box, color, n, { shape: dbo.shape || M.debris.shape, size: dbo.size, life: M.debris.life, sparkle: !!M.sparkle || obj.kind === 'mirrorBall', gravity: M.debris.gravity, dir: normal, power: cause === 'explode' ? 1.6 : 1 });
     const c = obj.center;
-    if (obj.mat === 'glass' || obj.mat === 'lamp') { Fx.sparks(c, 10, 0xffffff, { speed: 2, life: 0.3 }); Fx.ring(c, size > 1); }
+    if (obj.mat === 'glass' || obj.mat === 'lamp') { Fx.sparks(c, obj.kind === 'mirrorBall' ? 40 : 10, 0xffffff, { speed: obj.kind === 'mirrorBall' ? 4 : 2, life: 0.4 }); Fx.ring(c, size > 1); }
     else if (obj.mat === 'bottle') { Fx.water(c, M.water || 6); }
     else if (obj.mat === 'metal') { Fx.sparks(c, M.sparks || 20, 0xffb347, { speed: 4 }); }
     else if (obj.mat === 'stone' || obj.mat === 'wall') { for (let i = 0; i < 3; i++) Fx.puff(c, 0.3 + size * 0.3, 0xbbbbbb, 1.0); }
     else if (obj.mat === 'soft') { Fx.sparks(c, 6, 0xffffff, { speed: 1, gravity: 0.2, life: 0.8 }); }
     if (obj.mat === 'lamp') { Debris.spawn(box, 0x9a9aa0, 4, { shape: 'chunk', life: 2.5 }); }
-    if (!demo) Audio.play(M.sound, { size });
-    if (demo) { Chain.release(obj, 'chain'); this.updateLight(); return; }
+    if (obj.kind === 'tv' || obj.kind === 'neon') { Fx.sparks(c, 16, 0x9ad6ff, { speed: 3, life: 0.5 }); }   // 画面の青白い火花
+    if (!demo) { Audio.play(M.sound, { size }); if (obj.sound) Audio.play(obj.sound, { size, note: obj.spec.note }); }   // 楽器は 壊れる音+その楽器の音
+    if (obj.def && obj.def.crash && !demo) { Engine.shake(CONFIG.SHAKE_HUGE); Engine.hitStop(CONFIG.HITSTOP_BIG); if (Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE)) Audio.setSlow(true); }
+    // 中の物が転がり出る(自販機のガラス → 缶)
+    const rollers = World.rollOn && World.rollOn.get(obj.id);
+    if (rollers) for (const r of rollers) { if (!r.alive || r.rolling || !r.group) continue; const g = r.group; g.position.y = 0; g.position.z += 0.35; g.rotation.z = Math.PI / 2; World.refreshBox(r); const rd = (r.roll && r.roll.dir) || [0, 0, -1]; Chain.roll(r, rd, ((r.roll && r.roll.speed) || 3) * (0.8 + Math.random() * 0.4), 0.06); }
+    if (rollers && rollers.length && !demo) Audio.play('can', { vol: 1.2 });
+    // 火花の飛び火(テレビ → 隣のテレビ・ピン → 隣のピン): 半径内の同じ kind に確率で、少し遅れて 1ダメージ
+    if (obj.spark) {
+      const sp = obj.spark; World.inRadius(c, sp.radius || 1.2, _list);
+      let k = 0;
+      for (const t of _list) { if (t === obj || !t.alive || t.falling || t.kind !== obj.kind || Math.random() > (sp.chance || 0.35)) continue; k++; const tt = t; Chain.timers.push({ t: (sp.delay || 0.25) * (1 + 0.3 * Math.random()), fn: () => { if (tt.alive && !tt.falling) { if (obj.kind === 'tv') Fx.sparks(tt.center, 10, 0x9ad6ff, { speed: 2, life: 0.3 }); this.applyHit(tt, tt.center, UP, 1, 'chain'); } } }); }
+      if (k && !demo && obj.kind === 'tv') Audio.play('zap', { vol: 0.8 });
+    }
+    if (demo) { Chain.release(obj, 'chain'); this._dropHolders(obj); this.updateLight(); return; }
 
     // 点・コンボ・字
     const chain = cause !== 'shot';
     const r = Score.onDestroy(obj, chain);
     Engine.project(c, _scr);
     if (_scr.z < 1) UI.float(_scr.x, _scr.y - 10, '+' + r.pts + (chain ? ' まきこみ!' : ''), (chain ? 'chain ' : '') + (r.big ? 'big' : ''));
-    Audio.play('combo', { n: r.combo });
+    Audio.play('combo', { n: r.combo, piano: this.stage && this.stage.comboTone === 'piano' });
     if (r.comboBig) { UI.comboBig(r.combo); Audio.play('comboBig'); }
     if (r.big) { Engine.shake(CONFIG.SHAKE_BIG); Engine.hitStop(CONFIG.HITSTOP_BIG); }
     else if (obj.mat === 'wood' || obj.mat === 'metal' || obj.mat === 'stone') Engine.shake(CONFIG.SHAKE_BREAK);
     else if (obj.mat === 'lamp') Engine.shake(CONFIG.SHAKE_BIG);
     // 巻きこみ: 乗っていた物・積み荷
-    const dropped = Chain.release(obj, 'chain');
+    const dropped = Chain.release(obj, 'chain') + this._dropHolders(obj);
     if (dropped > 0) Audio.play('fall', { vol: 0.6 });
     if (dropped >= 5 && Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE)) Audio.setSlow(true);
     // 壁
@@ -296,15 +370,27 @@ export const Game = {
     if (Score.ratio() >= 1 && this.state === 'play') this.onPerfect();
   },
 
+  // 支え(needs)の全部が壊れた物を落とす(ピアノの脚 3本 → 胴)。返り値: 落とした数
+  _dropHolders(obj) {
+    if (!obj.holders) return 0;
+    let n = 0;
+    for (const h of obj.holders) {
+      if (!h.alive || h.falling || !h.needsList.every((s) => !s.alive)) continue;
+      h.hp = 1;
+      if (Chain.drop(h, (h.def && h.def.dropDamage) || 10, (h.def && h.def.dropRadius) || 1.2, 'drop')) { n++; Audio.play('snap'); Audio.play('fall', { size: h.maxDim }); }
+    }
+    return n;
+  },
+
   onLand(rec, breaks) {
     const o = rec.obj; if (!o.alive) return;
     const demo = this.demo && this.state !== 'play';
     if (!demo) { Audio.play('thud', { size: o.maxDim, vol: 0.8 }); Engine.shake(o.maxDim > 0.8 ? CONFIG.SHAKE_BIG : 0.25); }
     o.center.copy(o.group.position); o.center.y += o.size[1] / 2;
     if (breaks || o.mat === 'lamp') { this.breakObject(o, o.center, UP, rec.cause === 'drop' ? 'drop' : 'chain'); return; }
-    // 金属・石は 2 ダメージ。残れば床に置かれる
+    // 金属・石は 2 ダメージ。残れば床に置かれる。転がる物(ボール)は 落ちた先で転がり出す
     World.refreshBox(o);
-    this.applyHit(o, o.center, UP, CONFIG.FALL_BREAK_DAMAGE, 'chain');
+    this.applyHit(o, o.center, UP, o.mat === 'roll' ? 0 : CONFIG.FALL_BREAK_DAMAGE, 'chain');
     if (o.alive) World.setShadow(o, o.group.position.x, 0.006, o.group.position.z, 1);
   },
   onExplode(obj) {
@@ -328,15 +414,29 @@ export const Game = {
   },
   onCollapse(wall) {
     Audio.play('collapse'); Engine.shake(CONFIG.SHAKE_HUGE);
-    World.destroy(wall);
+    if (!World.destroy(wall)) return;
+    Score.onDestroy(wall, false);   // 壁も「壊した数」に入れる(1枚で 1つ)
     const b = Score.bonus('collapse');
     Engine.project(wall.center, _scr); if (_scr.z < 1) UI.float(_scr.x, _scr.y, '+' + b + ' 崩れた!', 'big');
     for (let i = 0; i < 6; i++) Fx.puff(wall.center, 0.8, 0xcccccc, 1.4);
     Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE);
+    for (const l of World.checkLinks()) this.handleLink(l);
     if (Score.ratio() >= 1 && this.state === 'play') this.onPerfect();
   },
   handleLink(l) {
-    if (l.do === 'papers') {
+    if (l.do === 'strike') {   // 1レーンのピン 10本 全部倒れた
+      const b = Score.bonus('strike');
+      UI.big('ストライク!', 'gold', 1.5); Audio.play('strike'); Engine.shake(CONFIG.SHAKE_BIG);
+      if (Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE)) Audio.setSlow(true);
+      const grp = World.groups.get(l.of); if (grp && grp.length) { Engine.project(grp[0].center, _scr); if (_scr.z < 1) UI.float(_scr.x, _scr.y - 30, '+' + b, 'gold'); }
+      for (let i = 0; i < 2; i++) { _v.set((Math.random() - 0.5) * 2, 1.5 + Math.random(), -8 - Math.random() * 3); Fx.sparks(_v, 30, 0xffd166, { speed: 3, gravity: 0.5, up: 1.2, life: 1.0 }); }
+    } else if (l.do === 'reveal') {   // 壁・シャッターが崩れて 外の光が差しこむ(背景と光が変わる)
+      const w = l.what || {};
+      if (w.sky) Engine.hemi.color.set(w.sky); if (w.ground) Engine.hemi.groundColor.set(w.ground);
+      if (w.power != null) Engine.hemiBase = w.power; if (w.sunColor) Engine.sun.color.set(w.sunColor); if (w.sunPower != null) Engine.sun.userData.base = w.sunPower;
+      if (w.back) World.setBack(w.back); if (w.bg) Engine.scene.background.set(w.bg);
+      this.updateLight(); Audio.play('wind'); Fx.flash(0.35);
+    } else if (l.do === 'papers') {
       const w = l.what || {}; _v.fromArray(w.pos || [0, 1.5, -10]);
       const b = new THREE.Box3().setFromCenterAndSize(_v, new THREE.Vector3(5, 2, 1));
       Debris.spawn(b, 0xffffff, w.count || 20, { shape: 'shard', life: 3, gravity: 0.15, power: 1.2 });
@@ -377,6 +477,8 @@ export const Game = {
       Chain.step(dt);
       Debris.update(dt);
       this._lampAnim(dt);
+      for (const o of World.spinners) if (o.alive && o.group && !o.falling) o.group.rotation.y += o.def.spin * dt;   // ミラーボールが回る
+      if (st === 'play') for (const rec of Chain.rolling) if (rec.sndT <= 0) { rec.sndT = 0.3; Audio.play('rollLoop', { vol: Math.min(1, Math.hypot(rec.vx, rec.vz) / 6), size: rec.obj.maxDim }); }   // 転がっている間「ゴロゴロ」
     }
     // 自動で撃つ(確認用・1秒 6発・生きている物をランダムに)
     if (this.auto && st === 'play') {

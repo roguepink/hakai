@@ -44,15 +44,17 @@ export const Chain = {
 
   // 壁ブロックの崩れ: 残りのブロックを落とす
   collapse(wall, cause) {
-    wall.alive = false;
+    if (wall._collapsing) return; wall._collapsing = true;
     for (const b of wall.blocks) if (b.alive) this.drop(b, 1, b.radius * 0.8, cause || 'collapse');
-    if (this.onCollapse) this.onCollapse(wall);
+    if (this.onCollapse) this.onCollapse(wall);   // main が World.destroy(wall) で「壊した数」に入れる(ここで alive を消すと数えられない)
   },
 
-  roll(obj, dir, speed) {
+  roll(obj, dir, speed, hitPad) {
     if (!obj.alive || !obj.group) return;
-    const rec = { obj, vx: dir[0] * speed, vz: dir[2] * speed, hit: new Set() };
+    const L = Math.hypot(dir[0], dir[2]) || 1;
+    const rec = { obj, vx: dir[0] / L * speed, vz: dir[2] / L * speed, hit: new Set(), hitPad: hitPad, sndT: 0 };
     obj.rolling = rec; this.rolling.push(rec);
+    return rec;
   },
 
   step(dt) {
@@ -94,8 +96,13 @@ export const Chain = {
       rec.vx -= rec.vx / sp * f; rec.vz -= rec.vz / sp * f;
       o.center.set(g.position.x, g.position.y + o.size[1] / 2, g.position.z);
       World.setShadow(o, g.position.x, 0.006, g.position.z, 1);
-      World.hitTargets(o.center, o.radius + 0.05, o, _tmp);
-      for (const t of _tmp) { if (rec.hit.has(t)) continue; rec.hit.add(t); if (this.onHit) this.onHit(t, t.center, 1, rec); }
+      rec.sndT = (rec.sndT || 0) - dt;
+      World.hitTargets(o.center, o.radius + (rec.hitPad != null ? rec.hitPad : 0.05), o, _tmp);
+      for (const t of _tmp) {
+        if (rec.hit.has(t)) continue;
+        if (t.box.max.y < o.center.y - o.radius * 0.5) continue;    // 床に敷いた板(レーン)の上は転がるだけ
+        rec.hit.add(t); if (this.onHit) this.onHit(t, t.center, 1, rec);
+      }
     }
   },
 

@@ -77,13 +77,27 @@ def main():
                 print(f"shot {png}  {st}")
             if a.eval:
                 print("eval:", page.evaluate(a.eval))
-            br.close()
+            # 先に結果を出す(閉じるときに固まることがあるため)。ページを空にしてから閉じる
+            for r in results:
+                print(r)
+            print("errors/warnings:", len(errors))
+            for e in errors[:40]:
+                print("  ", e[:400])
+            sys.stdout.flush()
+            try:
+                page.goto("about:blank", timeout=5000)
+            except Exception:
+                pass
+            import os
+            def _kill():
+                print("(ブラウザが閉じないので強制終了)"); sys.stdout.flush(); os._exit(0)
+            watchdog = threading.Timer(10, _kill); watchdog.daemon = True; watchdog.start()
+            try:
+                br.close()
+            except Exception:
+                pass
+            watchdog.cancel()
         srv.shutdown()
-    for r in results:
-        print(r)
-    print("errors/warnings:", len(errors))
-    for e in errors[:40]:
-        print("  ", e[:400])
 
 
 if __name__ == "__main__":

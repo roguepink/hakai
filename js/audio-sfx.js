@@ -2,6 +2,7 @@
 //   K = 道具箱 { ctx, out, noise(ノイズのバッファ), tone(), burst(), click() }、t = 鳴らす時刻、o = { pitch, vol, size }
 const SEMI = Math.pow(2, 1 / 12);
 const PENTA = [0, 2, 4, 7, 9];
+const SCALE = [0, 2, 4, 5, 7, 9, 11, 12];   // ド レ ミ ファ ソ ラ シ ド
 
 // ---------- 道具箱 ----------
 export function makeNoise(ctx) {
@@ -43,8 +44,8 @@ export function makeKit(ctx, out, noise) {
     // 軽い歪み
     shaper() {
       if (K._sh) return K._sh;
-      const ws = ctx.createWaveShaper(); const c = new Float32Array(256);
-      for (let i = 0; i < 256; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 1.8); }
+      const ws = ctx.createWaveShaper(); const c = new Float32Array(257);
+      for (let i = 0; i < 257; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 1.8); }
       ws.curve = c; ws.connect(out); K._sh = ws; return ws;
     },
   };
@@ -91,7 +92,11 @@ export const SFX = {
   fwUp:   { len: 1.0, max: 3, build(K, t) { K.tone(t, { f0: 400, f1: 1200, dur: 1.0, gain: 0.08, a: 0.05 }); } },
   fwOpen: { len: 0.8, max: 3, build(K, t, o) { K.tone(t, { f0: 50, f1: 25, dur: 0.3, gain: 0.5 * V(o) }); K.burst(t, { freq: 2000, dur: 0.3, gain: 0.3 }); for (let i = 0; i < 10; i++) K.click(t + Math.random() * 0.6, 0.1, 2000 + Math.random() * 2000); } },
   // コンボ: ペンタトニックを コンボ数で上がる(21 で 3オクターブ上)
-  combo:  { len: 0.1, max: 1, cut: true, build(K, t, o) { const n = Math.max(1, (o && o.n) || 1) - 1; const f = 523.25 * Math.pow(SEMI, PENTA[n % 5] + 12 * Math.min(3, Math.floor(n / 5))); K.tone(t, { type: 'triangle', f0: f, dur: 0.08, gain: 0.18 }); } },
+  combo:  { len: 0.1, max: 1, cut: true, build(K, t, o) {
+    const n = Math.max(1, (o && o.n) || 1) - 1; const f = 523.25 * Math.pow(SEMI, PENTA[n % 5] + 12 * Math.min(3, Math.floor(n / 5)));
+    if (o && o.piano) { K.tone(t, { f0: f, dur: 0.3, gain: 0.14 }); K.tone(t, { type: 'triangle', f0: f * 1.003, dur: 0.22, gain: 0.08 }); return; }   // 楽器店はピアノの音色
+    K.tone(t, { type: 'triangle', f0: f, dur: 0.08, gain: 0.18 });
+  } },
   comboBig:{ len: 0.2, max: 1, build(K, t) { for (const s of [0, 4, 7]) K.tone(t, { type: 'triangle', f0: 523.25 * Math.pow(SEMI, s), dur: 0.2, gain: 0.14 }); } },
   count:  { len: 0.1, max: 1, build(K, t) { K.tone(t, { f0: 880, dur: 0.08, gain: 0.2 }); } },
   go:     { len: 0.3, max: 1, build(K, t) { K.tone(t, { f0: 1320, dur: 0.3, gain: 0.2 }); for (const s of [0, 4, 7]) K.tone(t, { type: 'triangle', f0: 659.25 * Math.pow(SEMI, s), dur: 0.3, gain: 0.1 }); } },
@@ -103,4 +108,51 @@ export const SFX = {
   ui:     { len: 0.03, max: 1, build(K, t) { K.tone(t, { f0: 1200, dur: 0.03, gain: 0.1 }); } },
   swing:  { len: 0.15, max: 2, build(K, t) { K.burst(t, { type: 'highpass', freq: 4000, dur: 0.02, gain: 0.1 }); K.tone(t, { type: 'square', f0: 120, dur: 0.05, gain: 0.03 }); } },
   snap:   { len: 0.1, max: 2, build(K, t) { K.click(t, 0.25, 3000); K.tone(t, { f0: 300, f1: 120, dur: 0.08, gain: 0.12 }); } },
+
+  // ---------- 2人目の係が足した音(設計書 5-2 の残り) ----------
+  // 楽器(inst:*)。o.note = 音階の番号(0〜7)
+  drum:   { len: 0.3, max: 2, build(K, t, o) { K.tone(t, { f0: 150 * P(o), f1: 50, dur: 0.22, gain: 0.6 * V(o) }); K.burst(t, { type: 'lowpass', freq: 400, dur: 0.05, gain: 0.3 }); } },
+  tom:    { len: 0.3, max: 2, build(K, t, o) { K.tone(t, { f0: 230 * P(o), f1: 90, dur: 0.26, gain: 0.45 * V(o) }); K.click(t, 0.12, 900); } },
+  snare:  { len: 0.2, max: 2, build(K, t, o) { K.burst(t, { freq: 1800, Q: 0.7, dur: 0.16, gain: 0.4 * V(o) }); K.tone(t, { f0: 200 * P(o), f1: 120, dur: 0.07, gain: 0.3 * V(o) }); } },
+  cymbal: { len: 1.2, max: 2, build(K, t, o) { K.burst(t, { type: 'highpass', freq: 6000, dur: 1.1, gain: 0.28 * V(o) }); K.burst(t, { type: 'bandpass', freq: 9000, Q: 2, dur: 0.3, gain: 0.15 }); K.click(t, 0.1, 4000); } },
+  hihat:  { len: 0.1, max: 2, build(K, t, o) { K.burst(t, { type: 'highpass', freq: 8000, dur: 0.09, gain: 0.25 * V(o) }); } },
+  piano:  { len: 0.9, max: 3, merge: true, build(K, t, o) {
+    const f = 261.63 * Math.pow(SEMI, SCALE[((o && o.note) || 0) % 8]) * (o && o.octave ? Math.pow(2, o.octave) : 1);
+    K.tone(t, { f0: f, dur: 0.8, gain: 0.22 * V(o) }); K.tone(t, { type: 'triangle', f0: f * 1.003, dur: 0.6, gain: 0.12 * V(o) }); K.tone(t, { f0: f * 2, dur: 0.25, gain: 0.05 * V(o) }); K.click(t, 0.06, 1500);
+  } },
+  pianoLid:{ len: 0.6, max: 1, build(K, t, o) { SFX.wood.build(K, t, o); for (const s of [0, 4, 7]) K.tone(t + 0.02, { type: 'triangle', f0: 130.81 * Math.pow(SEMI, s), dur: 0.5, gain: 0.08 }); } },
+  pianoLeg:{ len: 0.3, max: 2, build(K, t, o) { SFX.crack.build(K, t, o); K.tone(t, { type: 'triangle', f0: 98, dur: 0.25, gain: 0.1 }); } },
+  // 胴が落ちて「ジャーン!」: 低い音のかたまり+ノイズ+ドスン
+  pianoCrash:{ len: 1.8, max: 1, build(K, t, o) {
+    for (const s of [0, 1, 3, 4, 6, 7, 10, 12]) { const g = 0.09 * V(o); K.tone(t + Math.random() * 0.03, { f0: 65.4 * Math.pow(SEMI, s), dur: 1.6, gain: g }); K.tone(t, { type: 'triangle', f0: 65.4 * Math.pow(SEMI, s) * 2.004, dur: 1.2, gain: g * 0.5 }); }
+    K.burst(t, { type: 'lowpass', freq: 900, freqEnd: 200, dur: 0.5, gain: 0.5 * V(o) }); SFX.thud.build(K, t, { vol: 1.2 }); SFX.wood.build(K, t + 0.05, { vol: 1.2 });
+  } },
+  guitar: { len: 0.7, max: 2, merge: true, build(K, t, o) {
+    const root = 82.41 * Math.pow(SEMI, ((o && o.note) || 0) % 12) * 2;
+    [0, 7, 12, 16].forEach((s, i) => { const g = K.ctx.createGain(); const f = K.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(400, t + 0.6); f.connect(K.out); K.tone(t + i * 0.015, { type: 'sawtooth', f0: root * Math.pow(SEMI, s), dur: 0.6, gain: 0.07 * V(o), dest: f }); void g; });
+    K.click(t, 0.1, 2500);
+  } },
+  brass:  { len: 0.45, max: 2, build(K, t, o) {
+    const f = 196 * Math.pow(SEMI, SCALE[((o && o.note) || 0) % 8]);
+    const fl = K.ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 2000; fl.connect(K.out);
+    K.tone(t, { type: 'sawtooth', f0: f * 0.97, f1: f, dur: 0.4, gain: 0.16 * V(o), a: 0.04, dest: fl, curve: 'lin' }); K.tone(t, { type: 'square', f0: f * 2, dur: 0.3, gain: 0.03 * V(o), a: 0.05, dest: fl });
+  } },
+  gong:   { len: 2.5, max: 2, build(K, t, o) {
+    const base = 110 * P(o);
+    [1, 1.48, 2.0, 2.56, 3.1, 4.2].forEach((r, i) => K.tone(t, { f0: base * r, dur: 2.5 - i * 0.3, gain: 0.14 / (1 + i * 0.6) * V(o), a: 0.015 + i * 0.01 }));
+    K.burst(t, { type: 'lowpass', freq: 1000, dur: 0.1, gain: 0.2 * V(o) });
+  } },
+  // ハープ: 8音を 40ms ずつずらして(グリッサンド)
+  harp:   { len: 0.9, max: 2, build(K, t, o) { for (let i = 0; i < 8; i++) { const f = 392 * Math.pow(SEMI, SCALE[i]); K.tone(t + i * 0.04, { f0: f, dur: 0.5, gain: 0.1 * V(o) }); K.tone(t + i * 0.04, { type: 'triangle', f0: f * 2, dur: 0.25, gain: 0.03 }); } } },
+  pluck:  { len: 0.4, max: 2, build(K, t, o) { for (let i = 0; i < 2; i++) { const f = 392 * Math.pow(SEMI, SCALE[(i * 3 + ((o && o.note) || 0)) % 8]); K.tone(t + i * 0.05, { f0: f, dur: 0.35, gain: 0.1 * V(o) }); } } },
+  amp:    { len: 0.5, max: 2, build(K, t, o) { const fl = K.ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 500; fl.connect(K.out); K.tone(t, { type: 'sawtooth', f0: 55, dur: 0.35, gain: 0.25 * V(o), dest: fl }); K.burst(t, { freq: 2500, Q: 1, dur: 0.12, gain: 0.2 * V(o) }); for (let i = 0; i < 4; i++) K.click(t + Math.random() * 0.3, 0.1, 3000); } },
+  // 電器店・ボウリング・倉庫
+  zap:    { len: 0.15, max: 3, merge: true, build(K, t, o) { K.burst(t, { freq: 3000 * P(o), Q: 2, dur: 0.08, gain: 0.25 * V(o) }); for (let i = 0; i < 4; i++) K.click(t + Math.random() * 0.1, 0.12, 4000 + Math.random() * 3000); K.tone(t, { type: 'square', f0: 60, dur: 0.06, gain: 0.05 }); } },
+  neonPop:{ len: 0.15, max: 3, build(K, t, o) { K.click(t, 0.3, 3500); K.burst(t, { type: 'highpass', freq: 6000, dur: 0.07, gain: 0.2 * V(o) }); K.tone(t, { f0: 2600 * P(o), f1: 1800, dur: 0.1, gain: 0.08 }); } },
+  can:    { len: 0.15, max: 4, merge: true, build(K, t, o) { K.partials(t, 900 * P(o), [1, 1.5, 2.7], 0.12, 0.14 * V(o)); K.click(t, 0.12, 3000); } },
+  pin:    { len: 0.2, max: 4, merge: true, build(K, t, o) { K.tone(t, { type: 'triangle', f0: 1200 * P(o), f1: 700, dur: 0.07, gain: 0.18 * V(o) }); K.click(t, 0.2, 2200); K.burst(t, { type: 'lowpass', freq: 1200, freqEnd: 400, dur: 0.1, gain: 0.25 * V(o) }); } },
+  // ストライク: ピンの音 10個を 50ms ずつ + 和音
+  strike: { len: 1.0, max: 1, build(K, t, o) { for (let i = 0; i < 10; i++) SFX.pin.build(K, t + i * 0.05, { pitch: 0.9 + Math.random() * 0.3, vol: 0.7 }); [0, 4, 7, 12].forEach((s) => K.tone(t + 0.35, { type: 'triangle', f0: 523.25 * Math.pow(SEMI, s), dur: 0.6, gain: 0.12 })); void o; } },
+  rollLoop:{ len: 0.35, max: 2, build(K, t, o) { K.burst(t, { type: 'lowpass', freq: 220 * P(o), dur: 0.33, gain: 0.14 * V(o), a: 0.04 }); K.click(t + Math.random() * 0.2, 0.04, 800); } },
+  glassRain:{ len: 0.8, max: 1, build(K, t, o) { for (let i = 0; i < 6; i++) SFX.glass.build(K, t + i * 0.09, { vol: 0.6 * V(o), pitch: 0.9 + Math.random() * 0.3 }); } },
 };

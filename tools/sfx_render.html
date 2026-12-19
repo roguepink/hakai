@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja"><head><link rel="icon" href="data:,"><meta charset="utf-8"><title>sfx render</title></head>
+<body>
+<!-- 効果音を OfflineAudioContext で wav に書き出す(音は鳴らない)。tools/render_sfx.py が開く。 -->
+<script type="module">
+import { SFX, makeKit, makeNoise } from '../js/audio-sfx.js';
+const SR = 24000;
+window.__renderSfx = async function (name, opt) {
+  const def = SFX[name];
+  const total = Math.ceil((def.len * 1.6 + 0.3) * SR);
+  const ctx = new OfflineAudioContext(1, total, SR);
+  const g = ctx.createGain(); g.gain.value = 1; g.connect(ctx.destination);
+  const K = makeKit(ctx, g, makeNoise(ctx));
+  def.build(K, 0.01, Object.assign({ pitch: 1, vol: 1, note: 3, n: 5, size: 0.6 }, opt || {}));
+  const buf = await ctx.startRendering();
+  const d = buf.getChannelData(0);
+  let peak = 0, last = 0;
+  for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; if (a > 0.004) last = i; }
+  const i16 = new Int16Array(d.length);
+  for (let i = 0; i < d.length; i++) i16[i] = Math.max(-32768, Math.min(32767, Math.round(d[i] * 32767)));
+  let bin = ''; const u8 = new Uint8Array(i16.buffer);
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return { name, declared: def.len, length: last / SR, peak, sr: SR, b64: btoa(bin) };
+};
+window.__sfxNames = Object.keys(SFX);
+window.__sfxReady = true;
+</script>
+</body></html>

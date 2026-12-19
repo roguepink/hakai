@@ -35,6 +35,11 @@ function floorTexture(style) {
     c.fillStyle = '#23242b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3c3e48'; c.lineWidth = 1.5;
     for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(Math.random() * w, 0); c.bezierCurveTo(Math.random() * w, h / 3, Math.random() * w, h * 2 / 3, Math.random() * w, h); c.stroke(); }
   }, [6, 8]);
+  if (style === 'carpet-red') return texture('floor:carpet-red', 128, 128, (c, w, h) => {
+    c.fillStyle = '#7a2228'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1200; i++) { c.fillStyle = Math.random() < 0.5 ? '#701e24' : '#86282e'; c.fillRect(Math.random() * w | 0, Math.random() * h | 0, 2, 2); }
+    c.fillStyle = '#a0383e'; c.fillRect(0, 62, w, 2); c.fillRect(62, 0, 2, h);
+  }, [10, 14]);
   // carpet-gray(既定)
   return texture('floor:carpet', 128, 128, (c, w, h) => {
     c.fillStyle = '#6e7079'; c.fillRect(0, 0, w, h);
@@ -100,6 +105,7 @@ export const World = {
     if (this.shadows) { this.scene.remove(this.shadows); this.shadows.dispose(); this.shadows = null; }
     this.objects = []; this.byId = new Map(); this.groups = new Map(); this.bg = []; this.decor = [];
     this.total = 0; this.alive = 0; this.destroyedCount = 0; this.linksFired = new Set();
+    this.rollOn = new Map(); this.spinners = []; this.backMesh = null;
   },
 
   // ステージを読みこむ。20個ずつ数コマに分ける。onProgress(0〜1)
@@ -109,7 +115,7 @@ export const World = {
     this._buildRoom(stage.room || {});
     const specs = stage.objects || [];
     const n = Math.max(0, specs.filter((s) => s.kind !== 'decor').length);
-    this._shadowMax = Math.min(400, Math.max(1, specs.length + 20));
+    this._shadowMax = Math.min(400, Math.max(1, specs.length * 2 + 40));
     this._makeShadows();
     let i = 0, idx = 0;
     while (i < specs.length) {
@@ -126,9 +132,16 @@ export const World = {
       this.scene.add(m); this.bg.push(m);
       this.decor = [];
     }
-    // 関係(on・stack)を結ぶ
+    // 関係(on・stack・needs・rollOn)を結ぶ
+    this.rollOn = new Map(); this.spinners = [];
     for (const o of this.objects) {
       if (o.on) { const s = this.byId.get(o.on); if (s) { (s.dependents || (s.dependents = [])).push(o); o.onObj = s; } }
+      if (o.spec.needs) {   // 支えの全部が壊れたら落ちる(ピアノの胴と脚)
+        o.needsList = o.spec.needs.map((id) => this.byId.get(id)).filter(Boolean);
+        for (const s of o.needsList) (s.holders || (s.holders = [])).push(o);
+      }
+      if (o.spec.rollOn) { if (!this.rollOn.has(o.spec.rollOn)) this.rollOn.set(o.spec.rollOn, []); this.rollOn.get(o.spec.rollOn).push(o); }
+      if (o.def && o.def.spin && o.group) this.spinners.push(o);
     }
     this.total = this.objects.reduce((a, o) => a + (o.countAs || 0), 0);
     this.alive = this.total;
@@ -164,7 +177,13 @@ export const World = {
     const bt = backTexture(room.back || wallCol);
     const back = new THREE.Mesh(Geo.plane, room.back && room.back.indexOf('#') !== 0 ? new THREE.MeshBasicMaterial({ map: bt }) : new THREE.MeshLambertMaterial({ map: bt }));
     back.scale.set(w, h, 1); back.position.set(0, h / 2, zBack + 0.05); back.updateMatrix(); back.matrixAutoUpdate = false;
-    this.scene.add(back); this.bg.push(back);
+    this.scene.add(back); this.bg.push(back); this.backMesh = back;
+  },
+  // 奥の景色を差しかえる(シャッターが崩れて夕焼けが見える など)
+  setBack(style) {
+    const m = this.backMesh; if (!m) return;
+    const bt = backTexture(style);
+    m.material = style && style.indexOf('#') !== 0 ? new THREE.MeshBasicMaterial({ map: bt }) : new THREE.MeshLambertMaterial({ map: bt });
   },
 
   _makeShadows() {
@@ -194,8 +213,14 @@ export const World = {
       this.scene.remove(group);
       return;
     }
-    if (kind === 'wall') return this._addWall(spec, idx);
-    const def = PARTS[kind] || PARTS.box;
+    const def0 = PARTS[kind];
+    if (def0 && def0.isWall) return this._addWall(spec, idx, def0);
+    if (def0 && def0.expand) {   // 部品もの(ドラムセット・ピアノ・自販機・陳列ケース)は複数の物に展開
+      let last = null;
+      for (const s of def0.expand(spec)) last = this._add(s, this.objects.length) || last;
+      return last;
+    }
+    const def = def0 || PARTS.box;
     const { group, size } = Parts.make(kind, spec);
     const pos = spec.pos || [0, 0, 0];
     group.position.fromArray(pos);
@@ -208,15 +233,18 @@ export const World = {
     const maxDim = Math.max(size[0], size[1], size[2]);
     const pts = Score.pointsFor(spec.pts != null ? spec.pts : def.pts, M.pts, maxDim);
     const obj = {
-      idx, id: spec.id || (kind + '#' + idx), kind, spec, mat, M, hp, maxHp: hp, hits: 0, pts, group, box, size, maxDim,
+      idx, id: spec.id || (kind + '#' + idx), kind, spec, def, mat, M, hp, maxHp: hp, hits: 0, pts, group, box, size, maxDim,
       center: box.getCenter(new THREE.Vector3()), alive: true, falling: null,
       on: spec.on || null, stack: spec.stack || null, grp: spec.group || null,
-      drop: spec.drop || (mat === 'lamp' ? (def.drop || M.drop) : null),
+      drop: spec.drop || (mat === 'lamp' ? (def.drop || M.drop) : (def.drop || null)),
       countAs: spec.countAs != null ? spec.countAs : 1, baseY: pos[1], shadowIdx: null, wall: null,
       radius: Math.max(size[0], size[2]) / 2,
+      sound: spec.sound || def.sound || null, spark: spec.spark || def.spark || null,
     };
     if (spec.explode) obj.explode = spec.explode;
-    if (spec.roll) obj.roll = spec.roll;
+    if (spec.roll || def.roll) obj.roll = spec.roll || def.roll;
+    if (kind === 'neon') obj.hp = obj.maxHp = spec.hp != null ? spec.hp : Math.max(1, (spec.text || 'GO!').length);
+    if (kind === 'neon' && spec.pts == null) obj.pts = 10 * obj.maxHp;
     if (maxDim >= 0.3 && this._shadowN < this._shadowMax) {
       obj.shadowIdx = this._shadowN++;
       this.setShadow(obj, pos[0], pos[1] + 0.006, pos[2], 1);
@@ -228,15 +256,15 @@ export const World = {
   },
 
   // 壁 = ブロックの格子。壁そのものは「1つ」と数える(ブロックは 0)
-  _addWall(spec, idx) {
-    const def = PARTS.wall;
+  _addWall(spec, idx, def) {
+    def = def || PARTS.wall;
     const size = spec.size || def.size, grid = spec.grid || def.grid, pos = spec.pos || [0, 0, 0];
-    const wall = { idx, id: spec.id || ('wall#' + idx), kind: 'wall', spec, mat: 'wall', M: MATS.wall, hp: 1, maxHp: 1, pts: spec.pts != null ? spec.pts : 0, alive: true, virtual: true,
+    const wall = { idx, id: spec.id || ('wall#' + idx), kind: 'wall', spec, def, mat: 'wall', M: MATS.wall, hp: 1, maxHp: 1, pts: spec.pts != null ? spec.pts : 0, alive: true, virtual: true,
       blocks: [], collapseAt: spec.collapseAt != null ? spec.collapseAt : def.collapseAt, countAs: 1, grp: spec.group || null, size, maxDim: Math.max(...size), group: null, falling: null, box: null,
       center: new THREE.Vector3(pos[0], pos[1] + size[1] / 2, pos[2]), shadowIdx: null };
     const [nx, ny, nz] = grid, bw = size[0] / nx, bh = size[1] / ny, bd = size[2] / nz;
     for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) for (let iz = 0; iz < nz; iz++) {
-      const bspec = { kind: 'wallBlock', pos: [pos[0] - size[0] / 2 + bw * (ix + 0.5), pos[1] + bh * iy, pos[2] - size[2] / 2 + bd * (iz + 0.5)], size: [bw, bh, bd], color: spec.color || def.color, mat: 'wall', countAs: 0, pts: 5 };
+      const bspec = { kind: def.block || 'wallBlock', pos: [pos[0] - size[0] / 2 + bw * (ix + 0.5), pos[1] + bh * iy, pos[2] - size[2] / 2 + bd * (iz + 0.5)], size: [bw, bh, bd], color: spec.color || def.color, mat: 'wall', countAs: 0, pts: 5 };
       const b = this._add(bspec, this.objects.length);
       b.wall = wall; wall.blocks.push(b);
     }
