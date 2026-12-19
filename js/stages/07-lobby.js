@@ -56,9 +56,9 @@ export default {
   title: 'シャンデリアの夜', sub: 'ホテルのロビー。大シャンデリアが落ちる',
   color: '#7a5a1a',
   time: 60,
-  // おかわり: 10秒から46秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
+  // おかわり: 10秒から52秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
   //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
-  waves: { from: 10, to: 46, every: 3, n: 3 },
+  waves: { from: 10, to: 52, every: 3, n: 3 },
   waveKinds: ['vase', 'box', 'teapot', 'glassCup'],   // おかわりの種類(この面は 床に置ける物が少ないので 決めて書く)
   camera: { pos: [0, 1.7, 0.4], look: [0, 1.85, -7], fov: 68 },
   light: { sky: '#fff0d8', ground: '#5a3a2a', skyPower: 1.05, sun: [0.2, 1, 0.6], sunColor: '#ffe2b0', sunPower: 0.7, bg: '#140c0a',

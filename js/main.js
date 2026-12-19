@@ -165,7 +165,7 @@ export const Game = {
 
   beginPlay() {
     this.state = 'play'; Input.enabled = true; Input.clear(); UI.countdown(null);
-    this._wobbly = []; this._playT = 0; this._brkT = 0; this._gapMax = 0; this._gap15 = 0; this._gapIn = false; this._entering = []; this._waitCell = []; this._waveT = 0;
+    this._wobbly = []; this._playT = 0; this._brkT = 0; this._gapMax = 0; this._gap15 = 0; this._gapIn = false; this._entering = []; this._waitCell = []; this._waveT = 0; this._waveShown = false; this._emT = 0; this._emMax = 0; this._em15 = 0; this._emIn = false;
     Audio.startBGM(CONFIG.BGM_VOL);
     if (this.stage.hint && !Records.hintShown()) { UI.hint(this.stage.hint, 3); Records.setHintShown(); }
   },
@@ -205,7 +205,7 @@ export const Game = {
     UI.result({ title: st.title, ratio, score: Score.score, best: Records.best(st.id), newBest, stars, maxCombo: Score.maxCombo, chain: Score.chainCount,
       perfect: Score.perfect, perfectBonus: Score.perfect ? Math.floor(this.timeLeft) * CONFIG.PERFECT_PER_SEC : 0, isLast: this.stageNo >= STAGES.length,
       king: sum === STAGES.length * 3, onStar: () => Audio.play('star') });
-    if (this.auto) console.log('RESULT', JSON.stringify({ stage: st.id, elapsed: +((st.time || CONFIG.STAGE_TIME) - this.timeLeft).toFixed(1), total: World.total, ratio: +ratio.toFixed(3), score: Score.score, stars, maxCombo: Score.maxCombo, chain: Score.chainCount, gapMax: +(this._gapMax || 0).toFixed(1), gap15: this._gap15 || 0, waves: (World.waves || []).filter((w) => w.fired).length, why: this._why }));
+    if (this.auto) console.log('RESULT', JSON.stringify({ stage: st.id, elapsed: +((st.time || CONFIG.STAGE_TIME) - this.timeLeft).toFixed(1), total: World.total, ratio: +ratio.toFixed(3), score: Score.score, stars, maxCombo: Score.maxCombo, chain: Score.chainCount, gapMax: +(this._gapMax || 0).toFixed(1), gap15: this._gap15 || 0, emptyMax: +(this._emMax || 0).toFixed(1), empty15: this._em15 || 0, waves: (World.waves || []).filter((w) => w.fired).length, why: this._why }));
   },
 
   // ---------- 撃つ ----------
@@ -439,7 +439,7 @@ export const Game = {
     if (scr.z < 1) { b.x += scr.x; b.y += scr.y; b.k++; }
     if (b.n >= 5 && !b.shown && !this.perfect) {
       b.shown = true;
-      const NAME = { carGlass: '大破!', carPanel: '大破!', carLight: '大破!', tv: 'テレビ連鎖!', crate: 'なだれ!', cardboard: 'なだれ!', pin: 'ピン連鎖!', fireworkBox: '花火の連発!', shell: '花火の連発!', rocket: 'ロケット連発!',
+      const NAME = { tv: 'テレビ連鎖!', crate: 'なだれ!', cardboard: 'なだれ!', pin: 'ピン連鎖!', fireworkBox: '花火の連発!', shell: '花火の連発!', rocket: 'ロケット連発!',
         glassCup: 'タワー崩れ!', plate: 'ガシャーン!', cup: 'ガシャーン!', vase: 'ガシャーン!', glassPane: 'ガラスの雨!', phone: 'ガシャーン!', books: '棚が崩れた!', sculpture: '巻きこんだ!' };
       if (UI._bigT <= 0) UI.big(NAME[b.kind] || '大まきこみ!', '', 1.0);
       if (Engine.slowMo(0.4, 0.4)) Audio.setSlow(true);
@@ -540,7 +540,9 @@ export const Game = {
     if (!demo) {
       Score.onDestroy(car, false);
       const b = Score.bonus('wreck');
-      Engine.project(c, _scr); if (_scr.z < 1) UI.float(_scr.x, _scr.y - 50, '+' + b.toLocaleString('ja-JP') + ' 大破!', 'gold');
+      const now = performance.now(), W2 = this._wreckF && now - this._wreckF.t < 400 ? this._wreckF : null;   // 2台いっしょなら 1つにまとめる
+      if (W2) { W2.n++; W2.pts += b; W2.t = now; UI.float(W2.x, W2.y, '大破 ×' + W2.n + ' +' + W2.pts.toLocaleString('ja-JP'), 'gold'); }
+      else { Engine.project(c, _scr); if (_scr.z < 1) { this._wreckF = { t: now, n: 1, pts: b, x: _scr.x, y: _scr.y - 50 }; UI.float(_scr.x, _scr.y - 50, '+' + b.toLocaleString('ja-JP') + ' 大破!', 'gold'); } }
       Audio.play('carWreck'); Engine.shake(CONFIG.SHAKE_HUGE); Engine.hitStop(CONFIG.HITSTOP_BIG); Fx.flash(0.3);
       if (Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE)) Audio.setSlow(true);
     }
@@ -688,6 +690,7 @@ export const Game = {
       const gap = this._playT - this._brkT;   // 何も壊れない時間(確認用)
       if (gap > this._gapMax) this._gapMax = gap;
       if (gap >= 1.5 && !this._gapIn) { this._gapIn = true; this._gap15++; } else if (gap < 1.5) this._gapIn = false;
+      if (World.alive <= 0 && Score.ratio() < 1) { this._emT = (this._emT || 0) + dt; this._emMax = Math.max(this._emMax || 0, this._emT); if (this._emT >= 1.5 && !this._emIn) { this._emIn = true; this._em15 = (this._em15 || 0) + 1; } } else { this._emT = 0; this._emIn = false; }   // 空っぽの部屋の時間(確認用)
       this._waveT += dt;
       if (this._waveT >= 0.25) { this._waveT = 0; const w = World.nextWave(this._playT); if (w) this._spawnWave(w); else this._dropWaiting(); }
       this._enterStep(dt);
@@ -728,25 +731,26 @@ export const Game = {
   },
   // おかわり: 隠しておいた物を 上から降らせる(着いたら撃てる)
   _spawnWave(w) {
-    if (UI._bigT <= 0) UI.big(w.label, 'gold', 1.1);
-    Audio.play('comboBig');
+    if (!this._waveShown) { this._waveShown = true; if (UI._bigT <= 0) UI.big(w.label, 'gold', 1.1); Audio.play('comboBig'); }   // 大きな字と音は 最初の1回だけ(何度も出ると 物を隠す)
     this._waitCell = (this._waitCell || []).concat(w.list);
     this._dropWaiting();
   },
   // ます目が空いている物から降らせる(前の おかわりが まだ残っている ます目は 待つ)
   _dropWaiting() {
     const L = this._waitCell; if (!L || !L.length) return;
-    const busy = new Set();
-    for (const o of World.objects) if (o.cell && o.alive) busy.add(o.cell);
-    for (const e of this._entering) busy.add(e.o.cell);
+    const busy = new Map();   // ます目 → そこにいる おかわりの代(同じ代の山は いっしょに降りてよい)
+    for (const o of World.objects) if (o.cell && o.alive) busy.set(o.cell, o.wave);
+    for (const e of this._entering) busy.set(e.o.cell, e.o.wave);
     const keep = [];
     for (const o of L) {
       if (!o.group) { o.pending = false; continue; }
-      if (busy.has(o.cell)) { keep.push(o); continue; }
-      busy.add(o.cell);
+      if (busy.has(o.cell) && busy.get(o.cell) !== o.wave) { keep.push(o); continue; }
+      busy.set(o.cell, o.wave);
       const y1 = o.group.position.y, y0 = y1 + 2.6 + Math.random() * 1.2;
       o.group.position.y = y0; o.group.visible = true;
-      this._entering.push({ o, y0, y1, t: 0, d: Math.random() * 0.3 });
+      const d = (o.stackI || 0) * 0.12 + Math.random() * 0.15;   // 山は 下から順に積もる
+      this._entering.push({ o, y0, y1, t: 0, d });
+      if (!o.stackI) { _v.set(o.group.position.x, y1 + 0.3, o.group.position.z); Fx.ring(_v, false); }   // 降りる所に 小さな光の輪
     }
     this._waitCell = keep;
   },
@@ -762,6 +766,7 @@ export const Game = {
       const o = e.o; L.splice(i, 1);
       o.pending = false; o.alive = true; if (o.countAs) World.alive += o.countAs;
       World.refreshBox(o);
+      if (o.stackI && !World.objects.some((p) => p.stack === o.stack && p.stackI === o.stackI - 1 && p.alive)) Chain.drop(o, 1, o.radius * 0.8, 'collapse');
       if (o.shadowIdx != null) World.setShadow(o, o.group.position.x, o.group.position.y + 0.006, o.group.position.z, 1);
       if (o.maxDim >= 0.3 && landed++ < 6) Fx.dust(o.center, 4);
     }

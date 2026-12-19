@@ -47,9 +47,9 @@ export default {
   title: '静かな彫刻', sub: '美術館。天窓が降ってくる',
   color: '#5a6a7a',
   time: 60,
-  // おかわり: 10秒から46秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
+  // おかわり: 10秒から52秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
   //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
-  waves: { from: 10, to: 46, every: 3, n: 3 },
+  waves: { from: 10, to: 52, every: 3, n: 3 },
   camera: { pos: [0, 1.7, 0.4], look: [0, 1.6, -7], fov: 68 },
   light: { sky: '#ffffff', ground: '#dce6f0', skyPower: 1.15, sun: [0.3, 1, 0.8], sunColor: '#ffffff', sunPower: 0.85, bg: '#dfe8f0',
     points: [{ pos: [0, 4.6, -8.5], color: '#e8f4ff', power: 0.8, distance: 9 }, { pos: [0, 2.5, -11.5], color: '#fff4e0', power: 0.7, distance: 6 }] },

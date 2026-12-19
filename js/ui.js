@@ -55,7 +55,7 @@ export const UI = {
 
   // 上の帯
   hud(score, timeLeft, ratio, combo, comboLeft, dt) {
-    if (score !== this._lastScore) { this._lastScore = score; $('score').innerHTML = fmt(score) + '<small>点</small>'; this._scoreBumpT = 0.15; $('score').classList.add('bump'); }
+    if (score !== this._lastScore) { this._lastScore = score; $('score').innerHTML = fmt(score) + '<small>点</small>'; $('score').classList.toggle('long', score >= 10000); this._scoreBumpT = 0.15; $('score').classList.add('bump'); }
     if (this._scoreBumpT > 0) { this._scoreBumpT -= dt; if (this._scoreBumpT <= 0) $('score').classList.remove('bump'); }
     const sec = Math.max(0, Math.ceil(timeLeft));
     const tEl = $('timer');
@@ -79,10 +79,18 @@ export const UI = {
   // 飛び出る字(CSS px の位置)
   float(x, y, text, cls) {
     if (this._quietT > 0 && !(cls && cls.indexOf('gold') >= 0)) return;
-    const f = this.floats[this.fNext]; this.fNext = (this.fNext + 1) % this.floats.length;
+    const now = performance.now();
+    let f = cls === 'gold' && this._goldF && now - this._goldT < 400 ? this._goldF : null;
+    if (!f) { f = this.floats[this.fNext]; this.fNext = (this.fNext + 1) % this.floats.length; }
+    if (cls === 'gold') { this._goldF = f; this._goldT = now; }
+    f.el.classList.remove('go');
     const el = f.el;
     el.textContent = text; el.className = 'float ' + (cls || '');
-    const m = (cls && cls.indexOf('chain') >= 0 ? 90 : 50) * Engine.s; el.style.left = Math.max(m, Math.min(Engine.w - m, x)) + 'px'; el.style.top = Math.max(90 * Engine.s, Math.min(Engine.h - 40, y)) + 'px';
+    if (this._bigT > 0) {   // 大きな字が出ている間は、その高さの飛び出る字を 下へずらす(重ねない)
+      const r = $('bigText').getBoundingClientRect();
+      if (y > r.top - 30 * Engine.s && y < r.bottom + 30 * Engine.s) y = r.bottom + 40 * Engine.s;
+    }
+    const m = Math.max((cls && cls.indexOf('chain') >= 0 ? 90 : 50) * Engine.s, el.offsetWidth / 2 + 6); el.style.left = Math.max(m, Math.min(Engine.w - m, x)) + 'px'; el.style.top = Math.max(90 * Engine.s, Math.min(Engine.h - 40, y)) + 'px';
     void el.offsetWidth; el.classList.add('go');
   },
   comboBig(n) { const now = performance.now(); if (now - (this._comboBigAt || 0) < 1000) return false; this._comboBigAt = now; const el = $('comboBig'); el.textContent = n + 'コンボ!'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); return true; },

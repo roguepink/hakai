@@ -39,9 +39,9 @@ export default {
   title: 'ショールーム', sub: '高級車3台。部分ごとに壊して大破',
   color: '#8a1a22',
   time: 60,
-  // おかわり: 10秒から46秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
+  // おかわり: 10秒から56秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
   //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
-  waves: { from: 10, to: 46, every: 3, n: 3 },
+  waves: { from: 10, to: 56, every: 3, n: 3 },
   camera: { pos: [0, 2.15, 0.4], look: [0, 0.7, -7.5], fov: 66 },
   light: { sky: '#e8eef8', ground: '#202028', skyPower: 1.0, sun: [0.4, 1, 0.7], sunColor: '#ffffff', sunPower: 1.1, bg: '#05060c',
     points: [{ pos: [0, 3.2, -6.4], color: '#ffffff', power: 2.0, distance: 8, follows: 'spots' }, { pos: [0, 3.0, -10.2], color: '#ffe8d0', power: 1.6, distance: 9, follows: 'spots' }] },

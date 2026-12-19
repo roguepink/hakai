@@ -54,9 +54,9 @@ export default {
   title: '箱の山', sub: '倉庫。木箱の山とドラム缶',
   color: '#5a4a2a',
   time: 60,
-  // おかわり: 10秒から46秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
+  // おかわり: 10秒から52秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
   //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
-  waves: { from: 10, to: 46, every: 3, n: 3 },
+  waves: { from: 10, to: 52, every: 3, n: 3 },
   camera: { pos: [0, 1.8, 0.4], look: [0, 0.75, -7], fov: 66 },
   light: { sky: '#6a6a72', ground: '#2a2a2e', skyPower: 0.75, sun: [0.4, 1, 0.3], sunColor: '#ffb060', sunPower: 0.5, bg: '#141216',
     points: [{ pos: [-1.5, 4.2, -6], color: '#ff9a3a', power: 1.3, distance: 10 }, { pos: [1.5, 4.2, -10], color: '#ff9a3a', power: 1.3, distance: 10 }] },

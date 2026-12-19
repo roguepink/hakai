@@ -50,9 +50,9 @@ export default {
   title: 'ストライク!', sub: 'ボウリング場。ボールが転がってピンを倒す',
   color: '#4a1a6a',
   time: 60,
-  // おかわり: 10秒から46秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
+  // おかわり: 10秒から52秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
   //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
-  waves: { from: 10, to: 46, every: 3, n: 3 },
+  waves: { from: 10, to: 52, every: 3, n: 3 },
   camera: { pos: [0, 1.8, 0.4], look: [0, 0.75, -7], fov: 66 },
   light: { sky: '#b89cff', ground: '#1a1020', skyPower: 0.85, sun: [0, 1, 0.4], sunColor: '#ff9ad6', sunPower: 0.4, bg: '#0a0612',
     points: [{ pos: [0, 2.6, -6.2], color: '#ffffff', power: 1.0, distance: 8, follows: 'mirror' }, { pos: [0, 2.8, -9.6], color: '#ff4fd8', power: 1.1, distance: 9, follows: 'neons' }] },

@@ -181,12 +181,17 @@ export const World = {
       for (const [wi, w] of waves.entries()) {
         const gen = wi + 1, list = [];
         const kp = w.kinds ? pool.filter((o) => w.kinds.includes(o.kind)) : pool;
-        for (let k = 0; k < (w.n || 6) && kp.length && cells.length; k++) {
+        // 小さな山: 同じ物を 2〜3段に積む(同じ stack 名。下を撃つと上が落ちて割れる = おかわりでも連鎖)
+        let k = 0;
+        while (k < (w.n || 6) && kp.length && cells.length) {
           const src = kp[pi++ % kp.length], cell = cells[ci++ % cells.length];
-          const c = Object.assign({}, src.spec, { id: src.id + '~w' + gen + '_' + k, pos: [cell.x + (Math.random() - 0.5) * 0.1, 0, cell.z + (Math.random() - 0.5) * 0.1], rot: [0, Math.random() * 6.28, 0] });
-          delete c.on; delete c.stack; delete c.group; delete c.needs; delete c.rollOn;
-          const n0 = this.objects.length; this._add(c, idx++);
-          for (let q = n0; q < this.objects.length; q++) { const o = this.objects[q]; o.srcKind = c.kind || 'box'; o.alive = false; o.pending = gen; o.wave = gen; o.cell = cell; if (o.group) o.group.visible = false; this.hideShadow(o); list.push(o); }
+          const h = Math.max(0.05, src.size[1]), tall = Math.min(3, (w.n || 6) - k, h <= 0.5 ? 3 : 2), stack = 'wv' + gen + '_' + k, ry = Math.random() * 6.28;
+          for (let j = 0; j < tall; j++, k++) {
+            const c = Object.assign({}, src.spec, { id: src.id + '~w' + gen + '_' + k, pos: [cell.x, h * j, cell.z], rot: [0, ry + j * 0.15, 0], stack });
+            delete c.on; delete c.group; delete c.needs; delete c.rollOn;
+            const n0 = this.objects.length; this._add(c, idx++);
+            for (let q = n0; q < this.objects.length; q++) { const o = this.objects[q]; o.srcKind = c.kind || 'box'; o.alive = false; o.pending = gen; o.wave = gen; o.cell = cell; o.stackI = j; if (o.group) o.group.visible = false; this.hideShadow(o); list.push(o); }
+          }
         }
         this.waves.push({ gen, t: w.t || 0, label: w.label || 'おかわり!', list, fired: false });
         await nextFrame();
@@ -237,17 +242,19 @@ export const World = {
     let pool = this.objects.filter((o) => ok(o) && o.baseY < 0.3);
     if (pool.length < 2) pool = this.objects.filter(ok);
     if (stage.waveKinds) pool = this.objects.filter((o) => stage.waveKinds.includes(o.kind) && o.countAs && !o.spec.parent);
+    const fragile = (o) => ['glass', 'bottle', 'lamp', 'firework'].includes(o.mat) || o.maxHp <= 1 ? 0 : 1;
+    pool.sort((a, b) => fragile(a) - fragile(b));   // 落ちると割れる物・1発の物を先に(山の連鎖が起きやすい)
     const seen = new Set(), uniq = [];   // 種類ごとに 1つ(いろいろ降ってくるように)
     for (const o of pool) if (!seen.has(o.kind)) { seen.add(o.kind); uniq.push(o); }
     return uniq;
   },
   // おかわりを出すか(main が 0.25秒ごとに呼ぶ)。決まった時間 t になったら。
-  //   残りが 2個以下になったら 早めに出す(前の おかわりから 2秒たっていれば)= 撃つ物がなくて待つ時間を作らない
+  //   残りが 3個以下になったら 早めに出す(前の おかわりから 1.5秒たっていれば)= 空っぽの部屋をながめる時間を作らない
   nextWave(playT) {
     for (const w of this.waves || []) {
       if (w.fired) continue;
       const left = this.objects.reduce((a, o) => a + (o.alive && o.countAs && !o.wrecked ? 1 : 0), 0);
-      if (playT >= w.t || (left <= 2 && playT - (this._waveAt || 0) >= 2)) { w.fired = true; this._waveAt = playT; return w; }
+      if (playT >= w.t || (left <= 3 && playT - (this._waveAt || 0) >= 1.5)) { w.fired = true; this._waveAt = playT; return w; }
       return null;
     }
     return null;

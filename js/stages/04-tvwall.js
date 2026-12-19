@@ -6,7 +6,7 @@ const SCREENS = ['colorbar', 'noise', 'graph', 'logo'];
 // 奥の壁: テレビ 5列×6段 = 30台(z -11、y 0.5〜5.2)。後ろは暗い奥の壁(前の「壊せない黒い板」はやめた)
 for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) {
   add({ kind: 'tv', pos: [-2.4 + c * 1.2, 0.5 + r * 0.8, -11.0], size: [1.1, 0.68, 0.06], screen: SCREENS[(r * 5 + c) % 4], group: 'tvs', pts: 40,
-    spark: { chance: 0.22, radius: 0.7, delay: 0.25 } });
+    spark: { chance: 0.35, radius: 0.85, delay: 0.25 } });
 }
 // 中: ガラスの陳列ケース 4(中にスマホ 3 ずつ)
 for (let i = 0; i < 4; i++) {
@@ -44,9 +44,9 @@ export default {
   title: 'モニターの壁', sub: '電器店。30台のテレビの壁',
   color: '#1f3a6a',
   time: 60,
-  // おかわり: 10秒から46秒まで 3秒ごとに 2個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
+  // おかわり: 10秒から52秒まで 3秒ごとに 2個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
   //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
-  waves: { from: 10, to: 46, every: 3, n: 2 },
+  waves: { from: 10, to: 52, every: 3, n: 2 },
   camera: { pos: [0, 1.8, 0.4], look: [0, 0.75, -7], fov: 66 },
   light: { sky: '#cfe3ff', ground: '#3a3f4a', skyPower: 1.0, sun: [-0.2, 1, 0.5], sunColor: '#dfeeff', sunPower: 0.7, bg: '#06080f',
     points: [{ pos: [0, 3.0, -6.5], color: '#ffffff', power: 1.0, distance: 8, follows: 'leds' }, { pos: [0, 3.2, -9.5], color: '#3dff8a', power: 0.6, distance: 9 }] },
