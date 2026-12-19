@@ -53,6 +53,7 @@ export default {
   // おかわり: 10秒から52秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
   //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
   waves: { from: 10, to: 52, every: 3, n: 3 },
+  waveKinds: ['fireworkBox', 'rocket'],   // おかわりの種類: 割れる・鳴る・1〜2発で気持ちよく壊れる物(転がる物は入れない)
   camera: { pos: [0, 1.6, 0.4], look: [0, 2.15, -7], fov: 70 },
   light: { sky: '#8a9ad8', ground: '#2a1a14', skyPower: 0.85, sun: [0.2, 1, 0.6], sunColor: '#c8d0ff', sunPower: 0.45, bg: '#081030',
     points: [{ pos: [0, 2.6, -5.4], color: '#ff9a4a', power: 1.6, distance: 8, follows: 'lanterns' }, { pos: [0, 2.5, -9.4], color: '#ffa860', power: 1.4, distance: 8, follows: 'lanterns' }] },

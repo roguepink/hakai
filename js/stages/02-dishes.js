@@ -43,6 +43,7 @@ export default {
   // おかわり: 10秒から56秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
   //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
   waves: { from: 10, to: 56, every: 3, n: 3 },
+  waveKinds: ['plate', 'cup', 'glassCup', 'teapot', 'vase'],   // おかわりの種類: 割れる・鳴る・1〜2発で気持ちよく壊れる物(転がる物は入れない)
   camera: { pos: [0, 1.8, 0.4], look: [0, 0.75, -7], fov: 66 },
   light: { sky: '#fff1dc', ground: '#9a8a78', skyPower: 1.05, sun: [-0.2, 1, 0.6], sunColor: '#fff4e0', sunPower: 0.7, bg: '#1a1410',
     points: [{ pos: [0, 2.2, -8], color: '#ffd9a0', power: 1.0, distance: 8, follows: 'lamps' }, { pos: [0, 1.0, -4.5], color: '#ffffff', power: 0.5, distance: 5 }] },

@@ -185,12 +185,17 @@ export const World = {
         let k = 0;
         while (k < (w.n || 6) && kp.length && cells.length) {
           const src = kp[pi++ % kp.length], cell = cells[ci++ % cells.length];
-          const h = Math.max(0.05, src.size[1]), tall = Math.min(3, (w.n || 6) - k, h <= 0.5 ? 3 : 2), stack = 'wv' + gen + '_' + k, ry = Math.random() * 6.28;
+          // 細長い物(ピン・グラス・瓶・モニター・ギター・ロケット)と楽器は 積まずに 寄せて並べる(三角)。それ以外は 2〜3段に積む(高さ 1.1m まで: 手前で奥を隠さない)
+          const [sw, sh0, sd] = src.size, h = Math.max(0.05, sh0), slim = h > 2 * Math.min(sw, sd) || !!src.sound;   // 楽器(音の出る物)も 並べる
+          const tall = Math.min(slim && sw > 0.3 ? 2 : 3, (w.n || 6) - k, slim ? 3 : Math.max(1, Math.floor(1.1 / h))), stack = slim ? null : 'wv' + gen + '_' + k, ry = slim ? 0 : Math.random() * 6.28;
+          const sp = Math.max(sw, sd) * 1.25 + 0.04, TRI = [[0, 0.08], [-0.5, -0.06], [0.5, -0.06]];
           for (let j = 0; j < tall; j++, k++) {
-            const c = Object.assign({}, src.spec, { id: src.id + '~w' + gen + '_' + k, pos: [cell.x, h * j, cell.z], rot: [0, ry + j * 0.15, 0], stack });
-            delete c.on; delete c.group; delete c.needs; delete c.rollOn;
+            const pos = slim ? [cell.x + TRI[j][0] * sp * 1.6, 0, cell.z + TRI[j][1] * sp * 2] : [cell.x, h * j, cell.z];
+            const c = Object.assign({}, src.spec, { id: src.id + '~w' + gen + '_' + k, pos, rot: [0, ry + (slim ? 0 : j * 0.15), 0] });
+            if (stack) c.stack = stack; else delete c.stack;
+            delete c.on; delete c.group; delete c.needs; delete c.rollOn; delete c.lean;
             const n0 = this.objects.length; this._add(c, idx++);
-            for (let q = n0; q < this.objects.length; q++) { const o = this.objects[q]; o.srcKind = c.kind || 'box'; o.alive = false; o.pending = gen; o.wave = gen; o.cell = cell; o.stackI = j; if (o.group) o.group.visible = false; this.hideShadow(o); list.push(o); }
+            for (let q = n0; q < this.objects.length; q++) { const o = this.objects[q]; o.srcKind = c.kind || 'box'; o.alive = false; o.pending = gen; o.wave = gen; o.cell = cell; o.stackI = slim ? 0 : j; if (o.group) o.group.visible = false; this.hideShadow(o); list.push(o); }
           }
         }
         this.waves.push({ gen, t: w.t || 0, label: w.label || 'おかわり!', list, fired: false });
@@ -226,9 +231,9 @@ export const World = {
   _freeCells() {
     const room = (this.stage && this.stage.room) || {}, [w, , d] = room.size || [12, 3.2, 16];
     const cam = Engine.camera.position, zBack = 1 - d, out = [], b = new THREE.Box3(), v = new THREE.Vector3();
-    for (let z = Math.min(cam.z - 3.4, 0); z > zBack + 0.6; z -= 0.8) for (let x = -w / 2 + 0.6; x <= w / 2 - 0.6; x += 0.8) {
+    for (let z = Math.min(cam.z - 4.0, 0); z > zBack + 0.6; z -= 0.8) for (let x = -w / 2 + 0.6; x <= w / 2 - 0.6; x += 0.8) {
       b.min.set(x - 0.45, 0, z - 0.45); b.max.set(x + 0.45, 1.6, z + 0.45);
-      if (this.objects.some((o) => o.box && o.box.intersectsBox(b))) continue;
+      if (this.objects.some((o) => o.box && o.box.max.y > 0.15 && o.box.intersectsBox(b))) continue;   // 床に近い 平たい物(レーンの板・じゅうたん)の上には 降りてよい
       v.set(x, 0.35, z).project(Engine.camera);
       if (v.z > 1 || v.x < -0.82 || v.x > 0.82 || v.y < -0.85 || v.y > 0.55) continue;
       out.push({ x, z });
@@ -241,7 +246,8 @@ export const World = {
     const ok = (o) => o.countAs && !o.virtual && !o.car && !o.wall && !o.spec.parent && !o.spec.on && o.srcKind === o.kind && o.maxDim >= 0.25 && o.maxDim <= 0.75 && o.maxHp <= 3 && o.mat !== 'lamp' && !o.drop && o.kind !== 'neon';
     let pool = this.objects.filter((o) => ok(o) && o.baseY < 0.3);
     if (pool.length < 2) pool = this.objects.filter(ok);
-    if (stage.waveKinds) pool = this.objects.filter((o) => stage.waveKinds.includes(o.kind) && o.countAs && !o.spec.parent);
+    // waveKinds: ステージで決めた種類(割れる・鳴る・1〜2発の物)。転がる物・部品ものの一部・かたい物は 除く
+    if (stage.waveKinds) pool = this.objects.filter((o) => stage.waveKinds.includes(o.kind) && o.countAs && !o.spec.parent && o.srcKind === o.kind && !o.roll && o.maxHp <= 3);
     const fragile = (o) => ['glass', 'bottle', 'lamp', 'firework'].includes(o.mat) || o.maxHp <= 1 ? 0 : 1;
     pool.sort((a, b) => fragile(a) - fragile(b));   // 落ちると割れる物・1発の物を先に(山の連鎖が起きやすい)
     const seen = new Set(), uniq = [];   // 種類ごとに 1つ(いろいろ降ってくるように)

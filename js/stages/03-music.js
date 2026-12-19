@@ -57,6 +57,7 @@ export default {
   // おかわり: 10秒から52秒まで 3秒ごとに 2個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
   //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
   waves: { from: 10, to: 52, every: 3, n: 2 },
+  waveKinds: ['brass', 'guitar', 'keyboard'],   // おかわりの種類: 割れる・鳴る・1〜2発で気持ちよく壊れる物(転がる物は入れない)
   camera: { pos: [0, 1.8, 0.4], look: [0, 0.75, -7], fov: 66 },
   // 主役(ピアノ・ドラム・金管)がはっきり見えるように明るく(3人目の係で直した)
   light: { sky: '#fff0dc', ground: '#7a4a40', skyPower: 1.35, sun: [0.2, 1, 0.8], sunColor: '#ffe6c4', sunPower: 1.0, bg: '#1c1212',
