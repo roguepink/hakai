@@ -55,9 +55,9 @@ button:active { transform: translateY(calc(var(--s) * 3px)); box-shadow: 0 calc(
 .ring.go { animation: ring .15s ease-out forwards; }
 .ring.big { border-width: 3px; }
 @keyframes ring { 0% { opacity: .9; transform: translate(-50%, -50%) scale(.4); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(3); } }
-#comboBig { position: fixed; left: 50%; top: calc(var(--s) * 520px); transform: translate(-50%, -50%); font-size: calc(var(--s) * 36px); font-weight: 900; color: var(--y); text-shadow: 0 3px 0 #000; opacity: 0; pointer-events: none; z-index: 11; white-space: nowrap; }
-#comboBig.go { animation: comboBig .8s ease-out forwards; }
-@keyframes comboBig { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.4); } 20% { transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -60%); } }
+#comboBig { position: fixed; left: 50%; top: calc(var(--s) * 520px); transform: translate(-50%, -50%); font-size: calc(var(--s) * 40px); font-weight: 900; color: #fff6b0; -webkit-text-stroke: calc(var(--s) * 2.5px) #000; paint-order: stroke fill; text-shadow: 0 calc(var(--s) * 4px) 0 #000, 0 0 calc(var(--s) * 10px) rgba(0,0,0,.85); opacity: 0; pointer-events: none; z-index: 11; white-space: nowrap; }
+#comboBig.go { animation: comboBig 1s ease-out forwards; }
+@keyframes comboBig { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.4); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; transform: translate(-50%, -55%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -60%); } }
 .big { position: fixed; left: 50%; top: calc(var(--s) * 360px); transform: translate(-50%, -50%); font-size: calc(var(--s) * 44px); font-weight: 900; text-shadow: 0 4px 0 #000, 0 0 12px rgba(0,0,0,.8); pointer-events: none; z-index: 11; white-space: nowrap; animation: bigIn .4s ease-out; }
 .big.gold { color: var(--gold); animation: bigGold .5s ease-out; }
 @keyframes bigIn { 0% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }

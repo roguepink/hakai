@@ -12,7 +12,11 @@ export const Damage = {
     const dead = obj.hp <= 0;
 
     if (mat === 'boom') { ev.push({ type: 'explode', obj }); return ev; }
-    if (mat === 'roll') { ev.push({ type: 'roll', obj, cause }); if (dead) ev.push({ type: 'break', obj, cause }); return ev; }
+    if (mat === 'roll') {
+      // roll.after: その回数 撃つまでは転がらない(美術館の大玉: 3発で台から転がり落ちる)
+      if (!dead && obj.roll && obj.roll.after && obj.hits < obj.roll.after && !obj.rolling) { ev.push({ type: 'crack', obj }); return ev; }
+      ev.push({ type: 'roll', obj, cause }); if (dead) ev.push({ type: 'break', obj, cause }); return ev;
+    }
     if (mat === 'lamp') {
       if (dead) ev.push({ type: 'drop', obj, cause }); else ev.push({ type: 'swing', obj });
       return ev;
@@ -27,6 +31,7 @@ export const Damage = {
     else if (mat === 'metal') ev.push({ type: obj.hits === 1 ? 'dent' : obj.hits === 2 ? 'hole' : 'detach', obj });
     else if (mat === 'stone') ev.push({ type: obj.hits === 1 ? 'crack' : 'chip', obj });
     else if (mat === 'soft') ev.push({ type: 'dent', obj });
+    else if (mat === 'firework') ev.push({ type: 'crack', obj });   // 尺玉: 撃つたび ひび
     else ev.push({ type: 'chip', obj });
     void before;
     return ev;

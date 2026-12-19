@@ -8,7 +8,7 @@ const STAR = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const ICONS = { office: '🖥', dishes: '🍽', music: '🎸', tvwall: '📺', warehouse: '📦', bowling: '🎳', lobby: '💎', museum: '🗿', showroom: '🚗', fireworks: '🎆' };
 
 export const UI = {
-  h: {}, floats: [], fNext: 0, _bigT: 0, _comboBigT: 0, _hintT: 0, _lastScore: -1, _scoreBumpT: 0, _tickSec: -1, _screen: '',
+  h: {}, floats: [], fNext: 0, _bigT: 0, _quietT: 0, _comboBigT: 0, _hintT: 0, _lastScore: -1, _scoreBumpT: 0, _tickSec: -1, _screen: '',
   _countdownEl: null, _resultTimer: null,
 
   init(handlers) {
@@ -76,6 +76,7 @@ export const UI = {
 
   // 飛び出る字(CSS px の位置)
   float(x, y, text, cls) {
+    if (this._quietT > 0 && !(cls && cls.indexOf('gold') >= 0)) return;
     const f = this.floats[this.fNext]; this.fNext = (this.fNext + 1) % this.floats.length;
     const el = f.el;
     el.textContent = text; el.className = 'float ' + (cls || '');
@@ -84,12 +85,17 @@ export const UI = {
   },
   comboBig(n) { const el = $('comboBig'); el.textContent = n + 'コンボ!'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); },
   // 大きな字(同時に1つ)。cls: 'gold' など
-  big(text, cls, sec) { const el = $('bigText'); el.textContent = text; el.className = 'big ' + (cls || ''); el.classList.remove('hidden'); this._bigT = sec || 1.2; },
+  // quiet = 出ている間は 点数の飛び出る字(金色以外)を出さない。今 出ている字も消す
+  big(text, cls, sec, quiet) {
+    const el = $('bigText'); el.textContent = text; el.className = 'big ' + (cls || ''); el.classList.remove('hidden'); this._bigT = sec || 1.2;
+    if (quiet) { this._quietT = this._bigT; for (const f of this.floats) f.el.classList.remove('go'); $('comboBig').classList.remove('go'); }
+  },
   hint(text, sec) { const el = $('hint'); el.textContent = text; el.classList.remove('hidden'); this._hintT = sec || 3; },
   countdown(text) { const el = this._countdownEl; if (!text) { el.classList.add('hidden'); return; } if (el.textContent !== text) { el.textContent = text; el.classList.remove('hidden'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); } },
 
   update(dt) {
     if (this._bigT > 0) { this._bigT -= dt; if (this._bigT <= 0) $('bigText').classList.add('hidden'); }
+    if (this._quietT > 0) this._quietT -= dt;
     if (this._hintT > 0) { this._hintT -= dt; if (this._hintT <= 0) $('hint').classList.add('hidden'); }
   },
 

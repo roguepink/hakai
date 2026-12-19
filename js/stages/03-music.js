@@ -55,12 +55,13 @@ export default {
   color: '#7a2a2a',
   time: 60,
   camera: { pos: [0, 1.8, 0.4], look: [0, 0.75, -7], fov: 66 },
-  light: { sky: '#ffe2c4', ground: '#4a2a26', skyPower: 0.9, sun: [0.2, 1, 0.6], sunColor: '#ffd9a8', sunPower: 0.6, bg: '#120c0c',
-    points: [{ pos: [0, 3.0, -5], color: '#ffd9a0', power: 1.3, distance: 8, follows: 'spots' }, { pos: [0, 2.6, -10.5], color: '#ffc070', power: 1.0, distance: 8 }] },
-  room: { floor: 'carpet-red', wall: '#4a3030', ceiling: '#3d2b2b', back: '#2c1c1c', size: [10, 3.6, 14] },
+  // 主役(ピアノ・ドラム・金管)がはっきり見えるように明るく(3人目の係で直した)
+  light: { sky: '#fff0dc', ground: '#7a4a40', skyPower: 1.35, sun: [0.2, 1, 0.8], sunColor: '#ffe6c4', sunPower: 1.0, bg: '#1c1212',
+    points: [{ pos: [0, 2.9, -5], color: '#ffe2b0', power: 1.8, distance: 9, follows: 'spots' }, { pos: [0, 2.8, -10.2], color: '#ffd090', power: 1.6, distance: 9 }] },
+  room: { floor: 'carpet-red', wall: '#7a5248', ceiling: '#5a4038', back: '#4a3028', size: [10, 3.6, 14] },
   bgm: { tempo: 116, key: 'A', mood: 'groove' },
   comboTone: 'piano',          // コンボの上昇音が このステージだけ ピアノの音色
-  darken: { by: 'spots', min: 0.3 },
+  darken: { by: 'spots', min: 0.6 },
   objects,
   links: [],
 };

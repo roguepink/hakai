@@ -155,4 +155,42 @@ export const SFX = {
   strike: { len: 1.0, max: 1, build(K, t, o) { for (let i = 0; i < 10; i++) SFX.pin.build(K, t + i * 0.05, { pitch: 0.9 + Math.random() * 0.3, vol: 0.7 }); [0, 4, 7, 12].forEach((s) => K.tone(t + 0.35, { type: 'triangle', f0: 523.25 * Math.pow(SEMI, s), dur: 0.6, gain: 0.12 })); void o; } },
   rollLoop:{ len: 0.35, max: 2, build(K, t, o) { K.burst(t, { type: 'lowpass', freq: 220 * P(o), dur: 0.33, gain: 0.14 * V(o), a: 0.04 }); K.click(t + Math.random() * 0.2, 0.04, 800); } },
   glassRain:{ len: 0.8, max: 1, build(K, t, o) { for (let i = 0; i < 6; i++) SFX.glass.build(K, t + i * 0.09, { vol: 0.6 * V(o), pitch: 0.9 + Math.random() * 0.3 }); } },
+
+  // ---------- 3人目の係が足した音(ロビー・美術館・ショールーム・花火) ----------
+  // シャンデリア: 鎖が切れる「キン・ブツッ」→ 長い「ヒュー」→ 床で「ガシャーン」
+  chainSnap:{ len: 0.4, max: 1, build(K, t, o) { K.partials(t, 1250 * P(o), [1, 1.7, 2.6], 0.35, 0.12 * V(o)); K.click(t, 0.3, 3500); K.click(t + 0.03, 0.2, 2000); K.tone(t, { f0: 420, f1: 150, dur: 0.1, gain: 0.12 }); } },
+  fallBig:{ len: 1.2, max: 1, build(K, t, o) { K.burst(t, { freq: 1100, freqEnd: 220, Q: 1.2, dur: 1.15, gain: 0.16 * V(o), a: 0.35 }); K.burst(t, { type: 'highpass', freq: 3000, dur: 1.0, gain: 0.04, a: 0.5 }); } },
+  chandelierCrash:{ len: 1.8, max: 1, build(K, t, o) {
+    K.tone(t, { f0: 70, f1: 24, dur: 0.6, gain: 0.42 * V(o) }); K.burst(t, { type: 'lowpass', freq: 700, freqEnd: 150, dur: 0.5, gain: 0.3 * V(o) });
+    for (let i = 0; i < 4; i++) K.burst(t + i * 0.07, { type: 'highpass', freq: 4500 + i * 600, dur: 0.35, gain: 0.14 * V(o) });
+    for (let i = 0; i < 26; i++) K.tone(t + Math.random() * 1.3, { f0: 2500 + Math.random() * 5000, dur: 0.07, gain: 0.05 * V(o) * (1 - i / 30) });
+    K.partials(t + 0.02, 330, [1, 1.6, 2.3, 3.1], 1.2, 0.1 * V(o));
+  } },
+  // 石の柱が崩れる: 低い地鳴り+石の雨
+  pillar: { len: 1.3, max: 1, build(K, t, o) {
+    K.tone(t, { f0: 50, f1: 28, dur: 0.9, gain: 0.35 * V(o), a: 0.04 }); K.burst(t, { type: 'lowpass', freq: 320, dur: 1.1, gain: 0.4 * V(o), a: 0.05 });
+    for (let i = 0; i < 16; i++) K.click(t + 0.1 + Math.random() * 1.0, 0.09, 900 + Math.random() * 900);
+    K.tone(t + 0.85, { f0: 75, f1: 30, dur: 0.25, gain: 0.25 * V(o) });
+  } },
+  bell:   { len: 1.0, max: 2, build(K, t, o) { K.partials(t, 1760 * P(o), [1, 2.4, 3.9, 5.4], 0.9, 0.12 * V(o)); K.click(t, 0.06, 5000); } },
+  // 車: ボディの「ゴン」・タイヤの空気・大破の「ドーン」
+  carBody:{ len: 0.5, max: 2, build(K, t, o) { K.partials(t, 120 * P(o), [1, 1.48, 2.2, 2.95], 0.45, 0.22 * V(o)); K.burst(t, { type: 'lowpass', freq: 900, dur: 0.08, gain: 0.25 * V(o) }); K.click(t, 0.12, 2600); } },
+  tirePop:{ len: 0.8, max: 2, build(K, t, o) { K.burst(t, { type: 'bandpass', freq: 1400, Q: 0.8, dur: 0.05, gain: 0.5 * V(o) }); K.tone(t, { f0: 160, f1: 60, dur: 0.08, gain: 0.3 * V(o) }); K.burst(t + 0.03, { type: 'highpass', freq: 3500, dur: 0.7, gain: 0.12 * V(o), a: 0.02 }); } },
+  carWreck:{ len: 1.6, max: 1, build(K, t, o) {
+    K.tone(t, { f0: 62, f1: 22, dur: 0.6, gain: 0.45 * V(o) }); K.burst(t, { type: 'lowpass', freq: 600, dur: 0.6, gain: 0.35 * V(o) }); K.burst(t, { type: 'highpass', freq: 2200, dur: 0.1, gain: 0.18 });
+    K.partials(t + 0.03, 140, [1, 1.48, 2.2, 2.95, 3.9], 1.1, 0.14 * V(o));
+    for (let i = 0; i < 3; i++) K.burst(t + 0.05 + i * 0.08, { type: 'highpass', freq: 5000, dur: 0.25, gain: 0.1 });
+    for (let i = 0; i < 10; i++) K.tone(t + 0.05 + Math.random() * 0.5, { f0: 3000 + Math.random() * 4000, dur: 0.06, gain: 0.04 });
+    K.tone(t + 0.55, { f0: 90, f1: 35, dur: 0.2, gain: 0.25 });
+  } },
+  // 花火: ロケットの「ヒュー」・小さい「パン」・パラパラ・尺玉
+  rocket: { len: 0.8, max: 3, build(K, t, o) { K.tone(t, { f0: 900 * P(o), f1: 2600, dur: 0.7, gain: 0.07 * V(o), a: 0.02 }); K.burst(t, { type: 'bandpass', freq: 2500, freqEnd: 5000, Q: 2, dur: 0.6, gain: 0.06 }); } },
+  pan:    { len: 0.3, max: 3, merge: true, build(K, t, o) { K.tone(t, { f0: 320 * P(o), f1: 90, dur: 0.07, gain: 0.3 * V(o) }); K.burst(t, { freq: 2400, Q: 1, dur: 0.08, gain: 0.22 * V(o) }); for (let i = 0; i < 4; i++) K.click(t + 0.03 + Math.random() * 0.2, 0.07, 2500 + Math.random() * 2500); } },
+  crackle:{ len: 1.0, max: 2, build(K, t, o) { for (let i = 0; i < 18; i++) K.click(t + Math.random() * 0.9, 0.09 * V(o), 2000 + Math.random() * 3500); } },
+  shakuUp:{ len: 2.0, max: 1, build(K, t, o) { K.tone(t, { f0: 260, f1: 1400, dur: 1.9, gain: 0.1 * V(o), a: 0.1 }); K.burst(t, { type: 'bandpass', freq: 800, freqEnd: 3000, Q: 1.5, dur: 1.8, gain: 0.05, a: 0.2 }); } },
+  shakudama:{ len: 2.4, max: 1, build(K, t, o) {
+    K.tone(t, { f0: 46, f1: 18, dur: 0.9, gain: 0.5 * V(o) }); K.burst(t, { type: 'lowpass', freq: 420, dur: 1.0, gain: 0.4 * V(o) }); K.burst(t, { type: 'highpass', freq: 1800, dur: 0.12, gain: 0.25 });
+    for (let i = 0; i < 40; i++) K.click(t + 0.25 + Math.random() * 1.9, 0.08 * (1 - i / 50), 1800 + Math.random() * 4000);
+    for (let i = 0; i < 8; i++) K.tone(t + 0.3 + Math.random() * 1.2, { f0: 3500 + Math.random() * 3000, dur: 0.12, gain: 0.03 });
+  } },
 };

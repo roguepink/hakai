@@ -152,7 +152,7 @@ export const Game = {
     await bgmP;
     this.lamps = World.objects.filter((o) => o.mat === 'lamp');
     Score.reset(World.total);
-    this.timeLeft = st.time || CONFIG.STAGE_TIME; this.countT = CONFIG.COUNTDOWN; this.perfect = false; this.finalSlow = false; this.tickSec = -1; this.hinted = false;
+    this.timeLeft = st.time || CONFIG.STAGE_TIME; this.countT = CONFIG.COUNTDOWN; this.perfect = false; this.finalSlow = false; this.tickSec = -1; this.hinted = false; this._finalHinted = false;
     Engine.resetMeasure(); Engine.timeScale = 1; Engine.slowT = 0; Engine.hitStopT = 0; Engine.renderMode = 'play';
     this.updateLight();
     UI.show('play'); UI.hud(0, this.timeLeft, 0, 0, 0, 0); UI.countdown('3');
@@ -187,7 +187,7 @@ export const Game = {
     this.perfect = true; this.state = 'finish'; Input.enabled = false; this.finishT = CONFIG.PERFECT_LINGER;
     Engine.hitStop(CONFIG.HITSTOP_PERFECT); Engine.shake(CONFIG.SHAKE_HUGE);
     const bonus = Score.perfectBonus(this.timeLeft);
-    UI.big('ぜんぶ壊した!', 'gold', 2.2);
+    UI.big('ぜんぶ壊した!', 'gold', 2.2, true);   // 出ている間は 点数の飛び出る字を出さない(重なって読めない)
     UI.float(Engine.w / 2, Engine.h * 0.56, '+' + bonus.toLocaleString('ja-JP'), 'gold');
     Audio.play('perfect'); Audio.stopBGM(0.4);
     for (let i = 0; i < 4; i++) { _v.set((Math.random() - 0.5) * 3, 1.5 + Math.random() * 1.5, -4 - Math.random() * 4); Fx.sparks(_v, 50, i % 2 ? 0xffd166 : 0xffffff, { speed: 3, gravity: 0.5, up: 1.2, life: 1.2 }); }
@@ -227,8 +227,12 @@ export const Game = {
   // 1発(または巻きこみ)のダメージ → 見た目・音・壊れる
   applyHit(obj, point, normal, amount, cause) {
     if (!obj || !obj.alive || obj.virtual) return;
-    const evs = Damage.hit(obj, amount, cause);
     const demo = this.demo && this.state !== 'play';
+    if (obj.wrecked) {   // 大破した車の残骸: 「カン」と鳴るだけ・点なし
+      if (cause === 'shot' && !demo) { Audio.play('dent', { size: 2, vol: 0.6 }); Fx.sparks(point, 10, 0xffb347, { speed: 3, normal, life: 0.3 }); }
+      return;
+    }
+    const evs = Damage.hit(obj, amount, cause);
     const snd = (name, opt) => { if (!demo) Audio.play(name, opt); };
     const size = obj.maxDim;
     let hitSound = true;
@@ -236,8 +240,8 @@ export const Game = {
       switch (ev.type) {
         case 'dent':
           if (this._breakGlassPart(obj, point, normal, snd)) { hitSound = false; break; }   // 洗濯機の窓・画面のガラスが先に割れる
-          Fx.decal(obj, point, normal, 'dent', 0.14 + size * 0.05); Fx.sparks(point, 20, 0xffb347, { speed: 3, normal, life: 0.4 });
-          this._squash(obj, normal, 0.9); snd(obj.mat === 'soft' ? 'soft' : 'dent', { size }); if (!demo) Engine.shake(0.1);
+          Fx.decal(obj, point, normal, 'dent', 0.14 + size * 0.05); Fx.sparks(point, obj.mat === 'soft' ? 0 : 20, 0xffb347, { speed: 3, normal, life: 0.4 });
+          if (!(obj.def && obj.def.noSquash)) this._squash(obj, normal, 0.9); snd(obj.mat === 'soft' ? 'soft' : 'dent', { size }); if (!demo) Engine.shake(0.1);
           break;
         case 'hole':
           if (obj.mat === 'wall') { break; }
@@ -245,24 +249,33 @@ export const Game = {
           break;
         case 'detach': this._detach(obj, point, normal); snd('metal', { size }); if (!demo) Engine.shake(0.15); break;
         case 'crack':
+          if (this._breakGlassPart(obj, point, normal, snd)) { hitSound = false; break; }   // 絵のガラスが先に割れる
+          if (obj.mat === 'firework') { Fx.decal(obj, point, normal, 'crack', 0.3 + size * 0.15); Fx.sparks(point, 12, 0xffd166, { speed: 2.5, normal, life: 0.35 }); snd('dent', { size, vol: 0.7 }); obj.group.rotation.y += 0.15; if (!demo) Engine.shake(0.2); break; }
           Fx.decal(obj, point, normal, 'crack', 0.25 + size * 0.1); if (obj.group) { obj.group.rotation.z += (Math.random() < 0.5 ? 1 : -1) * 0.02; }
           snd(obj.mat === 'stone' ? 'stone' : 'crack', { size, vol: 0.6 }); if (obj.mat === 'stone') Fx.dust(point, 6);
           break;
         case 'chip':
           if (obj.kind === 'neon') { this._neonPop(obj, point, snd); hitSound = false; break; }   // ネオンは 1発ごとに 1文字消える
-          this._shrink(obj, 0.9); Debris.spawn(obj.box, obj.spec.color || obj.M && 0xaaaaaa, 4, { shape: obj.M.debris.shape, life: 1.5, dir: normal, size: 0.06 });
+          if (obj.def && obj.def.noShrink) this._chipPart(obj); else this._shrink(obj, 0.9);
+          Debris.spawn(obj.box, obj.spec.color || obj.M && 0xaaaaaa, 4, { shape: obj.M.debris.shape, life: 1.5, dir: normal, size: 0.06 });
           snd(obj.mat === 'stone' ? 'stone' : 'crack', { size, vol: 0.7 }); if (obj.mat === 'stone') Fx.dust(point, 6);
           break;
         case 'swing': obj.swing = 1; obj.swingT = 0; snd('swing'); break;
         case 'drop':
-          snd('snap'); snd('fall', { size });
+          if (obj.kind === 'chandelier' && size > 2) {   // 大シャンデリア: 鎖が切れて ゆっくり落ちる
+            snd('chainSnap'); snd('fallBig');
+            if (!demo) { Engine.shake(CONFIG.SHAKE_BIG); Engine.slowMo(1.1, 0.4, true); Audio.setSlow(true); UI.big('落ちる!', 'gold', 1.0); }
+          } else { snd('snap'); snd('fall', { size }); }
           obj.hp = 1;   // 落ちている間は生きている(床で壊れる)
           Chain.drop(obj, (obj.drop && obj.drop.damage) || 6, (obj.drop && obj.drop.radius) || 0.9, 'drop');
           break;
         case 'break': this.breakObject(obj, point, normal, cause); hitSound = false; break;
         case 'explode': Chain.scheduleExplode(obj, (obj.explode && obj.explode.delay) || 0.15); hitSound = false; break;
         case 'roll':
-          if (!obj.rolling && obj.group && obj.group.position.y > 0.05) { Chain.drop(obj, 1, obj.radius, 'chain'); snd('fall', { vol: 0.5 }); break; }   // 棚の上のボールは まず落ちてから(床で転がる)
+          if (!obj.rolling && obj.group && obj.group.position.y > 0.05) {
+            if (obj.roll && obj.roll.off) { const d = obj.roll.dir || [0, 0, -1], L = Math.hypot(d[0], d[2]) || 1; obj.group.position.x += d[0] / L * obj.radius * 1.1; obj.group.position.z += d[2] / L * obj.radius * 1.1; snd('stone', { size }); }   // 台から押し出されて落ちる
+            Chain.drop(obj, obj.roll && obj.roll.off ? 3 : 1, obj.radius, 'chain'); snd('fall', { vol: 0.5 }); break;
+          }   // 棚の上のボールは まず落ちてから(床で転がる)
           if (!obj.rolling) {   // 撃った向きの反対(カメラから見て奥)へ転がる。ステージで dir を書けばそちらへ
             let d = obj.roll && obj.roll.dir;
             if (!d) { _n.copy(obj.center).sub(Engine.camera.position); _n.y = 0; d = [_n.x, 0, _n.z]; }
@@ -303,6 +316,13 @@ export const Game = {
     const g = obj.group, ax = Math.abs(normal.x) > 0.5 ? 'x' : Math.abs(normal.y) > 0.5 ? 'y' : 'z';
     g.scale[ax] *= k; World.refreshBox(obj);
   },
+  // 欠ける(柱・台): 大きさは変えず、飾り(tag 'chip')を 1つ外して 塊にする
+  _chipPart(obj) {
+    if (!obj.group) return;
+    const kids = obj.group.children.filter((m) => m.isMesh && m.visible && m.userData.tag === 'chip');
+    const m = kids.length ? kids[(Math.random() * kids.length) | 0] : null;
+    if (m) { const b = new THREE.Box3().setFromObject(m); Debris.spawn(b, m.material.color, 5, { shape: 'chunk', life: 2.2, power: 0.6 }); m.visible = false; }
+  },
   // 欠ける: 少し小さく(底はそのまま)
   _shrink(obj, k) { if (!obj.group) return; obj.group.scale.multiplyScalar(k); World.refreshBox(obj); },
   // 金属の部品が外れる: 子メッシュを1つ消して、その箱の形で破片に
@@ -319,6 +339,7 @@ export const Game = {
   breakObject(obj, point, normal, cause) {
     if (!obj.alive) return;
     const demo = this.demo && this.state !== 'play';
+    if (obj.car && obj.spec.part === 'body' && !obj.car.wrecked) { obj.hp = 1; this._wreck(obj.car); return; }   // ボディ HP 0 → 大破(残骸は残る)
     const M = obj.M, box = obj.box, size = obj.maxDim;
     World.destroy(obj);
     const color = obj.mat === 'glass' || (obj.mat === 'lamp' && obj.kind !== 'mirrorBall') ? 0xdff4ff : (obj.spec.color || obj.def && obj.def.color || 0xaaaaaa);
@@ -333,7 +354,7 @@ export const Game = {
     else if (obj.mat === 'soft') { Fx.sparks(c, 6, 0xffffff, { speed: 1, gravity: 0.2, life: 0.8 }); }
     if (obj.mat === 'lamp') { Debris.spawn(box, 0x9a9aa0, 4, { shape: 'chunk', life: 2.5 }); }
     if (obj.kind === 'tv' || obj.kind === 'neon') { Fx.sparks(c, 16, 0x9ad6ff, { speed: 3, life: 0.5 }); }   // 画面の青白い火花
-    if (!demo) { Audio.play(M.sound, { size }); if (obj.sound) Audio.play(obj.sound, { size, note: obj.spec.note }); }   // 楽器は 壊れる音+その楽器の音
+    if (!demo) { Audio.play(obj.spec.breakSound || (obj.def && obj.def.breakSound) || M.sound, { size }); if (obj.sound) Audio.play(obj.sound, { size, note: obj.spec.note }); }   // 楽器は 壊れる音+その楽器の音
     if (obj.def && obj.def.crash && !demo) { Engine.shake(CONFIG.SHAKE_HUGE); Engine.hitStop(CONFIG.HITSTOP_BIG); if (Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE)) Audio.setSlow(true); }
     // 中の物が転がり出る(自販機のガラス → 缶)
     const rollers = World.rollOn && World.rollOn.get(obj.id);
@@ -345,6 +366,20 @@ export const Game = {
       let k = 0;
       for (const t of _list) { if (t === obj || !t.alive || t.falling || t.kind !== obj.kind || Math.random() > (sp.chance || 0.35)) continue; k++; const tt = t; Chain.timers.push({ t: (sp.delay || 0.25) * (1 + 0.3 * Math.random()), fn: () => { if (tt.alive && !tt.falling) { if (obj.kind === 'tv') Fx.sparks(tt.center, 10, 0x9ad6ff, { speed: 2, life: 0.3 }); this.applyHit(tt, tt.center, UP, 1, 'chain'); } } }); }
       if (k && !demo && obj.kind === 'tv') Audio.play('zap', { vol: 0.8 });
+    }
+    // 3人目の係: 花火・柱の崩れ・天窓のガラスの雨・車・シャンデリア
+    if (obj.def && obj.def.firework) this._launch(obj, demo);
+    const cr = obj.spec.crumble || (obj.def && obj.def.crumble);
+    if (cr) this._crumble(obj, cr, demo);
+    const rain = obj.spec.rain || (obj.def && obj.def.rain);
+    if (rain) this._rain(obj, rain, demo);
+    if (obj.carRef) { obj.carRef.spin = 0; obj.carRef.tilt.position.y = 0; for (const p of obj.carRef.parts) if (p.alive && p.group && p.group.parent === obj.carRef.tilt) World.refreshBox(p); }   // 回転台が壊れた: 止まって車が下りる
+    if (obj.car && !obj.car.wrecked) this._carPart(obj);
+    if (obj.kind === 'chandelier' && size > 2 && !demo) {
+      Engine.shake(CONFIG.SHAKE_HUGE); Engine.hitStop(0.08); Fx.flash(0.45); Audio.play('chandelierCrash');
+      for (let i = 0; i < 5; i++) Fx.puff(c, 0.9, 0xd9c9a0, 1.4);
+      Fx.sparks(c, 60, 0xffe6a0, { speed: 5, up: 1.2, life: 0.6 });
+      const b = Score.bonus('chandelier'); Engine.project(c, _scr); if (_scr.z < 1) UI.float(_scr.x, _scr.y - 40, '+' + b + ' シャンデリア!', 'gold');
     }
     if (demo) { Chain.release(obj, 'chain'); this._dropHolders(obj); this.updateLight(); return; }
 
@@ -368,6 +403,124 @@ export const Game = {
     for (const l of World.checkLinks()) this.handleLink(l);
     this.updateLight();
     if (Score.ratio() >= 1 && this.state === 'play') this.onPerfect();
+  },
+
+  // ---------- 花火(設計書 2-10・3 章 firework) ----------
+  _launch(obj, demo) {
+    const fw = obj.def.firework, c = obj.center.clone(), col = new THREE.Color(obj.spec.color || obj.def.color);
+    if (fw === 'rocket') {   // ロケット: ジグザグに飛んで 小さく「パン」
+      Fx.launch(c, { color: col, height: 2.4 + Math.random() * 2.2, time: 0.75, n: 26, speed: 2.2, life: 0.9, zig: true, drift: (Math.random() - 0.5) * 1.5, size: 0.05,
+        onBurst: () => { if (!demo) Audio.play('pan'); } });
+      return;
+    }
+    if (fw === 'shell' && obj.spec.big) {   // 尺玉: 2秒上がって 画面いっぱいの金の花火
+      Fx.launch(c, { color: 0xffd166, height: 7.4 - c.y, time: 2.0, n: Fx.fwN, speed: 7.5, life: 2.4, gold: true, white: 0.25, big: true, size: 0.22,
+        onBurst: (p) => {
+          if (demo) return;
+          Audio.play('shakudama'); Fx.skyFlash(0xffd166, 1.0); Fx.flash(0.55); Engine.shake(CONFIG.SHAKE_HUGE); Engine.hitStop(0.06);
+          if (Engine.slowMo(CONFIG.SLOWMO_LONG, CONFIG.SLOWMO_SCALE, true)) Audio.setSlow(true);
+          const b = Score.bonus('shakudama'); UI.big('尺玉!', 'gold', 1.4);
+          Engine.project(p, _scr); UI.float(Engine.w / 2, Math.max(140 * Engine.s, Math.min(Engine.h * 0.4, _scr.y + 60)), '+' + b.toLocaleString('ja-JP'), 'gold');
+          this._ignite(obj, c, { radius: 3.5, chance: 0.7 });
+        } });
+      return;
+    }
+    const box = fw === 'box', top = box ? 6.0 + Math.random() * 2.4 : 4.4 + Math.random() * 1.6;
+    Fx.launch(c, { color: col, height: top - c.y, time: box ? 1.2 : 1.0, n: box ? 80 + (Math.random() * 70 | 0) : 45, speed: box ? 4.4 : 3.0, life: box ? 1.5 : 1.1,
+      onBurst: () => { if (demo) return; Audio.play('fwOpen', { vol: box ? 1 : 0.6 }); if (box) Audio.play('crackle', { vol: 0.8 }); Fx.skyFlash(col, box ? 0.65 : 0.35); Engine.shake(box ? 0.25 : 0.12); this._ignite(obj, c); } });
+  },
+  // 花火の光で 近くの花火が誘発(確率・少しずつずらす)
+  _ignite(obj, c, over) {
+    const ig = over || obj.spec.ignite || obj.def.ignite; if (!ig) return;
+    World.inRadius(c, ig.radius || 1.5, _list);
+    let k = 0;
+    for (const t of _list.slice()) {
+      if (t === obj || t.mat !== 'firework' || !t.alive || t.falling || (t.spec.big && !over) || Math.random() > (ig.chance || 0.4)) continue;
+      const tt = t; k++;
+      Chain.timers.push({ t: 0.05 + 0.12 * k + Math.random() * 0.1, fn: () => { if (tt.alive && !tt.falling) { Fx.sparks(tt.center, 14, 0xffd166, { speed: 2, life: 0.3 }); this.applyHit(tt, tt.center, UP, 1, 'chain'); } } });
+    }
+  },
+  // 石の柱が崩れて 近くを巻きこむ
+  _crumble(obj, cr, demo) {
+    const c = obj.center.clone();
+    for (let i = 0; i < 4; i++) { _v.set(c.x + (Math.random() - 0.5) * 0.6, 0.3 + Math.random() * obj.size[1] * 0.6, c.z + (Math.random() - 0.5) * 0.6); Fx.puff(_v, 0.8, 0xc8c0b0, 1.6); }
+    _v.set(c.x, obj.baseY + obj.size[1] * 0.5, c.z);
+    Debris.spawn(obj.box, obj.spec.color || obj.def.color, 10, { shape: 'chunk', size: 0.32, life: 2.6, power: 0.7 });
+    if (demo) return;
+    Audio.play('pillar'); Engine.shake(CONFIG.SHAKE_BIG);
+    _v.set(c.x, 0.8, c.z);
+    World.inRadius(_v, cr.radius, _list);
+    let k = 0;
+    for (const t of _list.slice()) {
+      if (t === obj || !t.alive || t.falling) continue;
+      const tt = t; k++;
+      Chain.timers.push({ t: 0.12 + 0.06 * k, fn: () => { if (tt.alive && !tt.falling) { Fx.dust(tt.center, 6); this.applyHit(tt, tt.center, UP, cr.damage || 2, 'chain'); } } });
+    }
+  },
+  // 天窓: ガラスが真下に降って、下の物に 2ダメージ
+  _rain(obj, rain, demo) {
+    const c = obj.center, r = rain.radius || 0.9;
+    Debris.spawn(obj.box, 0xdff4ff, 16, { shape: 'shard', life: 2.2, sparkle: true, power: 0.3 });
+    if (demo) return;
+    const hits = [];
+    for (const t of World.objects) {
+      if (!t.alive || t.virtual || t.wrecked || !t.box || t === obj || t.box.max.y > c.y - 0.2) continue;
+      const dx = Math.max(t.box.min.x - c.x, 0, c.x - t.box.max.x), dz = Math.max(t.box.min.z - c.z, 0, c.z - t.box.max.z);
+      if (dx * dx + dz * dz <= r * r) hits.push(t);
+    }
+    Chain.timers.push({ t: rain.delay || 0.45, fn: () => { Audio.play('glassRain', { vol: 0.7 }); for (const t of hits) if (t.alive && !t.falling) { Fx.sparks(t.center, 10, 0xdff4ff, { speed: 2, life: 0.3 }); this.applyHit(t, t.center, UP, rain.damage || 2, 'chain'); } } });
+  },
+  // ---------- 車(設計書 3-1・2-9) ----------
+  _carPart(obj) {
+    const car = obj.car;
+    if (obj.spec.part === 'tire' && obj.spec.corner) {   // タイヤが外れると その角だけ沈む
+      const [sx, sz] = obj.spec.corner;
+      car.tilt.rotation.z += sx * 0.035; car.tilt.rotation.x += sz * 0.03; car.tilt.position.y -= 0.04;
+      for (const p of car.parts) if (p.alive && p.group && p.group.parent === car.tilt) World.refreshBox(p);
+    }
+    const gone = car.parts.filter((p) => !p.alive).length;
+    if (gone / car.parts.length >= 0.8) this._wreck(car);
+  },
+  _wreck(car) {
+    if (car.wrecked) return;
+    const demo = this.demo && this.state !== 'play';
+    car.wrecked = true; car.spin = 0; car.jumpT = 0.55;
+    const c = car.root.position.clone(); c.y = 0.9;
+    car.center.copy(c);
+    World.destroy(car);
+    if (!demo) {
+      Score.onDestroy(car, false);
+      const b = Score.bonus('wreck');
+      Engine.project(c, _scr); if (_scr.z < 1) UI.float(_scr.x, _scr.y - 50, '+' + b.toLocaleString('ja-JP') + ' 大破!', 'gold');
+      Audio.play('carWreck'); Engine.shake(CONFIG.SHAKE_HUGE); Engine.hitStop(CONFIG.HITSTOP_BIG); Fx.flash(0.3);
+      if (Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE)) Audio.setSlow(true);
+    }
+    for (let i = 0; i < 10; i++) { const p = new THREE.Vector3(c.x + (Math.random() - 0.5) * 1.6, 0.6 + Math.random() * 0.6, c.z + (Math.random() - 0.5) * 1.6); Fx.puff(p, 1.0 + Math.random() * 0.4, 0xf2f2f2, 2.6); }
+    Fx.sparks(c, 40, 0xffb347, { speed: 5, up: 1.2, life: 0.6 });
+    const paint = car.spec.color || '#d0021b';
+    for (const p of car.parts.slice()) {
+      if (!p.alive) continue;
+      const part = p.spec.part;
+      if (part === 'glass') this.breakObject(p, p.center, UP, 'chain');
+      else if (part === 'hood') { Debris.spawn(p.box, paint, 4, { shape: 'chunk', size: 0.35, power: 2.4, dir: UP, life: 2.6 }); this.breakObject(p, p.center, UP, 'chain'); }
+      else if (part === 'tire') {   // タイヤが外れて 転がっていく
+        Engine.scene.attach(p.group); p.group.rotation.order = 'YXZ'; p.group.rotation.set(0, Math.atan2(p.center.x - c.x, p.center.z - c.z), 0); p.group.position.y = 0;
+        World.refreshBox(p);
+        const dx = p.center.x - c.x, dz = p.center.z - c.z;
+        Chain.roll(p, [dx, 0, dz], 2.5 + Math.random() * 1.5, 0.05);
+      } else {   // ボディ・ドア・トランクは 残骸として残る(色が暗くなる)
+        p.wrecked = true;
+        const pm = Parts.carMaterial(paint); p.group.traverse((m) => { if (m.isMesh && m.material === pm) m.material = Parts.carMaterial(paint, 'wreck'); });
+      }
+    }
+    for (const l of World.checkLinks()) this.handleLink(l);
+    if (Score.ratio() >= 1 && this.state === 'play') this.onPerfect();
+  },
+  _carStep(car, dt) {
+    let moved = false;
+    if (car.spin && !car.wrecked && car.tt && car.tt.alive) { car.root.rotation.y += car.spin * dt; moved = true; }
+    if (car.jumpT > 0) { car.jumpT = Math.max(0, car.jumpT - dt); const k = 1 - car.jumpT / 0.55; car.root.position.y = 0.3 * Math.sin(Math.PI * k); moved = true; if (car.jumpT === 0) { Audio.play('thud', { size: 3 }); Engine.shake(CONFIG.SHAKE_BIG); } }
+    if (moved) for (const p of car.parts) if (p.alive && p.group && p.group.parent === car.tilt) World.refreshBox(p);
   },
 
   // 支え(needs)の全部が壊れた物を落とす(ピアノの脚 3本 → 胴)。返り値: 落とした数
@@ -414,6 +567,7 @@ export const Game = {
   },
   onCollapse(wall) {
     Audio.play('collapse'); Engine.shake(CONFIG.SHAKE_HUGE);
+    Chain.release(wall, 'collapse');   // 壁に掛けた絵も落ちる
     if (!World.destroy(wall)) return;
     Score.onDestroy(wall, false);   // 壁も「壊した数」に入れる(1枚で 1つ)
     const b = Score.bonus('collapse');
@@ -449,6 +603,8 @@ export const Game = {
   updateLight() {
     const d = this.stage && this.stage.darken;
     if (d) { const r = World.aliveRatio(d.by); Engine.setDarkness(d.min + (1 - d.min) * r); }
+    const br = this.stage && this.stage.brighten;   // 天窓を割るほど 光が差しこむ
+    if (br) { const r = World.aliveRatio(br.by); Engine.setDarkness(1 + (br.max - 1) * (1 - r)); }
     for (let i = 1; i < 3; i++) { const p = Engine.points[i]; if (p.userData.follows) p.intensity = (p.userData.base || 0) * World.aliveRatio(p.userData.follows); }
   },
 
@@ -469,6 +625,8 @@ export const Game = {
       Score.step(dt);
       const sec = Math.ceil(this.timeLeft);
       if (sec <= 10 && sec !== this.tickSec && sec > 0) { this.tickSec = sec; Audio.play('tick'); if (sec === 10) Audio.setBGMRate(1.1); }
+      const fh = this.stage.finalHint;   // 残り5秒で尺玉が残っていたら「尺玉をねらえ!」
+      if (fh && !this._finalHinted && this.timeLeft <= fh.at) { const o = World.byId.get(fh.id); if (o && o.alive) { this._finalHinted = true; UI.hint(fh.text, fh.at); Audio.play('comboBig'); } }
       if (this.timeLeft <= 0) { this.timeLeft = 0; this.finish(); }
       if (Engine.slowT <= 0 && Audio.bgm) Audio.setSlow(false);
     }
@@ -478,6 +636,7 @@ export const Game = {
       Debris.update(dt);
       this._lampAnim(dt);
       for (const o of World.spinners) if (o.alive && o.group && !o.falling) o.group.rotation.y += o.def.spin * dt;   // ミラーボールが回る
+      for (const car of World.cars) this._carStep(car, dt);
       if (st === 'play') for (const rec of Chain.rolling) if (rec.sndT <= 0) { rec.sndT = 0.3; Audio.play('rollLoop', { vol: Math.min(1, Math.hypot(rec.vx, rec.vz) / 6), size: rec.obj.maxDim }); }   // 転がっている間「ゴロゴロ」
     }
     // 自動で撃つ(確認用・1秒 6発・生きている物をランダムに)

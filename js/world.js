@@ -9,7 +9,7 @@ import { Engine } from './engine.js';
 const _ray = new THREE.Raycaster();
 const _ndc = new THREE.Vector2();
 const _pt = new THREE.Vector3();
-const _best = new THREE.Vector3();
+const _best = new THREE.Vector3(), _wp = new THREE.Vector3();
 const _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _m4 = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -62,6 +62,17 @@ function backTexture(style) {
       x += bw + 3 + rnd() * 6;
     }
   });
+  if (style === 'night-sky') return texture('back:night', 256, 512, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#050818'); g.addColorStop(0.7, '#0f1a44'); g.addColorStop(1, '#1d2a5a');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 140; i++) { c.fillStyle = '#ffffff'; c.globalAlpha = 0.25 + Math.random() * 0.75; const r = Math.random() < 0.1 ? 1.6 : 0.9; c.beginPath(); c.arc(Math.random() * w, Math.random() * h * 0.8, r, 0, 6.283); c.fill(); }
+    c.globalAlpha = 1;
+  });
+  if (style === 'museum-next') return texture('back:museum', 256, 128, (c, w, h) => {
+    c.fillStyle = '#e9e4da'; c.fillRect(0, 0, w, h);
+    const cols = ['#e63946', '#2a9d8f', '#f1c40f', '#1d3557', '#e76f51'];
+    for (let i = 0; i < 5; i++) { c.fillStyle = '#5a3a20'; c.fillRect(12 + i * 49, 34, 38, 50); c.fillStyle = cols[i]; c.fillRect(15 + i * 49, 37, 32, 44); }
+  });
   if (style === 'sunset') return texture('back:sunset', 256, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2b1a4a'); g.addColorStop(0.5, '#e0633a'); g.addColorStop(1, '#f7c56a');
     c.fillStyle = g; c.fillRect(0, 0, w, h);
@@ -106,6 +117,9 @@ export const World = {
     this.objects = []; this.byId = new Map(); this.groups = new Map(); this.bg = []; this.decor = [];
     this.total = 0; this.alive = 0; this.destroyedCount = 0; this.linksFired = new Set();
     this.rollOn = new Map(); this.spinners = []; this.backMesh = null;
+    for (const r of this.roots || []) this.scene.remove(r);
+    for (const m of this.extras || []) this.scene.remove(m);
+    this.roots = []; this.cars = []; this.extras = [];
   },
 
   // ステージを読みこむ。20個ずつ数コマに分ける。onProgress(0〜1)
@@ -157,7 +171,7 @@ export const World = {
     const add = (col, sw, sh, sd, x, y, z) => { const m = new THREE.Mesh(Geo.box, material(col)); m.scale.set(sw, sh, sd); m.position.set(x, y, z); walls.push(m); };
     add(wallCol, 0.1, h, d, -w / 2, h / 2, zFront - d / 2);
     add(wallCol, 0.1, h, d, w / 2, h / 2, zFront - d / 2);
-    add(ceilCol, w, 0.1, d, 0, h + 0.05, zFront - d / 2);
+    if (!room.open) add(ceilCol, w, 0.1, d, 0, h + 0.05, zFront - d / 2);
     if (room.frame) {   // 奥の壁に 開口(ガラス壁など)をあけた枠
       const f = room.frame, [x0, x1, y0, y1] = f.open;
       add(wallCol, (x0 + w / 2), h, 0.12, (-w / 2 + x0) / 2, h / 2, f.z);
@@ -215,6 +229,7 @@ export const World = {
     }
     const def0 = PARTS[kind];
     if (def0 && def0.isWall) return this._addWall(spec, idx, def0);
+    if (def0 && def0.isCar) return this._addCar(spec, idx, def0);
     if (def0 && def0.expand) {   // 部品もの(ドラムセット・ピアノ・自販機・陳列ケース)は複数の物に展開
       let last = null;
       for (const s of def0.expand(spec)) last = this._add(s, this.objects.length) || last;
@@ -225,7 +240,7 @@ export const World = {
     const pos = spec.pos || [0, 0, 0];
     group.position.fromArray(pos);
     if (spec.rot) group.rotation.fromArray(spec.rot);
-    this.scene.add(group); group.updateMatrixWorld(true);
+    (spec.parent || this.scene).add(group); group.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(group);
     const mat = spec.mat || def.mat || 'wood';
     const M = MATS[mat] || MATS.wood;
@@ -245,7 +260,7 @@ export const World = {
     if (spec.roll || def.roll) obj.roll = spec.roll || def.roll;
     if (kind === 'neon') obj.hp = obj.maxHp = spec.hp != null ? spec.hp : Math.max(1, (spec.text || 'GO!').length);
     if (kind === 'neon' && spec.pts == null) obj.pts = 10 * obj.maxHp;
-    if (maxDim >= 0.3 && this._shadowN < this._shadowMax) {
+    if (!spec.parent && maxDim >= 0.3 && this._shadowN < this._shadowMax) {
       obj.shadowIdx = this._shadowN++;
       this.setShadow(obj, pos[0], pos[1] + 0.006, pos[2], 1);
     }
@@ -253,6 +268,32 @@ export const World = {
     this.byId.set(obj.id, obj);
     if (obj.grp) { if (!this.groups.has(obj.grp)) this.groups.set(obj.grp, []); this.groups.get(obj.grp).push(obj); }
     return obj;
+  },
+
+  // 車 = 台(root)+ 傾き(tilt)の中に 21部品。車そのものは「1つ」と数える(部品は 0)。回転台(turntable)つきなら回る
+  _addCar(spec, idx, def) {
+    const pos = spec.pos || [0, 0, 0];
+    const root = new THREE.Group(); root.position.set(pos[0], 0, pos[2]); if (spec.rot) root.rotation.fromArray(spec.rot);
+    const tilt = new THREE.Group(); root.add(tilt);
+    if (spec.turntable) tilt.position.y = 0.12;
+    this.scene.add(root); root.updateMatrixWorld(true); this.roots.push(root);
+    const car = { idx, id: spec.id || ('car#' + idx), kind: 'car', spec, def, mat: 'metal', M: MATS.metal, hp: 1, maxHp: 1, pts: 0, alive: true, virtual: true, countAs: 1,
+      parts: [], root, tilt, body: null, size: [2.0, 1.4, 4.6], maxDim: 4.6, group: null, box: null, falling: null, grp: spec.group || null, shadowIdx: null,
+      center: new THREE.Vector3(pos[0], 0.8, pos[2]), radius: 2.2, spin: 0, wrecked: false, jumpT: 0 };
+    if (spec.turntable) {
+      car.tt = this._add({ id: car.id + 'TT', kind: 'turntable', pos: [pos[0], 0, pos[2]], group: spec.group }, this.objects.length);
+      car.spin = Math.PI * 2 / (spec.turntable.period || 20);
+      car.tt.carRef = car;
+    }
+    for (const ps of def.carParts(spec)) {
+      const o = this._add(Object.assign({}, ps, { parent: tilt, countAs: 0 }), this.objects.length);
+      o.car = car; car.parts.push(o);
+      if (ps.part === 'body') car.body = o;
+    }
+    if (this._shadowN < this._shadowMax) { car.shadowIdx = this._shadowN++; this.setShadow(car, pos[0], 0.006, pos[2], 0.5); }
+    this.objects.push(car); this.byId.set(car.id, car); this.cars.push(car);
+    if (car.grp) { if (!this.groups.has(car.grp)) this.groups.set(car.grp, []); this.groups.get(car.grp).push(car); }
+    return car;
   },
 
   // 壁 = ブロックの格子。壁そのものは「1つ」と数える(ブロックは 0)
@@ -279,17 +320,21 @@ export const World = {
     _ndc.set(cx / Engine.w * 2 - 1, -(cy / Engine.h) * 2 + 1);
     _ray.setFromCamera(_ndc, Engine.camera);
     const ray = _ray.ray;
-    let best = null, bestD = Infinity;
+    let best = null, bestD = Infinity, wreck = null, wreckD = Infinity;
     for (const o of this.objects) {
       if (!o.alive || o.falling || o.virtual || !o.box) continue;
       const p = ray.intersectBox(o.box, _pt);
-      if (p) { const d = p.distanceToSquared(ray.origin); if (d < bestD) { bestD = d; best = o; _best.copy(p); } }
+      if (!p) continue;
+      const d = p.distanceToSquared(ray.origin);
+      if (o.wrecked) { if (d < wreckD) { wreckD = d; wreck = o; _wp.copy(p); } continue; }   // 大破した車の残骸は 後回し(箱が大きく、うしろの物を隠すため)
+      if (d < bestD) { bestD = d; best = o; _best.copy(p); }
     }
+    if (!best && wreck) { best = wreck; _best.copy(_wp); }
     if (!best) {   // 吸いつき(14px)
       const lim = CONFIG.SNAP_PX * Engine.s, lim2 = lim * lim;
       let sd = lim2;
       for (const o of this.objects) {
-        if (!o.alive || o.falling || o.virtual || !o.box) continue;
+        if (!o.alive || o.falling || o.virtual || o.wrecked || !o.box) continue;
         Engine.project(o.center, _scr);
         if (_scr.z > 1) continue;
         const dx = _scr.x - cx, dy = _scr.y - cy, d2 = dx * dx + dy * dy;
@@ -353,7 +398,7 @@ export const World = {
   hitTargets(center, radius, except, out) {
     out.length = 0;
     for (const o of this.objects) {
-      if (!o.alive || o.falling || o.virtual || o === except || !o.box) continue;
+      if (!o.alive || o.falling || o.virtual || o.wrecked || o === except || !o.box) continue;
       if (o.box.distanceToPoint(center) <= radius) out.push(o);
     }
     return out;
@@ -361,7 +406,7 @@ export const World = {
   // 半径の中の物(爆発)
   inRadius(center, radius, out) {
     out.length = 0;
-    for (const o of this.objects) { if (!o.alive || o.virtual || !o.center) continue; if (o.center.distanceTo(center) <= radius + o.radius) out.push(o); }
+    for (const o of this.objects) { if (!o.alive || o.virtual || o.wrecked || !o.center) continue; if (o.center.distanceTo(center) <= radius + o.radius) out.push(o); }
     return out;
   },
 
@@ -376,7 +421,7 @@ export const World = {
 
   // ランダムに生きている物(自動プレイ用)
   randomAlive() {
-    const list = this.objects.filter((o) => o.alive && !o.falling && !o.virtual);
+    const list = this.objects.filter((o) => o.alive && !o.falling && !o.virtual && !o.wrecked);
     return list.length ? list[(Math.random() * list.length) | 0] : null;
   },
 

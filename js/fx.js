@@ -4,7 +4,7 @@ import { CONFIG } from './config.js';
 import { Geo, texture } from './parts.js';
 import { Engine } from './engine.js';
 
-const _v = new THREE.Vector3(), _c = new THREE.Color(), _scr = {};
+const _v = new THREE.Vector3(), _c = new THREE.Color(), _scr = {}, _fp = new THREE.Vector3();
 
 export const Fx = {
   scene: null, layer: null,
@@ -19,6 +19,8 @@ export const Fx = {
   // 着弾の輪(HTML)
   rings: [], rNext: 0,
   flashEl: null, flashT: 0,
+  // 花火の粒(専用の Points)・上がっていく玉・部屋が花火の色に照らされる
+  fw: null, fwN: 0, fwNext: 0, shells: [], skyT: 0, skyMax: 0.3, skyK: 0.7, skyBase: new THREE.Color(), skyCol: new THREE.Color(),
 
   init(scene, layer, prof) {
     this.scene = scene; this.layer = layer;
@@ -38,6 +40,9 @@ export const Fx = {
     // 着弾の輪 8(HTML)
     for (let i = 0; i < 8; i++) { const d = document.createElement('div'); d.className = 'ring'; layer.appendChild(d); this.rings.push(d); }
     this.flashEl = document.getElementById('flash');
+    // 上がっていく花火の玉 10
+    const sm = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
+    for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(Geo.sphere, sm); m.visible = false; m.frustumCulled = false; scene.add(m); this.shells.push({ m, on: false }); }
   },
 
   setQuality(prof) {
@@ -52,12 +57,65 @@ export const Fx = {
     const mat = new THREE.PointsMaterial({ size: 0.06, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, sizeAttenuation: true });
     this.pts = new THREE.Points(g, mat); this.pts.frustumCulled = false; this.scene.add(this.pts);
     this.pNext = 0;
+    // 花火の粒(画質で 400 / 300 / 200)。光るように加算で描く
+    if (this.fw) { this.scene.remove(this.fw); this.fw.geometry.dispose(); }
+    const fn = this.fwN = prof.fwParticles || 300;
+    const fg = new THREE.BufferGeometry();
+    this.fwPos = new Float32Array(fn * 3); this.fwCol = new Float32Array(fn * 3); this.fwBase = new Float32Array(fn * 3); this.fwVel = new Float32Array(fn * 3);
+    this.fwLife = new Float32Array(fn); this.fwMax = new Float32Array(fn); this.fwTw = new Uint8Array(fn);
+    for (let i = 0; i < fn; i++) this.fwPos[i * 3 + 1] = -100;
+    fg.setAttribute('position', new THREE.BufferAttribute(this.fwPos, 3).setUsage(THREE.DynamicDrawUsage));
+    fg.setAttribute('color', new THREE.BufferAttribute(this.fwCol, 3).setUsage(THREE.DynamicDrawUsage));
+    const dot = texture('fwdot', 32, 32, (c, w, h) => { const g = c.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+    this.fw = new THREE.Points(fg, new THREE.PointsMaterial({ size: 0.24, map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+    this.fw.frustumCulled = false; this.fw.renderOrder = 3; this.scene.add(this.fw); this.fwNext = 0;
   },
   clear() {
     for (let i = 0; i < this.pN; i++) { this.pLife[i] = 0; this.pPos[i * 3 + 1] = -100; }
     for (const d of this.decals) { d.visible = false; if (d.parent) d.parent.remove(d); }
     for (const p of this.puffs) { p.m.visible = false; p.t = 0; }
     for (const t of this.tracers) { t.m.visible = false; t.t = 0; }
+    for (let i = 0; i < this.fwN; i++) { this.fwLife[i] = 0; this.fwPos[i * 3 + 1] = -100; }
+    if (this.fw) this.fw.geometry.attributes.position.needsUpdate = true;
+    for (const sh of this.shells) { sh.on = false; sh.m.visible = false; }
+    this.skyT = 0;
+  },
+
+  // 花火が開く: 粒を球の形に散らす。opt { speed, life, gold(きらきら), white(白をまぜる割合) }
+  burst(p, color, n, opt) {
+    opt = opt || {};
+    const sp = opt.speed || 4, life = opt.life || 1.5, white = opt.white != null ? opt.white : 0.12;
+    _c.set(color);
+    n = Math.min(n, this.fwN);
+    for (let k = 0; k < n; k++) {
+      const i = this.fwNext; this.fwNext = (this.fwNext + 1) % this.fwN;
+      const i3 = i * 3;
+      const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), v = sp * (0.78 + Math.random() * 0.22);
+      this.fwPos[i3] = p.x; this.fwPos[i3 + 1] = p.y; this.fwPos[i3 + 2] = p.z;
+      this.fwVel[i3] = r * Math.cos(a) * v; this.fwVel[i3 + 1] = u * v; this.fwVel[i3 + 2] = r * Math.sin(a) * v;
+      const w = Math.random() < white;
+      this.fwBase[i3] = w ? 1 : Math.min(1, _c.r * 1.2); this.fwBase[i3 + 1] = w ? 1 : Math.min(1, _c.g * 1.2); this.fwBase[i3 + 2] = w ? 0.9 : Math.min(1, _c.b * 1.2);
+      this.fwLife[i] = this.fwMax[i] = life * (0.75 + Math.random() * 0.5); this.fwTw[i] = opt.gold ? 1 : 0;
+    }
+  },
+  // 花火の玉を打ち上げる。from から height 上がって time 秒で開く。opt { color, height, time, n, speed, life, zig, size, gold, onBurst(pos) }
+  launch(from, opt) {
+    let sh = this.shells.find((x) => !x.on);
+    if (!sh) { sh = this.shells[0]; this._pop(sh); }   // いっぱい: いちばん古いのを すぐ開く
+    this.shells.push(this.shells.splice(this.shells.indexOf(sh), 1)[0]);
+    sh.on = true; sh.x0 = from.x; sh.y0 = from.y; sh.z0 = from.z; sh.t = 0; sh.opt = opt; sh.trailT = 0;
+    sh.m.visible = true; sh.m.scale.setScalar(opt.size || 0.09); sh.m.position.copy(from);
+  },
+  _pop(sh) {
+    const o = sh.opt; sh.on = false; sh.m.visible = false;
+    _fp.copy(sh.m.position);
+    this.burst(_fp, o.color, o.n || 100, o);
+    if (o.onBurst) o.onBurst(_fp);
+  },
+  // 部屋全体を花火の色で一瞬照らす(hemisphere の色を 0.3秒だけ変える)
+  skyFlash(color, k) {
+    if (this.skyT <= 0) this.skyBase.copy(Engine.hemi.color);
+    this.skyCol.set(color); this.skyT = this.skyMax = 0.3; this.skyK = k != null ? k : 0.7;
   },
 
   // 火花 / 粉塵 / 水の粒。opt { speed, gravity, spread, up, life }
@@ -149,5 +207,37 @@ export const Fx = {
       p.m.scale.setScalar(p.size * (0.3 + k * 1.2)); p.m.position.y += p.vy * dt; p.m.material.opacity = 0.45 * (1 - k);
     }
     if (this.flashT > 0) { this.flashT -= realDt; if (this.flashT <= 0) this.flashEl.style.opacity = 0; }
+    // 上がっていく玉
+    for (const sh of this.shells) {
+      if (!sh.on) continue;
+      const o = sh.opt; sh.t += dt;
+      const k = Math.min(1, sh.t / (o.time || 1.2)), e = 1 - (1 - k) * (1 - k);
+      sh.m.position.set(sh.x0 + (o.zig ? Math.sin(sh.t * 17) * 0.22 * k + (o.drift || 0) * k : 0), sh.y0 + (o.height || 5) * e, sh.z0);
+      sh.trailT -= dt;
+      if (sh.trailT <= 0) { sh.trailT = 0.03; this.sparks(sh.m.position, o.big ? 3 : 1, 0xffc070, { speed: 0.35, gravity: 0.4, up: 0.1, life: o.big ? 0.6 : 0.35 }); }
+      if (k >= 1) this._pop(sh);
+    }
+    // 花火の粒: 空気でゆっくりになり、少し落ちながら消えていく
+    let fany = false;
+    const drag = Math.max(0, 1 - 1.3 * dt);
+    for (let i = 0; i < this.fwN; i++) {
+      if (this.fwLife[i] <= 0) continue;
+      fany = true;
+      const i3 = i * 3;
+      this.fwLife[i] -= dt;
+      if (this.fwLife[i] <= 0) { this.fwPos[i3 + 1] = -100; continue; }
+      this.fwVel[i3] *= drag; this.fwVel[i3 + 1] = this.fwVel[i3 + 1] * drag - 9.8 * 0.2 * dt; this.fwVel[i3 + 2] *= drag;
+      this.fwPos[i3] += this.fwVel[i3] * dt; this.fwPos[i3 + 1] += this.fwVel[i3 + 1] * dt; this.fwPos[i3 + 2] += this.fwVel[i3 + 2] * dt;
+      const r = this.fwLife[i] / this.fwMax[i];
+      let b = r < 0.35 ? r / 0.35 : 1;
+      if (this.fwTw[i] && Math.random() < 0.35) b *= 0.25;   // 金の尺玉は きらきら
+      this.fwCol[i3] = this.fwBase[i3] * b; this.fwCol[i3 + 1] = this.fwBase[i3 + 1] * b; this.fwCol[i3 + 2] = this.fwBase[i3 + 2] * b;
+    }
+    if (fany) { this.fw.geometry.attributes.position.needsUpdate = true; this.fw.geometry.attributes.color.needsUpdate = true; }
+    if (this.skyT > 0) {
+      this.skyT -= realDt;
+      if (this.skyT <= 0) Engine.hemi.color.copy(this.skyBase);
+      else Engine.hemi.color.copy(this.skyBase).lerp(this.skyCol, this.skyK * this.skyT / this.skyMax);
+    }
   },
 };
