@@ -1,0 +1,18 @@
+{
+  "name": "ぜんぶ壊せ!",
+  "short_name": "ぜんぶ壊せ",
+  "description": "目の前のものを、ぜんぶ撃って壊す。1分間で どれだけ壊せる? 気持ちよさだけを追いかけた3D破壊ゲーム。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./?app=hakai-1",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0a12",
+  "theme_color": "#0b0a12",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
