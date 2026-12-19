@@ -9,7 +9,7 @@ add({ id: 'rtable', kind: 'table', pos: [0, 0, -7.0], size: [1.5, 0.8, 1.5], col
 add({ kind: 'vase', pos: [0, 0.8, -7.0], size: [0.6, 1.15, 0.6], color: '#2a5a8a', on: 'rtable', pts: 60, debris: { count: [28, 32], shape: 'chunk' } });
 for (const [dx, dz] of [[-0.5, 0.35], [0.5, 0.35]]) add({ kind: 'glassCup', pos: [dx, 0.8, -7.0 + dz], size: [0.1, 0.3, 0.1], on: 'rtable' });
 // 四隅: 小シャンデリア 4(1発で落ちる)
-for (const [x, z] of [[-1.35, -4.8], [1.35, -4.8], [-2.3, -10.2], [2.3, -10.2]]) add({ kind: 'chandelier', pos: [x, 3.75, z], size: [0.9, 0.65, 0.9], chain: 2.1, hp: 1, pts: 50, drop: { damage: 6, radius: 0.9 }, debris: { count: [20, 24], shape: 'shard' }, group: 'chands' });
+for (const [x, z] of [[-1.35, -4.8], [1.35, -4.8], [-2.3, -10.2], [2.3, -10.2]]) add({ kind: 'chandelier', pos: [x, 3.75, z], size: [0.9, 0.65, 0.9], chain: 2.1, hp: 1, pts: 50, drop: { damage: 2, radius: 0.9 }, debris: { count: [20, 24], shape: 'shard' }, group: 'chands' });
 // 左右: 石の柱 4(6発で崩れて、近くを巻きこむ)
 for (const [x, z] of [[-2.0, -5.6], [2.0, -5.6], [-2.7, -9.4], [2.7, -9.4]]) add({ kind: 'pillar', pos: [x, 0, z], size: [0.7, 6.4, 0.7], color: MARBLE });
 // 左: 受付カウンター(大理石+木)と、その上のベル・ガラスのランプ 2・花瓶・台帳
@@ -47,7 +47,7 @@ for (let i = 0; i < 6; i++) add({ kind: 'mirror', pos: [-3.75 + i * 1.5, 2.0, -1
 // 飾り(壊せない・背景に結合): 鏡の金の枠・奥の壁・階段の上の踊り場・柱の間の金の帯
 add({ kind: 'decor', pos: [0, 0, -14.42], size: [12, 6.6, 0.2], color: '#d8c8a8' });
 add({ kind: 'decor', pos: [0, 0, -14.1], size: [4.6, 1.76, 0.8], color: '#d4ccbb' });
-for (let i = 0; i < 6; i++) { const x = -3.75 + i * 1.5; add({ kind: 'decor', pos: [x, 1.9, -14.3], size: [1.44, 3.0, 0.06], color: GOLD }); }
+for (let i = 0; i < 6; i++) { const x = -3.75 + i * 1.5; add({ kind: 'box', pos: [x, 1.9, -14.33], size: [1.44, 3.0, 0.06], color: GOLD, mat: 'metal', hp: 2, pts: 20, countAs: 0 }); }   // 鏡の金の枠(壊せる・割合には入れない)
 add({ kind: 'decor', pos: [0, 5.0, -14.28], size: [9.6, 0.18, 0.12], color: GOLD });
 add({ kind: 'decor', shape: 'cyl', pos: [0, 0.002, -7.0], size: [4.2, 0.01, 4.2], color: '#5a1a22' });   // 床の丸い絨毯
 
@@ -62,6 +62,7 @@ export default {
   room: { floor: 'dark-marble', wall: '#d8c8a8', ceiling: '#4a3424', back: '#3a2420', size: [12, 6.6, 17] },
   bgm: { tempo: 92, key: 'F', mood: 'elegant' },
   darken: { by: 'bigChand', min: 0.5 },     // 大シャンデリアを落とすと、小シャンデリアだけの薄暗いロビーに
+  tough: 1.15,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [
     { when: 'destroyed', of: 'mirrors', count: 'all', do: 'ambient', what: { sky: '#b48ac8' } },   // 鏡のない部屋: 色が変わる

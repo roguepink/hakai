@@ -44,7 +44,7 @@ export const Game = {
     Input.onShot = (x, y) => this.shoot(x, y);
     Input.isDead = (x, y) => UI.isDead(x, y);
     UI.init({
-      onPlay: () => { Audio.unlock(); Audio.play('ui'); this.toSelect(); },
+      onPlay: () => { Audio.unlock(); Audio.play('ui'); if (!Object.keys(Records.allBest()).length) this.startStage(1); else this.toSelect(); },   // はじめての人は すぐステージ1へ
       onContinue: () => { Audio.unlock(); Audio.play('ui'); this.startStage(Math.min(STAGES.length, Records.last() + 1)); },
       onBack: () => { Audio.play('ui'); this.toTitle(); },
       onPause: () => this.pause(),
@@ -72,6 +72,7 @@ export const Game = {
     Chain.onCollapse = (w) => this.onCollapse(w);
 
     window.__game = { Game: this, Engine, World, Chain, Debris, Fx, Audio, Score, UI, Records, STAGES, THREE };
+    if (window.__fbReason === 'timeout') { const fb = document.getElementById('fallback'); if (fb) fb.classList.add('hidden'); window.__fbReason = ''; }   // 遅れて読みこめた: 代わりの画面を消す
     window.__stats = { fps: 0, ms: 0, objects: 0, alive: 0, destroyed: 0, score: 0, debris: 0, drawCalls: 0, state: '' };
 
     // アドレスの印
@@ -152,6 +153,7 @@ export const Game = {
     await bgmP;
     this.lamps = World.objects.filter((o) => o.mat === 'lamp');
     Score.reset(World.total);
+    this._burst = null;
     this.timeLeft = st.time || CONFIG.STAGE_TIME; this.countT = CONFIG.COUNTDOWN; this.perfect = false; this.finalSlow = false; this.tickSec = -1; this.hinted = false; this._finalHinted = false;
     Engine.resetMeasure(); Engine.timeScale = 1; Engine.slowT = 0; Engine.hitStopT = 0; Engine.renderMode = 'play';
     this.updateLight();
@@ -202,7 +204,7 @@ export const Game = {
     UI.result({ title: st.title, ratio, score: Score.score, best: Records.best(st.id), newBest, stars, maxCombo: Score.maxCombo, chain: Score.chainCount,
       perfect: Score.perfect, perfectBonus: Score.perfect ? Math.floor(this.timeLeft) * CONFIG.PERFECT_PER_SEC : 0, isLast: this.stageNo >= STAGES.length,
       king: sum === STAGES.length * 3, onStar: () => Audio.play('star') });
-    if (this.auto) console.log('RESULT', JSON.stringify({ stage: st.id, ratio: +ratio.toFixed(3), score: Score.score, stars, maxCombo: Score.maxCombo, chain: Score.chainCount }));
+    if (this.auto) console.log('RESULT', JSON.stringify({ stage: st.id, elapsed: +((st.time || CONFIG.STAGE_TIME) - this.timeLeft).toFixed(1), total: World.total, ratio: +ratio.toFixed(3), score: Score.score, stars, maxCombo: Score.maxCombo, chain: Score.chainCount, why: this._why }));
   },
 
   // ---------- 撃つ ----------
@@ -219,8 +221,8 @@ export const Game = {
       if (!demo && this.timeLeft < 0.8 && !this.finalSlow) { this.finalSlow = true; Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE, true); Audio.setSlow(true); }
       this.applyHit(hit.obj, hit.point, hit.normal, 1, 'shot');
     } else if (hit.point) {
-      Fx.dust(hit.point, 5);
-      if (!demo) Audio.play('miss');
+      Fx.dust(hit.point, 7);   // 部屋の壁・床・天井: 土ぼこりと「ドッ」
+      if (!demo) Audio.play('wallHit', { vol: 0.7 });
     }
   },
 
@@ -247,12 +249,13 @@ export const Game = {
           if (obj.mat === 'wall') { break; }
           Fx.decal(obj, point, normal, 'hole', 0.1 + size * 0.04); Fx.sparks(point, 20, 0xffb347, { speed: 4, normal, life: 0.4 }); snd('metal', { size, vol: 0.7 }); if (!demo) Engine.shake(0.12);
           break;
-        case 'detach': this._detach(obj, point, normal); snd('metal', { size }); if (!demo) Engine.shake(0.15); break;
+        case 'detach': this._detach(obj, point, normal); snd('metal', { size, drop: true }); if (!demo) Engine.shake(0.15); break;
         case 'crack':
           if (this._breakGlassPart(obj, point, normal, snd)) { hitSound = false; break; }   // 絵のガラスが先に割れる
           if (obj.mat === 'firework') { Fx.decal(obj, point, normal, 'crack', 0.3 + size * 0.15); Fx.sparks(point, 12, 0xffd166, { speed: 2.5, normal, life: 0.35 }); snd('dent', { size, vol: 0.7 }); obj.group.rotation.y += 0.15; if (!demo) Engine.shake(0.2); break; }
+          if (obj.mat === 'glass') { Fx.decal(obj, point, normal, 'crack', 0.3 + size * 0.12); Fx.sparks(point, 6, 0xffffff, { speed: 1.5, life: 0.25 }); snd('glassCrack', { size }); break; }   // 大きいガラス: ひび
           Fx.decal(obj, point, normal, 'crack', 0.25 + size * 0.1); if (obj.group) { obj.group.rotation.z += (Math.random() < 0.5 ? 1 : -1) * 0.02; }
-          snd(obj.mat === 'stone' ? 'stone' : 'crack', { size, vol: 0.6 }); if (obj.mat === 'stone') Fx.dust(point, 6);
+          snd(obj.mat === 'stone' ? 'stone' : 'crack', { size, vol: 0.8 }); if (obj.mat === 'stone') Fx.dust(point, 6);
           break;
         case 'chip':
           if (obj.kind === 'neon') { this._neonPop(obj, point, snd); hitSound = false; break; }   // ネオンは 1発ごとに 1文字消える
@@ -385,11 +388,13 @@ export const Game = {
 
     // 点・コンボ・字
     const chain = cause !== 'shot';
+    if (this.auto && obj.countAs) { const k = (chain ? cause : 'shot') + ':' + obj.kind; (this._why || (this._why = {}))[k] = (this._why[k] || 0) + 1; }   // 確認用: 何で壊れたか
     const r = Score.onDestroy(obj, chain);
     Engine.project(c, _scr);
-    if (_scr.z < 1) UI.float(_scr.x, _scr.y - 10, '+' + r.pts + (chain ? ' まきこみ!' : ''), (chain ? 'chain ' : '') + (r.big ? 'big' : ''));
+    if (chain) this._burstAdd(obj, r.pts, _scr);   // 巻きこみは 字を 1つにまとめる(0.35秒 続かなければ出す)
+    else if (_scr.z < 1) UI.float(_scr.x, _scr.y - 10, '+' + r.pts, r.big ? 'big' : '');
     Audio.play('combo', { n: r.combo, piano: this.stage && this.stage.comboTone === 'piano' });
-    if (r.comboBig) { UI.comboBig(r.combo); Audio.play('comboBig'); }
+    if (r.comboBig && UI.comboBig(r.combo)) Audio.play('comboBig');
     if (r.big) { Engine.shake(CONFIG.SHAKE_BIG); Engine.hitStop(CONFIG.HITSTOP_BIG); }
     else if (obj.mat === 'wood' || obj.mat === 'metal' || obj.mat === 'stone') Engine.shake(CONFIG.SHAKE_BREAK);
     else if (obj.mat === 'lamp') Engine.shake(CONFIG.SHAKE_BIG);
@@ -403,6 +408,30 @@ export const Game = {
     for (const l of World.checkLinks()) this.handleLink(l);
     this.updateLight();
     if (Score.ratio() >= 1 && this.state === 'play') this.onPerfect();
+  },
+
+  // ---------- 巻きこみの まとめ(見る係 ★★7・★★8) ----------
+  //   0.35秒以内に続いた巻きこみを 1つの字「まきこみ ×5 +450」に。5つ以上になったら 仕掛けの名前を大きく+スロー(6秒に1回まで)
+  _burstAdd(obj, pts, scr) {
+    const b = this._burst || (this._burst = { n: 0, pts: 0, x: 0, y: 0, k: 0, t: 0, kind: '', shown: false });
+    if (b.n === 0) { b.kind = obj.kind; b.shown = false; b.x = 0; b.y = 0; b.k = 0; }
+    b.n++; b.pts += pts; b.t = 0.35;
+    if (scr.z < 1) { b.x += scr.x; b.y += scr.y; b.k++; }
+    if (b.n >= 5 && !b.shown && !this.perfect) {
+      b.shown = true;
+      const NAME = { carGlass: '大破!', carPanel: '大破!', carLight: '大破!', tv: 'テレビ連鎖!', crate: 'なだれ!', cardboard: 'なだれ!', pin: 'ピン連鎖!', fireworkBox: '花火の連発!', shell: '花火の連発!', rocket: 'ロケット連発!',
+        glassCup: 'タワー崩れ!', plate: 'ガシャーン!', cup: 'ガシャーン!', vase: 'ガシャーン!', glassPane: 'ガラスの雨!', phone: 'ガシャーン!', books: '棚が崩れた!', sculpture: '巻きこんだ!' };
+      if (UI._bigT <= 0) UI.big(NAME[b.kind] || '大まきこみ!', '', 1.0);
+      if (Engine.slowMo(0.4, 0.4)) Audio.setSlow(true);
+    }
+  },
+  _burstStep(dt) {
+    const b = this._burst; if (!b || b.n === 0) return;
+    b.t -= dt; if (b.t > 0) return;
+    const x = b.k ? b.x / b.k : Engine.w / 2, y = b.k ? b.y / b.k : Engine.h * 0.45;
+    if (b.n === 1) UI.float(x, y - 10, '+' + b.pts + ' まきこみ!', 'chain');
+    else UI.float(x, y - 20, 'まきこみ ×' + b.n + '  +' + b.pts.toLocaleString('ja-JP'), 'sum');
+    b.n = 0; b.pts = 0;
   },
 
   // ---------- 花火(設計書 2-10・3 章 firework) ----------
@@ -571,8 +600,14 @@ export const Game = {
     if (!World.destroy(wall)) return;
     Score.onDestroy(wall, false);   // 壁も「壊した数」に入れる(1枚で 1つ)
     const b = Score.bonus('collapse');
-    Engine.project(wall.center, _scr); if (_scr.z < 1) UI.float(_scr.x, _scr.y, '+' + b + ' 崩れた!', 'big');
-    for (let i = 0; i < 6; i++) Fx.puff(wall.center, 0.8, 0xcccccc, 1.4);
+    Engine.project(wall.center, _scr); if (_scr.z < 1) UI.float(_scr.x, _scr.y, '+' + b, 'gold');
+    if (UI._bigT <= 0) UI.big(wall.spec.label || '壁が崩れた!', 'gold', 1.3);
+    Audio.play('collapse', { vol: 1.2 }); Fx.flash(0.4);
+    const sz = wall.size || [3, 3, 0.2], wide = sz[0] > sz[2];
+    for (let i = 0; i < 14; i++) {   // 壁の幅いっぱいに 大きな土ぼこり
+      _v.copy(wall.center); if (wide) _v.x += (Math.random() - 0.5) * sz[0]; else _v.z += (Math.random() - 0.5) * sz[2];
+      _v.y = 0.3 + Math.random() * sz[1] * 0.7; Fx.puff(_v, 1.0 + Math.random() * 0.6, 0xcfc6b8, 1.8 + Math.random() * 0.8);
+    }
     Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE);
     for (const l of World.checkLinks()) this.handleLink(l);
     if (Score.ratio() >= 1 && this.state === 'play') this.onPerfect();
@@ -629,7 +664,10 @@ export const Game = {
       if (fh && !this._finalHinted && this.timeLeft <= fh.at) { const o = World.byId.get(fh.id); if (o && o.alive) { this._finalHinted = true; UI.hint(fh.text, fh.at); Audio.play('comboBig'); } }
       if (this.timeLeft <= 0) { this.timeLeft = 0; this.finish(); }
       if (Engine.slowT <= 0 && Audio.bgm) Audio.setSlow(false);
+      this._chkT = (this._chkT || 0) + dt;
+      if (this._chkT >= 1) { this._chkT = 0; Chain.fixStuck(World.objects); this._lastOnes(); }
     }
+    if (st === 'play' || st === 'finish') this._burstStep(dt);
     if (st === 'finish') { this.finishT -= dt; if (this.finishT <= 0) this.showResult(); }
     if (st === 'play' || st === 'finish' || st === 'result' || this.demo) {
       Chain.step(dt);
@@ -642,8 +680,9 @@ export const Game = {
     // 自動で撃つ(確認用・1秒 6発・生きている物をランダムに)
     if (this.auto && st === 'play') {
       this.autoT += dt;
-      while (this.autoT >= 1 / CONFIG.AUTO_SHOTS_PER_SEC) {
-        this.autoT -= 1 / CONFIG.AUTO_SHOTS_PER_SEC;
+      const rate = parseFloat(hashValue('rate')) || CONFIG.AUTO_SHOTS_PER_SEC;   // #rate=2.5 で人の速さ
+      while (this.autoT >= 1 / rate) {
+        this.autoT -= 1 / rate;
         const o = World.randomAlive();
         if (o) { Engine.project(o.center, _scr); if (_scr.z < 1) this.shoot(_scr.x + (Math.random() - 0.5) * 6, _scr.y + (Math.random() - 0.5) * 6); }
       }
@@ -652,6 +691,23 @@ export const Game = {
     if (this.demo && (st === 'title' || st === 'select')) {
       this.demoT += dt;
       if (this.demoT >= 2) { this.demoT = 0; const o = World.randomAlive(); if (o) { Engine.project(o.center, _scr); if (_scr.z < 1) this.shoot(_scr.x, _scr.y); } }
+    }
+  },
+  // 残りが 1〜2個: その物に輪の目印を出す(どこにあるか分かるように)。画面に映らない物は 3秒で自動で壊す(99% で止まらない保険)
+  _lastOnes() {
+    if (this.state !== 'play' || Score.ratio() >= 1) return;
+    const left = World.objects.filter((o) => o.alive && o.countAs && !o.wrecked);
+    if (!left.length || left.length > 2) return;
+    for (const o of left) {
+      if (o.falling || o.rolling) continue;
+      Engine.project(o.center, _scr);
+      const on = _scr.z < 1 && _scr.x > 0 && _scr.x < Engine.w && _scr.y > 80 * Engine.s && _scr.y < Engine.h;
+      if (on) { o._offT = 0; Fx.ring(o.center, true); continue; }
+      o._offT = (o._offT || 0) + 1;
+      if (o._offT < 3) continue;
+      if (o.kind === 'car') this._wreck(o);
+      else if (o.blocks) Chain.collapse(o, 'collapse');
+      else this.breakObject(o, o.center, UP, 'chain');
     }
   },
   _lampAnim(dt) {
@@ -675,7 +731,7 @@ export const Game = {
       let steps = 0;
       while (this.acc >= CONFIG.DT && steps < 4) { this.update(CONFIG.DT); this.acc -= CONFIG.DT; steps++; }
       if (steps === 4) this.acc = 0;
-      UI.update(realDt);
+      UI.update(realDt, this.state === 'pause');
       Fx.update(dt, realDt);
       Engine.updateCamera(realDt);
       Gun.update(realDt, Engine.points[0]);

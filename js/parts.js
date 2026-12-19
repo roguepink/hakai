@@ -185,9 +185,9 @@ export const PARTS = {
     } },
   partition:{ size: [1.6, 1.3, 0.08], mat: 'wood', color: '#9fb3c8', hp: 2, pts: 30,
     build(g, s, c) { const f = material('#6b5a44'); bx(g, material(c), s[0] - 0.08, s[1] - 0.16, s[2] * 0.6, 0, 0.08 + (s[1] - 0.16) / 2, 0, 'panel'); bx(g, f, s[0], 0.06, s[2], 0, s[1] - 0.03, 0); bx(g, f, 0.05, s[1], s[2], -s[0] / 2 + 0.025, s[1] / 2, 0); bx(g, f, 0.05, s[1], s[2], s[0] / 2 - 0.025, s[1] / 2, 0); } },
-  fluorescent:{ size: [1.2, 0.08, 0.3], mat: 'lamp', color: '#ffffff', hp: 1, pts: 50, drop: { damage: 6, radius: 0.9 },
+  fluorescent:{ size: [1.2, 0.08, 0.3], mat: 'lamp', color: '#ffffff', hp: 1, pts: 50, drop: { damage: 2, radius: 0.9 },
     build(g, s) { bx(g, material('#d8d8de'), s[0], s[1] * 0.5, s[2], 0, s[1] * 0.75, 0); bx(g, material('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.9 }), s[0] * 0.96, s[1] * 0.5, s[2] * 0.7, 0, s[1] * 0.25, 0, 'tube'); } },
-  pendant:  { size: [0.5, 0.35, 0.5], mat: 'lamp', color: '#e8c070', hp: 1, pts: 50, drop: { damage: 6, radius: 0.8 },
+  pendant:  { size: [0.5, 0.35, 0.5], mat: 'lamp', color: '#e8c070', hp: 1, pts: 50, drop: { damage: 2, radius: 0.8 },
     build(g, s, c, spec) {
       mesh(g, 'cone16', material(c), s[0], s[1], s[2], 0, s[1] / 2, 0, 'shade').rotation.x = Math.PI;   // 下が広い傘
       mesh(g, 'sphere', material('#fff3c0', { emissive: '#ffe9a0', emissiveIntensity: 1 }), 0.12, 0.12, 0.12, 0, s[1] * 0.3, 0, 'bulb');
@@ -408,7 +408,7 @@ Object.assign(PARTS, {
       const nk = bx(g, m, s[0], 0.08, 0.1, 0, s[1] - 0.1, 0, 'neck'); nk.rotation.z = 0.18;                   // 首
       mesh(g, 'plane', stringsMaterial(), s[0] * 0.7, s[1] * 0.8, 1, 0.05, s[1] * 0.48, 0, 'strings');
     } },
-  spot:   { size: [0.26, 0.4, 0.26], mat: 'lamp', color: '#2a2a30', hp: 1, pts: 50, drop: { damage: 6, radius: 0.9 },
+  spot:   { size: [0.26, 0.4, 0.26], mat: 'lamp', color: '#2a2a30', hp: 1, pts: 50, drop: { damage: 2, radius: 0.9 },
     build(g, s, c, spec) {
       const ch = spec.chain != null ? spec.chain : 0.25;
       cy(g, material('#55555f'), 0.015, ch, 0, s[1] + ch / 2, 0, 8, 'chain'); bx(g, material('#55555f'), s[0] * 1.2, 0.03, 0.03, 0, s[1] - 0.02, 0);
@@ -443,22 +443,23 @@ Object.assign(PARTS, {
     build(g, s, c, spec) { const m = material(c); bx(g, m, s[0], s[1], s[2], 0, s[1] / 2, 0, 'body'); mesh(g, 'plane', screenMaterial(spec.screen || 'logo'), s[0] * 0.8, s[1] * 0.3, 1, 0, s[1] * 0.68, s[2] / 2 + 0.002, 'glass'); const p = bx(g, material('#3a3250'), s[0] * 0.96, 0.06, s[2] * 0.45, 0, s[1] * 0.5, s[2] * 0.35, 'panel'); p.rotation.x = -0.25; bx(g, material('#ff4fa3', { emissive: '#ff2a8a', emissiveIntensity: 0.9 }), s[0] * 0.9, s[1] * 0.08, 0.04, 0, s[1] * 0.95, s[2] / 2 - 0.02, 'marquee'); } },
   register:{ size: [0.5, 0.35, 0.45], mat: 'metal', color: '#9a9aa4', hp: 2, pts: 30,
     build(g, s, c) { bx(g, material(c), s[0], s[1] * 0.5, s[2], 0, s[1] * 0.25, 0, 'body'); const d = bx(g, material('#1c1c24'), s[0] * 0.7, s[1] * 0.5, 0.03, 0, s[1] * 0.75, -s[2] * 0.3, 'glass'); d.rotation.x = -0.2; bx(g, material('#44444c'), s[0] * 0.8, 0.03, s[2] * 0.45, 0, s[1] * 0.52, s[2] * 0.2); } },
-  ledBar: { size: [2.4, 0.05, 0.08], mat: 'lamp', color: '#9a9aa4', hp: 1, pts: 60, drop: { damage: 6, radius: 1.3 },
+  ledBar: { size: [2.4, 0.05, 0.08], mat: 'lamp', color: '#9a9aa4', hp: 1, pts: 60, drop: { damage: 1, radius: 1.3 },
     build(g, s, c) { bx(g, material(c), s[0], s[1], s[2], 0, s[1] * 0.75, 0); bx(g, material('#ffffff', { emissive: '#dff4ff', emissiveIntensity: 1 }), s[0] * 0.98, s[1] * 0.5, s[2] * 0.7, 0, s[1] * 0.25, 0, 'tube'); } },
   speaker:{ size: [0.4, 1.2, 0.35], mat: 'wood', color: '#1e1c1a', hp: 3, pts: 60,
     build(g, s, c) { bx(g, material(c), s[0], s[1], s[2], 0, s[1] / 2, 0, 'body'); mesh(g, 'plane', grille(), s[0] * 0.86, s[1] * 0.92, 1, 0, s[1] / 2, s[2] / 2 + 0.002, 'grille'); } },
   phone:  { size: [0.07, 0.14, 0.012], mat: 'metal', color: '#1c1c24', hp: 1, pts: 10, debris: { count: [3, 4], shape: 'shard' },
     build(g, s, c, spec) { const st = spec.stand || 0; const b = bx(g, material(c), s[0], s[1], s[2], 0, st + s[1] / 2, 0, 'body'); b.rotation.x = -0.25; const sc = bx(g, material(spec.screenColor || '#5ee0ff', { emissive: spec.screenColor || '#2a9ad0', emissiveIntensity: 0.9 }), s[0] * 0.85, s[1] * 0.9, 0.004, 0, st + s[1] / 2 + 0.002, s[2] / 2 + 0.002, 'glass'); sc.rotation.x = -0.25; sc.position.z += 0.014; } },
-  // ガラスの陳列ケース = 土台(飾り)+ 4面のガラス。中の物はステージが置く
+  // ガラスの陳列ケース = 土台(木・壊せる)+ 4面のガラス(前は 壊せない細い柱があった → なくした)。
+  //   中の物はステージが置く(on: spec.id + 'B' と書くと、土台が壊れたとき一緒に落ちる)
   glassCase:{ size: [1.0, 1.5, 0.6], mat: 'glass', color: '#2a2a33',
     expand(spec) {
       const [x, , z] = spec.pos, s = spec.size || [1.0, 1.5, 0.6], base = spec.base != null ? spec.base : 0.3, grp = spec.group || 'cases', gh = s[1] - base;
-      const out = [{ kind: 'decor', shape: 'box', pos: [x, 0, z], size: [s[0], base, s[2]], color: spec.color || '#2a2a33' }];
-      for (const [dx, dz] of [[-s[0] / 2, -s[2] / 2], [s[0] / 2, -s[2] / 2], [-s[0] / 2, s[2] / 2], [s[0] / 2, s[2] / 2]]) out.push({ kind: 'decor', shape: 'box', pos: [x + dx, base, z + dz], size: [0.03, gh, 0.03], color: spec.color || '#2a2a33' });
-      out.push({ kind: 'glassPane', pos: [x, base, z + s[2] / 2], size: [s[0], gh, 0.03], pts: 20, group: grp });
-      out.push({ kind: 'glassPane', pos: [x, base, z - s[2] / 2], size: [s[0], gh, 0.03], pts: 20, group: grp });
-      out.push({ kind: 'glassPane', pos: [x - s[0] / 2, base, z], size: [s[2], gh, 0.03], pts: 20, group: grp, rot: [0, Math.PI / 2, 0] });
-      out.push({ kind: 'glassPane', pos: [x + s[0] / 2, base, z], size: [s[2], gh, 0.03], pts: 20, group: grp, rot: [0, Math.PI / 2, 0] });
+      const bid = (spec.id || ('case' + x.toFixed(2) + z.toFixed(2))) + 'B', col = spec.color || '#2a2a33';
+      const out = [{ id: bid, kind: 'box', pos: [x, 0, z], size: [s[0], base, s[2]], color: col, mat: 'wood', hp: 3, pts: 30 }];
+      out.push({ kind: 'glassPane', pos: [x, base, z + s[2] / 2], size: [s[0], gh, 0.03], pts: 20, group: grp, on: bid });
+      out.push({ kind: 'glassPane', pos: [x, base, z - s[2] / 2], size: [s[0], gh, 0.03], pts: 20, group: grp, on: bid });
+      out.push({ kind: 'glassPane', pos: [x - s[0] / 2, base, z], size: [s[2], gh, 0.03], pts: 20, group: grp, rot: [0, Math.PI / 2, 0], on: bid });
+      out.push({ kind: 'glassPane', pos: [x + s[0] / 2, base, z], size: [s[2], gh, 0.03], pts: 20, group: grp, rot: [0, Math.PI / 2, 0], on: bid });
       return out;
     }, build() {} },
   // ---------- 倉庫 ----------
@@ -482,7 +483,7 @@ Object.assign(PARTS, {
   // ---------- ボウリング ----------
   ball:   { size: [0.22, 0.22, 0.22], mat: 'roll', color: '#2244aa', hp: 3, pts: 50, roll: { speed: 6, dir: [0, 0, -1], hitPad: 0.3 },
     build(g, s, c) { mesh(g, 'sphere', material(c), s[0], s[1], s[2], 0, s[1] / 2, 0, 'body'); } },
-  pin:    { size: [0.1, 0.38, 0.1], mat: 'wood', color: '#f7f7f2', hp: 1, pts: 30, sound: 'pin', spark: { chance: 0.6, radius: 0.36, delay: 0.08 }, debris: { count: [3, 5], shape: 'chunk' },
+  pin:    { size: [0.1, 0.38, 0.1], mat: 'wood', color: '#f7f7f2', hp: 1, pts: 30, sound: 'pin', spark: { chance: 0.3, radius: 0.36, delay: 0.08 }, debris: { count: [3, 5], shape: 'chunk' },
     build(g, s) { cy(g, pinMaterial(), s[0] / 2, s[1], 0, s[1] / 2, 0, 16, 'body'); } },
   // ネオン看板: text の文字を管で描く。hp = 文字数。1発ごとに1文字消える(main が 'chip' で消す)
   neon:   { size: [2.0, 0.6, 0.1], mat: 'glass', color: '#ff4fd8', hp: 1, pts: 10, sound: 'neonPop', debris: { count: [6, 10], shape: 'shard' },
@@ -492,7 +493,7 @@ Object.assign(PARTS, {
       const mat = neonMaterial(c);
       for (let i = 0; i < n; i++) { const m = new THREE.Mesh(neonLetterGeometry(text[i]), mat); m.scale.set(sc, sc, sc); m.position.set(-w / 2 + pitch * (i + 0.5) - sc * 0.5, 0, 0); m.userData.tag = 'letter'; g.add(m); }
     } },
-  mirrorBall:{ size: [0.6, 0.6, 0.6], mat: 'lamp', color: '#c8d0e0', hp: 1, pts: 150, drop: { damage: 6, radius: 0.8 }, spin: 0.6, debris: { count: [40, 40], shape: 'shard' },
+  mirrorBall:{ size: [0.6, 0.6, 0.6], mat: 'lamp', color: '#c8d0e0', hp: 1, pts: 150, drop: { damage: 2, radius: 0.8 }, spin: 0.6, debris: { count: [40, 40], shape: 'shard' },
     build(g, s, c, spec) { mesh(g, 'sphere', mirrorBallMaterial(), s[0], s[1], s[2], 0, s[1] / 2, 0, 'body'); const ch = spec.chain != null ? spec.chain : 0.5; cy(g, material('#55555f'), 0.012, ch, 0, s[1] + ch / 2, 0, 8, 'chain'); } },
   bench:  { size: [1.2, 0.8, 0.45], mat: 'wood', color: '#8a5a2a', hp: 2, pts: 40,
     build(g, s, c) { const m = material(c), leg = material('#3a3a40'); bx(g, m, s[0], 0.06, s[2], 0, 0.42, 0, 'seat'); bx(g, m, s[0], s[1] - 0.5, 0.05, 0, 0.5 + (s[1] - 0.5) / 2, -s[2] / 2 + 0.03, 'back'); bx(g, leg, 0.05, 0.42, s[2] * 0.9, -s[0] / 2 + 0.08, 0.21, 0); bx(g, leg, 0.05, 0.42, s[2] * 0.9, s[0] / 2 - 0.08, 0.21, 0); } },
@@ -601,16 +602,44 @@ export function carMaterial(color, kind) {
   else if (kind === 'wheel') m = new THREE.MeshStandardMaterial({ color: '#c9ccd2', roughness: 0.25, metalness: 0.7 });
   else if (kind === 'inner') m = new THREE.MeshStandardMaterial({ color: '#141418', roughness: 0.8 });
   else if (kind === 'wreck') m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.45), metalness: 0.4, roughness: 0.7 });
-  else m = new THREE.MeshStandardMaterial({ color, metalness: 0.25, roughness: 0.3, emissive: new THREE.Color(color).multiplyScalar(0.12) });
+  else if (kind === 'chrome') m = new THREE.MeshStandardMaterial({ color: '#dfe3ea', roughness: 0.15, metalness: 0.85, emissive: '#2a2c30' });
+  else m = new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.2, emissive: new THREE.Color(color).multiplyScalar(0.12) });   // つやを強めに(高級車らしく)
   CAR_MAT.set(key, m);
   return m;
 }
 // 車の形の表(1台 = 21部品)。長さは z(前 = +z)
+//   nose: 鼻先の高さ(ボディの高さに対して。低いほど くさび形)、noseL: 鼻先の斜めの長さ。スポーツカーは低く・広く・くさび形(高級車らしく)
 const CAR_TYPES = {
-  sports: { L: 4.3, W: 1.9, clr: 0.14, bh: 0.5, ch: 0.4, cl: 1.3, cz: -0.4, wr: 0.33, roof: 0.84, run: 0.6, runR: 0.45 },
-  sedan:  { L: 4.6, W: 1.82, clr: 0.18, bh: 0.6, ch: 0.52, cl: 1.9, cz: -0.25, wr: 0.34, roof: 0.88, run: 0.45, runR: 0.38 },
-  suv:    { L: 4.7, W: 1.98, clr: 0.28, bh: 0.78, ch: 0.7, cl: 2.7, cz: -0.45, wr: 0.40, roof: 0.92, run: 0.3, runR: 0.08 },
+  sports: { L: 4.5, W: 2.0, clr: 0.13, bh: 0.42, ch: 0.36, cl: 1.3, cz: -0.45, wr: 0.34, roof: 0.82, run: 0.7, runR: 0.5, nose: 0.45, noseL: 1.1, spoiler: true },
+  sedan:  { L: 4.9, W: 1.86, clr: 0.16, bh: 0.55, ch: 0.48, cl: 1.9, cz: -0.4, wr: 0.36, roof: 0.86, run: 0.55, runR: 0.42, nose: 0.7, noseL: 0.7 },
+  suv:    { L: 4.7, W: 1.98, clr: 0.28, bh: 0.78, ch: 0.7, cl: 2.7, cz: -0.45, wr: 0.40, roof: 0.92, run: 0.3, runR: 0.08, nose: 0.82, noseL: 0.45 },
 };
+// 車の胴の形: 横から見た形(くさび形の鼻先・後ろの角を落とす)を 幅いっぱいに押し出す。角は丸める(bevel)。種類ごとに 1つ作って使い回す
+const CAR_GEO = new Map();
+function carShellGeo(type) {
+  if (CAR_GEO.has(type)) return CAR_GEO.get(type);
+  const T = CAR_TYPES[type] || CAR_TYPES.sports, L = T.L, y0 = T.clr, y1 = T.clr + T.bh, b = 0.05;
+  const s = new THREE.Shape();   // x = 車の前後(前が +)、y = 高さ
+  s.moveTo(-L / 2 + 0.05, y0 + 0.04);
+  s.lineTo(L / 2 - 0.2, y0 + 0.02);
+  s.lineTo(L / 2, y0 + T.bh * 0.32);
+  s.lineTo(L / 2 - 0.12, y0 + T.bh * T.nose);
+  s.lineTo(L / 2 - T.noseL, y1);
+  s.lineTo(-L / 2 + 0.35, y1);
+  s.lineTo(-L / 2, y1 - T.bh * 0.25);
+  s.lineTo(-L / 2, y0 + 0.12);
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: T.W - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 2 });
+  geo.translate(0, 0, -(T.W - b * 2) / 2); geo.rotateY(-Math.PI / 2);
+  // 窓のある部屋(前後が斜め。前・後ろの窓と同じ角度)
+  const c = new THREE.Shape(), cf = T.cz + T.cl / 2, cb = T.cz - T.cl / 2;
+  c.moveTo(cb - T.runR, 0); c.lineTo(cf + T.run, 0); c.lineTo(cf, T.ch); c.lineTo(cb, T.ch); c.closePath();
+  const cab = new THREE.ExtrudeGeometry(c, { depth: T.W * 0.84, bevelEnabled: false });
+  cab.translate(0, y1, -T.W * 0.42); cab.rotateY(-Math.PI / 2);
+  const out = { shell: geo, cabin: cab };
+  CAR_GEO.set(type, out);
+  return out;
+}
 Object.assign(PARTS, {
   // ---------- ロビー ----------
   // 大シャンデリア: 輪 3段+しずく 60 を 2メッシュに。3発で鎖が切れて落ちる。半径 1.6m を全部巻きこむ
@@ -623,7 +652,7 @@ Object.assign(PARTS, {
       cy(g, material('#8a6a20'), 0.02, ch, 0, s[1] * 0.98 + ch / 2, 0, 8, 'chain');
     } },
   // 石の柱: 6発(ひび → 欠け → 崩れて近くを巻きこむ)。1発ごとに飾りが欠ける
-  pillar: { size: [0.7, 5.5, 0.7], mat: 'stone', color: '#e9e1d2', hp: 6, pts: 200, noShrink: true, crumble: { radius: 1.7, damage: 2 }, debris: { count: [18, 22], shape: 'chunk', size: 0.2 },
+  pillar: { size: [0.7, 5.5, 0.7], mat: 'stone', color: '#e9e1d2', hp: 6, pts: 200, noShrink: true, crumble: { radius: 1.3, damage: 1 }, debris: { count: [18, 22], shape: 'chunk', size: 0.2 },
     build(g, s, c) {
       const m = material(c), d = material(c, { dark: 0.85 });
       cy(g, m, s[0] * 0.42, s[1] - 0.6, 0, 0.3 + (s[1] - 0.6) / 2, 0, 16, 'body');
@@ -690,7 +719,7 @@ Object.assign(PARTS, {
   ring:   { size: [1.4, 1.5, 0.16], mat: 'metal', color: '#c0c4cc', hp: 3, pts: 100,
     build(g, s, c) { const r = new THREE.Mesh(TORUS_FAT, material(c)); r.scale.set(s[0], s[0], s[0]); r.position.y = s[1] - s[0] / 2; r.userData.tag = 'body'; g.add(r); bx(g, material('#55555f'), s[0] * 0.35, 0.08, 0.3, 0, 0.04, 0, 'base'); } },
   // 吊りモビール(棒と丸 7)。1発で落ちる
-  mobile: { size: [1.6, 1.0, 1.6], mat: 'metal', color: '#c8ccd4', hp: 1, pts: 80, drop: { damage: 6, radius: 1.0 },
+  mobile: { size: [1.6, 1.0, 1.6], mat: 'metal', color: '#c8ccd4', hp: 1, pts: 80, drop: { damage: 2, radius: 1.0 },
     build(g, s, c, spec) {
       const geo = mergeParts('mobile', [
         { geo: GEO.box, p: [0, 0.95, 0], s: [1.0, 0.025, 0.025] }, { geo: GEO.box, p: [-0.5, 0.75, 0], s: [0.01, 0.4, 0.01] }, { geo: GEO.box, p: [0.5, 0.75, 0], s: [0.01, 0.4, 0.01] },
@@ -714,7 +743,7 @@ Object.assign(PARTS, {
   sculpture: { size: [0.25, 0.4, 0.25], mat: 'stone', color: '#d6d0c4', hp: 1, pts: 30,
     build(g, s, c, spec) { const sh = spec.shape || 'sphere'; if (sh === 'cone') mesh(g, 'cone16', material(c), s[0], s[1], s[2], 0, s[1] / 2, 0, 'body').rotation.x = Math.PI; else if (sh === 'box') bx(g, material(c, { flat: true }), s[0], s[1], s[2], 0, s[1] / 2, 0, 'body').rotation.y = 0.6; else mesh(g, 'sphere', material(c, { flat: true }), s[0], s[1], s[2], 0, s[1] / 2, 0, 'body'); } },
   // 天窓: 割れるとガラスが真下に降って、下の物に 2ダメージ(rain)
-  skylight: { size: [1.3, 0.05, 1.3], mat: 'glass', color: '#dff4ff', pts: 30, rain: { damage: 2, radius: 0.9, delay: 0.45 }, debris: { count: [20, 24], shape: 'shard' },
+  skylight: { size: [1.3, 0.05, 1.3], mat: 'glass', color: '#dff4ff', pts: 30, rain: { damage: 1, radius: 0.9, delay: 0.45 }, debris: { count: [20, 24], shape: 'shard' },
     build(g, s) { bx(g, glassMaterial(), s[0], s[1], s[2], 0, s[1] / 2, 0, 'glass'); } },
   // ---------- ショールーム ----------
   turntable: { size: [3.2, 0.12, 3.2], mat: 'metal', color: '#2a2a30', hp: 4, pts: 100, noSquash: true,
@@ -724,12 +753,13 @@ Object.assign(PARTS, {
   // 車の部品(car が展開する)。pos は台(root)の中の位置
   carBody:  { size: [1.9, 1.0, 4.3], mat: 'metal', color: '#d0021b', hp: 6, pts: 100, noSquash: true, sound: 'carBody', debris: { count: [8, 12], shape: 'chunk', size: 0.16 },
     build(g, s, c, spec) {
-      const T = CAR_TYPES[spec.carType] || CAR_TYPES.sports, paint = carMaterial(c);
-      bx(g, paint, T.W, T.bh, T.L, 0, T.clr + T.bh / 2, 0, 'body');
-      bx(g, carMaterial(c, 'inner'), T.W * 0.84, T.ch, T.cl, 0, T.clr + T.bh + T.ch / 2, T.cz, 'body');
+      const T = CAR_TYPES[spec.carType] || CAR_TYPES.sports, paint = carMaterial(c), G = carShellGeo(spec.carType || 'sports');
+      const sh = new THREE.Mesh(G.shell, paint); sh.userData.tag = 'body'; g.add(sh);   // くさび形の胴(角は丸い)
+      const cab = new THREE.Mesh(G.cabin, carMaterial(c, 'inner')); cab.userData.tag = 'body'; g.add(cab);
       bx(g, paint, T.W * T.roof, 0.05, T.cl * 0.8, 0, T.clr + T.bh + T.ch + 0.02, T.cz - T.cl * 0.03, 'roof');
-      bx(g, material('#1a1a1e'), T.W * 1.01, 0.12, 0.12, 0, T.clr + 0.06, T.L / 2 - 0.04, 'bumper');
-      bx(g, material('#1a1a1e'), T.W * 1.01, 0.12, 0.12, 0, T.clr + 0.06, -T.L / 2 + 0.04, 'bumper');
+      bx(g, carMaterial('#ccc', 'chrome'), 0.04, 0.035, T.L * 0.8, T.W / 2 + 0.01, T.clr + T.bh * 0.55, 0, 'bumper');   // 横の銀の線(右)
+      bx(g, carMaterial('#ccc', 'chrome'), 0.04, 0.035, T.L * 0.8, -T.W / 2 - 0.01, T.clr + T.bh * 0.55, 0, 'bumper');  // 横の銀の線(左)
+      if (T.spoiler) { bx(g, paint, T.W * 0.86, 0.04, 0.3, 0, T.clr + T.bh + 0.2, -T.L / 2 + 0.28, 'roof'); bx(g, material('#1a1a1e'), 0.5, 0.2, 0.06, 0, T.clr + T.bh + 0.08, -T.L / 2 + 0.3, 'bumper'); }   // 後ろの小さな羽
     } },
   carPanel: { size: [1.6, 0.05, 1.0], mat: 'metal', color: '#d0021b', hp: 3, pts: 40, noSquash: true, sound: 'carBody', debris: { count: [5, 8], shape: 'chunk', size: 0.14 },
     build(g, s, c) { bx(g, carMaterial(c), s[0], s[1], s[2], 0, s[1] / 2, 0, 'body'); } },
@@ -749,7 +779,12 @@ Object.assign(PARTS, {
       const P = [];
       P.push({ id: id + 'Body', kind: 'carBody', pos: [0, 0, 0], size: [W, top + T.ch, L], color: c, carType: spec.carType, part: 'body' });
       const hoodL = L / 2 - cf - T.run - 0.05, trunkL = cb - T.runR + L / 2 - 0.05;
-      P.push({ id: id + 'Hood', kind: 'carPanel', pos: [0, top, cf + T.run + hoodL / 2 + 0.02], size: [W * 0.92, 0.05, hoodL], color: c, part: 'hood' });
+      // ボンネット: 窓の前から鼻先まで、胴の斜めに合わせて傾ける
+      const hz0 = cf + T.run + 0.02, hz1 = L / 2 - T.noseL, nY = T.clr + T.bh * T.nose, hz2 = L / 2 - 0.12;
+      const flat = Math.max(0.05, hz1 - hz0), slopeL = Math.hypot(hz2 - hz1, top - nY), ang = Math.atan2(top - nY, hz2 - hz1);
+      P.push({ id: id + 'Hood', kind: 'carPanel', pos: [0, top, hz0 + flat / 2], size: [W * 0.9, 0.05, flat + 0.02], color: c, part: 'hood' });
+      P.push({ id: id + 'Nose', kind: 'carPanel', pos: [0, (top + nY) / 2 - 0.01, (hz1 + hz2) / 2], size: [W * 0.9, 0.05, slopeL], rot: [ang, 0, 0], color: c, hp: 2, part: 'hood' });
+      void hoodL;
       P.push({ id: id + 'Trunk', kind: 'carPanel', pos: [0, top, cb - T.runR - trunkL / 2 - 0.02], size: [W * 0.92, 0.05, trunkL], color: c, hp: 2, part: 'trunk' });
       for (const sx of [-1, 1]) P.push({ id: id + 'Door' + sx, kind: 'carPanel', pos: [sx * (W / 2 + 0.02), T.clr + 0.08, sideZ + 0.15], size: [0.05, T.bh * 0.82, T.cl * 0.62], color: c, part: 'door' });
       // 窓 6: 前・後ろ・左右 2枚ずつ
@@ -760,8 +795,8 @@ Object.assign(PARTS, {
       for (const sx of [-1, 1]) for (const k of [0, 1]) P.push({ kind: 'carGlass', pos: [sx * (W * 0.42 + 0.02), wy, cb + T.cl * (k ? 0.73 : 0.26)], size: [0.03, wh * 0.85, T.cl * 0.44], part: 'glass' });
       // ライト 4・ミラー 2
       for (const sx of [-1, 1]) {
-        P.push({ kind: 'carLight', pos: [sx * W * 0.34, T.clr + T.bh * 0.55, L / 2 + 0.01], size: [W * 0.22, 0.12, 0.05], part: 'glass' });
-        P.push({ kind: 'carLight', pos: [sx * W * 0.36, T.clr + T.bh * 0.6, -L / 2 - 0.01], size: [W * 0.2, 0.1, 0.05], tail: true, part: 'glass' });
+        P.push({ kind: 'carLight', pos: [sx * W * 0.3, T.clr + T.bh * 0.36, L / 2 - 0.03], size: [W * 0.3, 0.06, 0.05], rot: [0, -sx * 0.12, 0], part: 'glass' });   // 細長く光るライト
+        P.push({ kind: 'carLight', pos: [sx * W * 0.3, T.clr + T.bh * 0.62, -L / 2 - 0.01], size: [W * 0.32, 0.06, 0.05], tail: true, part: 'glass' });
         P.push({ kind: 'carMirror', pos: [sx * (W / 2 + 0.12), top + 0.02, cf - 0.15], paint: c, part: 'glass' });
       }
       // タイヤ 4
@@ -770,7 +805,7 @@ Object.assign(PARTS, {
       return P;
     } },
   // ---------- 花火工場 ----------
-  fireworkBox: { size: [0.5, 0.5, 0.5], mat: 'firework', color: '#e74c3c', hp: 1, pts: 100, firework: 'box', ignite: { radius: 1.5, chance: 0.4 },
+  fireworkBox: { size: [0.5, 0.5, 0.5], mat: 'firework', color: '#e74c3c', hp: 2, pts: 100, firework: 'box', ignite: { radius: 1.2, chance: 0.22 },
     build(g, s, c) { bx(g, fireworkBoxMaterial(c), s[0], s[1], s[2], 0, s[1] / 2, 0, 'body'); } },
   rocket: { size: [0.05, 0.7, 0.05], mat: 'firework', color: '#e74c3c', hp: 1, pts: 30, firework: 'rocket', debris: { count: [2, 3], shape: 'splinter' },
     build(g, s, c, spec) { const m = cy(g, material(c), s[0] / 2, s[1], 0, s[1] / 2, 0, 8, 'body'); if (spec.lean) { g.rotation.z = spec.lean; } void m; } },

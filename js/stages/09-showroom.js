@@ -9,7 +9,7 @@ add({ id: 'red', kind: 'car', carType: 'sports', pos: [0, 0, -6.4], rot: [0, 0.7
 add({ id: 'white', kind: 'car', carType: 'sedan', pos: [-2.0, 0, -10.9], rot: [0, 0.6, 0], color: '#eef0f2', group: 'cars' });
 add({ id: 'black', kind: 'car', carType: 'suv', pos: [2.05, 0, -11.0], rot: [0, -0.6, 0], color: '#1c1e24', group: 'cars' });
 // 上: レールのスポットライト 6(落ちると下の車の部品をへこませる)
-for (const [x, z] of [[-0.7, -6.2], [0.7, -6.6], [-2.0, -10.7], [2.05, -10.8], [0, -8.6], [0, -12.4]]) add({ kind: 'spot', pos: [x, 3.55, z], chain: 0.3, group: 'spots', drop: { damage: 6, radius: 1.0 } });
+for (const [x, z] of [[-0.7, -6.2], [0.7, -6.6], [-2.0, -10.7], [2.05, -10.8], [0, -8.6], [0, -12.4]]) add({ kind: 'spot', pos: [x, 3.55, z], chain: 0.3, group: 'spots', drop: { damage: 2, radius: 1.0 } });
 // 奥: ガラスのカーテンウォール 10(外は夜の街。割ると夜風でカタログが舞う)
 for (let i = 0; i < 10; i++) add({ kind: 'glassPane', pos: [-4.5 + i * 1.0, 0, -13.4], size: [0.98, 3.8, 0.04], group: 'curtain', pts: 30, debris: { count: [22, 26], shape: 'shard' } });
 // 左右の壁ぎわ: ガラスの間仕切り 4・トロフィーの台 3(トロフィー 6)・タイヤの展示 3山(12)
@@ -21,7 +21,7 @@ TR.forEach(([x, z], k) => {
   add({ kind: 'trophy', pos: [x - 0.16, 0.9, z], size: [0.22, 0.45, 0.22], on: id });
   add({ kind: 'trophy', pos: [x + 0.17, 0.9, z], size: [0.18, 0.36, 0.18], color: '#c8ccd4', on: id });
 });
-for (const [x, z, n] of [[-3.5, -12.9, 4], [3.5, -12.9, 4], [-0.95, -12.7, 4]]) for (let i = 0; i < n; i++) add({ kind: 'tire', pos: [x, i * 0.25, z], size: [0.68, 0.25, 0.68], stack: 'tires' + x, pts: 20 });
+for (const [x, z, n] of [[-3.5, -12.9, 3], [3.5, -12.9, 3], [-0.95, -12.7, 3]]) for (let i = 0; i < n; i++) add({ kind: 'tire', pos: [x, i * 0.25, z], size: [0.68, 0.25, 0.68], stack: 'tires' + x, pts: 20 });
 // 受付の台とカタログ
 add({ id: 'desk', kind: 'desk', pos: [1.0, 0, -12.7], size: [1.2, 0.8, 0.5], color: '#e8e8ee', mat: 'metal', hp: 3, pts: 60 });
 add({ kind: 'papers', pos: [0.75, 0.8, -12.7], on: 'desk' });
@@ -45,6 +45,7 @@ export default {
   room: { floor: 'dark-marble', wall: '#2a2a32', ceiling: '#15151a', back: 'city-night', size: [12, 4.2, 16], frame: { z: -13.45, open: [-5, 5, 0, 3.8] } },
   bgm: { tempo: 118, key: 'E', mood: 'drive' },
   darken: { by: 'spots', min: 0.55 },
+  tough: 1.35,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [
     { when: 'destroyed', of: 'curtain', count: 3, do: 'papers', what: { pos: [0, 1.6, -11.5], count: 26 } },   // 夜風でカタログが舞う

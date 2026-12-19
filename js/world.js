@@ -101,6 +101,38 @@ function mergeMeshes(meshes) {
 }
 let MERGED_MAT = null;
 
+// 1つの物の中で、同じ材質の 名札(tag)なしの部品を 1つのメッシュにまとめる(描く回数を減らして、そのぶん物を増やせるように)。
+//   金属は「部品が外れる」(main._detach)ので まとめない。名札つき(ガラス・扉・文字・欠け)は そのまま。
+function mergeGroup(group, mat) {
+  if (mat === 'metal') return;
+  const by = new Map();
+  for (const m of group.children) {
+    if (!m.isMesh || m.isInstancedMesh || m.userData.tag || !m.visible || m.children.length) continue;
+    const k = m.material; if (Array.isArray(k)) continue;
+    if (!by.has(k)) by.set(k, []); by.get(k).push(m);
+  }
+  for (const [mtl, list] of by) {
+    if (list.length < 2) continue;
+    const hasUv = list.every((m) => m.geometry.attributes.uv);
+    const pos = [], nor = [], uv = [];
+    for (const m of list) {
+      m.updateMatrix();
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      g.applyMatrix4(m.matrix);
+      const p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); if (hasUv) uv.push(t.getX(i), t.getY(i)); }
+      g.dispose(); group.remove(m);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    if (hasUv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mtl); mesh.renderOrder = list[0].renderOrder;
+    group.add(mesh);
+  }
+}
+
 export const World = {
   stage: null, objects: [], byId: new Map(), groups: new Map(),
   total: 0, alive: 0, destroyedCount: 0,
@@ -237,6 +269,7 @@ export const World = {
     }
     const def = def0 || PARTS.box;
     const { group, size } = Parts.make(kind, spec);
+    mergeGroup(group, spec.mat || def.mat || 'wood');
     const pos = spec.pos || [0, 0, 0];
     group.position.fromArray(pos);
     if (spec.rot) group.rotation.fromArray(spec.rot);
@@ -244,7 +277,9 @@ export const World = {
     const box = new THREE.Box3().setFromObject(group);
     const mat = spec.mat || def.mat || 'wood';
     const M = MATS[mat] || MATS.wood;
-    const hp = spec.hp != null ? spec.hp : def.hp != null ? def.hp : M.hp;
+    let hp = spec.hp != null ? spec.hp : def.hp != null ? def.hp : M.hp;
+    if (hp >= 2 && CONFIG.HP_MUL[mat]) hp = Math.round(hp * CONFIG.HP_MUL[mat] * ((this.stage && this.stage.tough) || 1));   // stage.tough: ステージごとの固さ(速さの調整)
+    else if (hp === 1 && spec.hp == null && CONFIG.BIG_ONE_MATS[mat] && Math.max(size[0], size[1], size[2]) >= CONFIG.BIG_ONE_DIM && !(def.drop || spec.drop)) hp = 2;   // 速く終わりすぎないように(設計書 9-2)
     const maxDim = Math.max(size[0], size[1], size[2]);
     const pts = Score.pointsFor(spec.pts != null ? spec.pts : def.pts, M.pts, maxDim);
     const obj = {
@@ -390,7 +425,12 @@ export const World = {
   dependentsOf(obj) {
     const out = [];
     if (obj.dependents) for (const d of obj.dependents) if (d.alive && !d.falling) out.push(d);
-    if (obj.stack) for (const o of this.objects) if (o !== obj && o.alive && !o.falling && o.stack === obj.stack && o.baseY > obj.baseY + 1e-3) out.push(o);
+    // 積み荷: 同じ stack で、この物の「真上に重なっている」物だけ(前は上の段 ぜんぶが落ちて、1発で山が消えた)
+    if (obj.stack && obj.box) for (const o of this.objects) {
+      if (o === obj || !o.alive || o.falling || o.stack !== obj.stack || o.baseY <= obj.baseY + 1e-3 || !o.box) continue;
+      const ox = Math.min(o.box.max.x, obj.box.max.x) - Math.max(o.box.min.x, obj.box.min.x), oz = Math.min(o.box.max.z, obj.box.max.z) - Math.max(o.box.min.z, obj.box.min.z);
+      if (ox > 0.02 && oz > 0.02) out.push(o);
+    }
     return out;
   },
 

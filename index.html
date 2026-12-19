@@ -113,8 +113,10 @@ window.__showFallback = function (reason) {
   var fb = document.getElementById('fallback'); if (!fb) return;
   ['title', 'select', 'loading', 'hud', 'pause', 'result'].forEach(function (id) { var el = document.getElementById(id); if (el) el.classList.add('hidden'); });
   fb.classList.remove('hidden');
-  var t = document.getElementById('fbText');
-  if (/ Line\//i.test(navigator.userAgent)) t.textContent = '右上の … から「Safari で開く」(Android は Chrome)を選ぶと動くことがあります';
+  window.__fbReason = reason || '';
+  var t = document.getElementById('fbText'), h2 = fb.querySelector('h2');
+  if (reason === 'timeout') { h2.textContent = '読みこみに時間がかかっています'; t.textContent = '電波が弱いようです。このまま待つか、もう一度ためしてください'; }
+  else if (/ Line\//i.test(navigator.userAgent)) t.textContent = '右上の … から「Safari で開く」(Android は Chrome)を選ぶと動くことがあります';
   var cv = document.getElementById('fbCanvas');
   try {
     var w = cv.width = innerWidth, h = cv.height = innerHeight, c = cv.getContext('2d');
@@ -131,8 +133,9 @@ window.__showFallback = function (reason) {
   var b = document.getElementById('fbRetry'); if (b) b.onclick = function () { location.reload(); };
   if (reason) console.warn('fallback:', reason);
 };
-// 古い iPhone(module が読めない)などで 12秒たっても始まらなければ 代わりの画面
-setTimeout(function () { if (!window.__game) window.__showFallback('timeout'); }, 12000);
+// 古い iPhone(module が読めない)・電波が弱い などで 30秒たっても始まらなければ 代わりの画面。
+// あとで読みこめたら js/main.js が この画面を消して ゲームを始める(前は 12秒で出て、読みこめても消えなかった)
+setTimeout(function () { if (!window.__game) window.__showFallback('timeout'); }, 30000);
 if (/[#&]fallback\b/.test(location.hash)) window.__showFallback('hash');
 // ホーム画面に入れられる(アプリのように開く)ための登録
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
@@ -145,9 +148,10 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
     id: 'hakai', name: 'ぜんぶ壊せ!', icon: 'icon-192.png', color: '#ffe066',
     tagline: '3Dの 破壊ゲーム',
     badges: ['無料', '広告なし', '登録なし'],
-    shots: [],
-    desc: '目の前のものを、ぜんぶ撃って壊す。1分間で どれだけ壊せる? 気持ちよさだけを追いかけた3D破壊ゲーム。',
-    points: ['タップした所が壊れる。なぞっても撃てる', '照明を撃つと落ちて 下のものを巻きこむ', 'ガラス・木・金属・石で 壊れ方と音が違う'],
+    dev: 'NOBU',
+    shots: ['shots/1.jpg', 'shots/2.jpg', 'shots/3.jpg', 'shots/4.jpg'],
+    desc: '目の前のものを、ぜんぶ撃って壊す。オフィス・食器だな・ショールームの高級車・花火大会まで 10面。1分で 100% 壊しきれる?',
+    points: ['タップした所が壊れる。なぞっても撃てる', 'シャンデリアや照明を落とすと 下のものを巻きこむ', '高級車・テレビの壁・シャッター・尺玉など 見せ場が10面', 'ガラス・木・金属・石で 壊れ方と音が違う'],
     playLabel: '▶ このまま遊ぶ'
   };
 </script>

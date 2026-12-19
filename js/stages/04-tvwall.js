@@ -3,17 +3,16 @@ const objects = [];
 const add = (o) => { objects.push(o); return o; };
 const SCREENS = ['colorbar', 'noise', 'graph', 'logo'];
 
-// 奥の壁: テレビ 5列×6段 = 30台(z -11、y 0.5〜5.2)。後ろに黒い板(飾り)
-add({ kind: 'decor', shape: 'box', pos: [0, 0.3, -11.12], size: [6.6, 5.6, 0.1], color: '#14141a' });
+// 奥の壁: テレビ 5列×6段 = 30台(z -11、y 0.5〜5.2)。後ろは暗い奥の壁(前の「壊せない黒い板」はやめた)
 for (let r = 0; r < 6; r++) for (let c = 0; c < 5; c++) {
   add({ kind: 'tv', pos: [-2.4 + c * 1.2, 0.5 + r * 0.8, -11.0], size: [1.1, 0.68, 0.06], screen: SCREENS[(r * 5 + c) % 4], group: 'tvs', pts: 40,
-    spark: { chance: 0.28, radius: 1.3, delay: 0.25 } });
+    spark: { chance: 0.22, radius: 0.7, delay: 0.25 } });
 }
 // 中: ガラスの陳列ケース 4(中にスマホ 3 ずつ)
 for (let i = 0; i < 4; i++) {
   const x = -1.8 + i * 1.2, z = -7.0;
-  add({ kind: 'glassCase', pos: [x, 0, z], size: [1.0, 1.4, 0.6], base: 0.35, color: '#2a2a33', group: 'cases' });
-  for (let k = 0; k < 3; k++) add({ kind: 'phone', pos: [x - 0.3 + k * 0.3, 0.35, z], stand: 0.12, screenColor: ['#5ee0ff', '#ff9ad6', '#9dff8a'][(i + k) % 3] });
+  add({ id: 'case' + i, kind: 'glassCase', pos: [x, 0, z], size: [1.0, 1.4, 0.6], base: 0.35, color: '#2a2a33', group: 'cases' });
+  for (let k = 0; k < 3; k++) add({ kind: 'phone', pos: [x - 0.3 + k * 0.3, 0.35, z], stand: 0.12, screenColor: ['#5ee0ff', '#ff9ad6', '#9dff8a'][(i + k) % 3], on: 'case' + i + 'B' });
 }
 // 中左: 冷蔵庫 3(金属 4発: へこみ→穴→扉が外れる)/ 中右: 洗濯機 3(窓ガラス 1発+金属 3発)
 for (let i = 0; i < 3; i++) {
@@ -48,7 +47,8 @@ export default {
   camera: { pos: [0, 1.8, 0.4], look: [0, 0.75, -7], fov: 66 },
   light: { sky: '#cfe3ff', ground: '#3a3f4a', skyPower: 1.0, sun: [-0.2, 1, 0.5], sunColor: '#dfeeff', sunPower: 0.7, bg: '#06080f',
     points: [{ pos: [0, 3.0, -6.5], color: '#ffffff', power: 1.0, distance: 8, follows: 'leds' }, { pos: [0, 3.2, -9.5], color: '#3dff8a', power: 0.6, distance: 9 }] },
-  room: { floor: 'tile', wall: '#dfe4ec', ceiling: '#eef1f6', back: '#2a2e3a', size: [12, 6.5, 14] },
+  room: { floor: 'tile', wall: '#dfe4ec', ceiling: '#eef1f6', back: '#15161c', size: [12, 6.5, 14] },
+  tough: 1.3,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   bgm: { tempo: 120, key: 'E', mood: 'groove' },
   darken: { by: 'tvs', min: 0.25 },
   objects,

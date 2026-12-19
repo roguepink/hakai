@@ -50,7 +50,7 @@ for (let iy = 0; iy < 2; iy++) for (let ix = 0; ix < 4; ix++) {
 }
 // 上: 蛍光灯 6本(2列×3)。落下物
 for (const [x, z] of [[-1.0, -4.6], [1.0, -4.6], [-0.85, -7.4], [0.85, -7.4], [-1.2, -10.4], [1.2, -10.4]]) {
-  add({ kind: 'fluorescent', pos: [x, 3.0, z], size: [1.2, 0.08, 0.3], mat: 'lamp', hp: 1, drop: { damage: 6, radius: 0.9 }, group: 'lampRow' });
+  add({ kind: 'fluorescent', pos: [x, 3.0, z], size: [1.2, 0.08, 0.3], mat: 'lamp', hp: 1, drop: { damage: 2, radius: 0.9 }, group: 'lampRow' });
 }
 
 export default {
@@ -64,6 +64,7 @@ export default {
   room: { floor: 'carpet-gray', wall: '#e8e8ee', ceiling: '#f4f4f8', back: 'city-night', size: [12, 3.1, 16], frame: { z: -12, open: [-3.2, 3.2, 0, 3.0] } },
   bgm: { tempo: 104, key: 'C', mood: 'light' },
   darken: { by: 'lampRow', min: 0.3 },
+  tough: 1.2,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [
     { when: 'destroyed', of: 'glassWall', count: 'all', do: 'papers', what: { pos: [0, 1.5, -11], count: 24 } },

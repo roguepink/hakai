@@ -7,7 +7,7 @@ export const MATS = {
   wood:     { hp: 2, pts: 20,  debris: { count: [6, 16],  shape: 'splinter', life: 2.2 }, sound: 'wood',   hitSound: 'crack' },
   metal:    { hp: 3, pts: 30,  debris: { count: [4, 10],  shape: 'chunk',    life: 2.5 }, sound: 'metal',  hitSound: 'dent', sparks: 20 },
   stone:    { hp: 2, pts: 80,  debris: { count: [10, 20], shape: 'chunk',    life: 2.5 }, sound: 'stone',  hitSound: 'stone', dust: 8 },
-  lamp:     { hp: 1, pts: 50,  debris: { count: [20, 24], shape: 'shard',    life: 2.0 }, sound: 'glass',  drop: { damage: 6, radius: 0.9 }, sparkle: true },
+  lamp:     { hp: 1, pts: 50,  debris: { count: [20, 24], shape: 'shard',    life: 2.0 }, sound: 'glass',  drop: { damage: 2, radius: 0.9 }, sparkle: true },
   wall:     { hp: 1, pts: 5,   debris: { count: [3, 3],   shape: 'chunk',    life: 2.0 }, sound: 'wallHit', collapsePts: 200 },
   soft:     { hp: 1, pts: 10,  debris: { count: [6, 6],   shape: 'shard',    life: 1.5, gravity: 0.3 }, sound: 'soft' },
   boom:     { hp: 1, pts: 100, debris: { count: [10, 10], shape: 'chunk',    life: 2.5 }, sound: 'boom',   sparks: 60 },

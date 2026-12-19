@@ -15,8 +15,8 @@ add({ kind: 'ring', pos: [1.45, 0, -7.4], size: [1.3, 1.45, 0.16], rot: [0, -0.3
 // 中の上: 吊りモビール(落ちる)
 add({ kind: 'mobile', pos: [0.1, 3.3, -6.2], size: [1.7, 1.0, 1.7], chain: 1.1 });
 // 左右の壁: 壊せる白い壁(崩れると隣の部屋の絵が見える)+ 抽象画 6
-add({ id: 'wallL', kind: 'wall', pos: [-2.35, 0, -9.4], size: [0.2, 4.0, 4.6], grid: [1, 4, 7], color: WHITE, collapseAt: 0.6, pts: 0 });
-add({ id: 'wallR', kind: 'wall', pos: [2.35, 0, -9.4], size: [0.2, 4.0, 4.6], grid: [1, 4, 7], color: WHITE, collapseAt: 0.6, pts: 0 });
+add({ id: 'wallL', kind: 'wall', pos: [-2.35, 0, -9.4], size: [0.2, 4.0, 4.6], grid: [1, 4, 5], color: WHITE, collapseAt: 0.6, pts: 0 });
+add({ id: 'wallR', kind: 'wall', pos: [2.35, 0, -9.4], size: [0.2, 4.0, 4.6], grid: [1, 4, 5], color: WHITE, collapseAt: 0.6, pts: 0 });
 for (let i = 0; i < 3; i++) {
   add({ kind: 'painting', pos: [-2.2, 1.15, -7.9 - i * 1.5], size: [1.0, 1.25, 0.06], art: i, color: '#3a2a1a', rot: [0, Math.PI / 2, 0], on: 'wallL' });
   add({ kind: 'painting', pos: [2.2, 1.15, -7.9 - i * 1.5], size: [1.0, 1.25, 0.06], art: i + 1, color: '#3a2a1a', rot: [0, -Math.PI / 2, 0], on: 'wallR' });
@@ -27,8 +27,8 @@ for (const [x, sh] of [[-2.0, 'cone'], [2.0, 'box']]) { const id = 'sp' + x; add
 const SH = ['sphere', 'cone', 'box'];
 for (let k = 0; k < 3; k++) {
   const x = -1.6 + k * 1.6;
-  add({ kind: 'glassCase', pos: [x, 0, -11.9], size: [1.1, 1.5, 0.62], base: 0.45, color: '#2e2e36', group: 'cases' });
-  for (let i = 0; i < 3; i++) add({ kind: 'sculpture', pos: [x - 0.32 + i * 0.32, 0.45, -11.9], size: [0.2, 0.32, 0.2], shape: SH[(i + k) % 3], color: ['#d6d0c4', '#b0a898', '#e8e0d0'][(i + k) % 3] });
+  add({ id: 'mcase' + k, kind: 'glassCase', pos: [x, 0, -11.9], size: [1.1, 1.5, 0.62], base: 0.45, color: '#2e2e36', group: 'cases' });
+  for (let i = 0; i < 3; i++) add({ kind: 'sculpture', pos: [x - 0.32 + i * 0.32, 0.45, -11.9], size: [0.2, 0.32, 0.2], shape: SH[(i + k) % 3], color: ['#d6d0c4', '#b0a898', '#e8e0d0'][(i + k) % 3], on: 'mcase' + k + 'B' });
 }
 // ベンチ(美術館の長いす)
 add({ kind: 'bench', pos: [0.9, 0, -10.0], size: [1.4, 0.5, 0.45], color: '#8a6a48' });
@@ -37,10 +37,9 @@ for (const z of [-6.6, -8.1, -9.6, -11.1]) for (const x of [-1.45, 0, 1.45]) add
 // 飾り: 天窓の枠・隣の部屋の絵(壁が崩れると見える)・入口のロープ
 add({ kind: 'decor', pos: [0, 5.3, -8.85], size: [4.5, 0.06, 0.08], color: '#9a9aa4' });
 for (const z of [-7.35, -8.85, -10.35]) add({ kind: 'decor', pos: [0, 5.32, z], size: [4.5, 0.05, 0.06], color: '#9a9aa4' });
-const NEXT = ['#e63946', '#2a9d8f', '#f1c40f', '#1d3557', '#e76f51', '#8e44ad'];
-for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) {
-  add({ kind: 'decor', pos: [sx * 5.9, 1.0, -7.2 - i * 1.6], size: [0.06, 1.4, 1.1], color: '#5a3a20' });
-  add({ kind: 'decor', pos: [sx * 5.85, 1.1, -7.2 - i * 1.6], size: [0.06, 1.2, 0.9], color: NEXT[(i * 2 + (sx > 0 ? 1 : 0)) % 6] });
+// 隣の部屋の絵(壁が崩れると見える): 本物の絵にして撃てるように(割合には入れない)
+for (let i = 0; i < 3; i++) for (const sx of [-1, 1]) {
+  add({ kind: 'painting', pos: [sx * 5.85, 1.0, -7.4 - i * 1.9], size: [1.1, 1.4, 0.06], art: (i * 2 + (sx > 0 ? 1 : 0)) % 4, color: '#5a3a20', rot: [0, -sx * Math.PI / 2, 0], hp: 1, countAs: 0, pts: 20 });
 }
 
 export default {
@@ -51,6 +50,7 @@ export default {
   camera: { pos: [0, 1.7, 0.4], look: [0, 1.6, -7], fov: 68 },
   light: { sky: '#ffffff', ground: '#dce6f0', skyPower: 1.15, sun: [0.3, 1, 0.8], sunColor: '#ffffff', sunPower: 0.85, bg: '#dfe8f0',
     points: [{ pos: [0, 4.6, -8.5], color: '#e8f4ff', power: 0.8, distance: 9 }, { pos: [0, 2.5, -11.5], color: '#fff4e0', power: 0.7, distance: 6 }] },
+  tough: 1.7,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   room: { floor: 'tile', wall: '#e9e4da', ceiling: '#f0f0ec', back: '#ece8e0', size: [12, 5.4, 15] },
   bgm: { tempo: 84, key: 'Eb', mood: 'elegant' },
   brighten: { by: 'skylights', max: 1.6 },    // 天窓を割るほど 光が強く差しこむ

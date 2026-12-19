@@ -13,15 +13,17 @@ function pile(name, cx, cz, s, ci) {
 pile('pileL', -1.55, -6.2, 0.42, 0);
 pile('pileR', 1.55, -6.7, 0.42, 2);
 // 中央: ロケット花火のラック 3(細い筒 30)
+//   ラックの台も壊せる(壊すと 上のロケットが床に落ちて 次々に飛ぶ)
 for (const [rx, rz] of [[-1.15, -8.6], [0, -8.2], [1.15, -8.6]]) {
-  add({ kind: 'decor', pos: [rx, 0, rz], size: [0.95, 0.5, 0.3], color: '#5a3a20' });
-  for (let i = 0; i < 10; i++) add({ kind: 'rocket', pos: [rx - 0.41 + i * 0.092, 0.5, rz], size: [0.05, 0.62, 0.05], color: FW[(i + (rx > 0 ? 2 : 0)) % 5], lean: (i - 4.5) * 0.035, breakSound: 'rocket' });
+  const rid = 'rr' + rx;
+  add({ id: rid, kind: 'box', pos: [rx, 0, rz], size: [0.95, 0.5, 0.3], color: '#5a3a20', hp: 4, pts: 40 });
+  for (let i = 0; i < 10; i++) add({ kind: 'rocket', pos: [rx - 0.41 + i * 0.092, 0.5, rz], size: [0.05, 0.62, 0.05], color: FW[(i + (rx > 0 ? 2 : 0)) % 5], lean: (i - 4.5) * 0.035, breakSound: 'rocket', on: rid });
 }
 // 上: 紙ちょうちん 8(暖かい光。1発でつぶれる)
 for (let i = 0; i < 8; i++) { const row = i < 4 ? 0 : 1, k = i % 4; add({ kind: 'lantern', pos: [-1.95 + k * 1.3, 2.85 - row * 0.15, row ? -9.2 : -5.2], chain: 0.45 + row * 0.15, group: 'lanterns', color: k % 2 ? '#ff7a3a' : '#ffb040' }); }
 // 中央奥: 巨大な尺玉(金色・5発で上がって、画面いっぱいの金の花火)
-add({ kind: 'decor', pos: [0, 0, -10.8], size: [1.3, 0.75, 1.3], color: '#3a2618' });
-add({ id: 'shaku', kind: 'shell', big: true, pos: [0, 0.75, -10.8], size: [1.25, 1.25, 1.25], color: '#e8b84a', hp: 5, pts: 300, breakSound: 'shakuUp', debris: { count: [6, 8], shape: 'chunk' } });
+add({ id: 'shakuStand', kind: 'box', pos: [0, 0, -10.8], size: [1.3, 0.75, 1.3], color: '#3a2618', hp: 5, pts: 60 });   // 尺玉の台(壊せる)
+add({ on: 'shakuStand', id: 'shaku', kind: 'shell', big: true, pos: [0, 0.75, -10.8], size: [1.25, 1.25, 1.25], color: '#e8b84a', hp: 5, pts: 300, breakSound: 'shakuUp', debris: { count: [6, 8], shape: 'chunk' } });
 // 奥の壁: 壊せる板壁 7×4
 add({ id: 'boards', kind: 'plank', pos: [0, 0, -13.0], size: [5.6, 3.2, 0.12], grid: [7, 4, 1], color: '#7a5434', pts: 0 });
 // 奥の左右: 作業台 2・玉の棚 2(小さい玉 10 ずつ)・ドラム缶 6(灰・火薬ではない)
@@ -55,6 +57,7 @@ export default {
   bgm: { tempo: 132, key: 'C', mood: 'festival' },
   darken: { by: 'lanterns', min: 0.6 },
   finalHint: { id: 'shaku', text: '尺玉をねらえ!', at: 5 },   // 残り5秒で尺玉が残っていたら
+  tough: 1.3,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [],
 };

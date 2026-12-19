@@ -14,8 +14,12 @@ export const CONFIG = {
   SIZE_K: [[0.4, 1], [1.2, 2], [2.5, 4]], PERFECT_PER_SEC: 100,
   BONUS: { strike: 500, wreck: 1000, chandelier: 1000, shakudama: 2000, collapse: 200, explode: 100, multi10: 300 },
   STARS: [0.40, 0.75, 1.00],
+  // 固さの上乗せ(2発以上かかる物だけ。1発で壊れる小物はそのまま)。素材ごと
+  HP_MUL: { wood: 2.5, metal: 2.5, stone: 2.5, inst: 2.5, soft: 2.5 },
+  // 1発で壊れていた大きい物(ガラス壁・テレビ・ギターなど 最長辺 BIG_ONE_DIM 以上)は 2発: 1発目で ひび → 2発目で粉々
+  BIG_ONE_DIM: 0.45, BIG_ONE_MATS: { glass: 1, wood: 1, inst: 1, metal: 1, soft: 1 },
   // 巻きこみ
-  DROP_GRAVITY: 9.8, DROP_MAX: 6, FALL_BREAK_DAMAGE: 2, ROLL_SPEED: 6, ROLL_FRICTION: 2.0,
+  DROP_GRAVITY: 9.8, DROP_MAX: 6, FALL_BREAK_DAMAGE: 1, ROLL_SPEED: 6, ROLL_FRICTION: 2.0,
   // 破片・粒(画質ごとは QUALITY)
   DEBRIS_GRAVITY: 12.7, DEBRIS_BOUNCE: 0.3, DEBRIS_FRICTION: 0.6, DEBRIS_PER_FRAME: 80, DEBRIS_LIFE: [1.5, 2.5],
   // 音

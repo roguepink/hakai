@@ -62,6 +62,7 @@ export default {
   bgm: { tempo: 116, key: 'A', mood: 'groove' },
   comboTone: 'piano',          // コンボの上昇音が このステージだけ ピアノの音色
   darken: { by: 'spots', min: 0.6 },
+  tough: 1.35,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [],
 };

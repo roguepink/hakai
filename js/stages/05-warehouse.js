@@ -21,11 +21,11 @@ const RED = new Set(['1,1', '2,3', '0,2', '3,1']);
 let bi = 0;
 for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
   const key = c + ',' + r, red = RED.has(key), x = 1.1 + c * 0.7 + (r % 2) * 0.2, z = -5.2 - r * 0.8;
-  if (red) add({ kind: 'barrel', pos: [x, 0, z], size: [0.6, 0.9, 0.6], color: '#c0392b', mat: 'boom', explode: { radius: 2.5, damage: 4, delay: 0.15 }, pts: 100 });
+  if (red) add({ kind: 'barrel', pos: [x, 0, z], size: [0.6, 0.9, 0.6], color: '#c0392b', mat: 'boom', explode: { radius: 1.3, damage: 2, delay: 0.15 }, pts: 100 });
   else add({ kind: 'barrel', pos: [x, 0, z], size: [0.6, 0.9, 0.6], color: ['#8a8f98', '#6f7580', '#9aa0aa'][bi++ % 3] });
 }
 add({ kind: 'barrel', pos: [0.5, 0, -8.6], size: [0.6, 0.9, 0.6], color: '#6f7580' });
-add({ kind: 'barrel', pos: [1.2, 0, -8.9], size: [0.6, 0.9, 0.6], color: '#c0392b', mat: 'boom', explode: { radius: 2.5, damage: 4, delay: 0.15 }, pts: 100 });
+add({ kind: 'barrel', pos: [1.2, 0, -8.9], size: [0.6, 0.9, 0.6], color: '#c0392b', mat: 'boom', explode: { radius: 1.3, damage: 2, delay: 0.15 }, pts: 100 });
 // 右奥: 鉄の棚 2(3段・ダンボール 18)
 let u = 0;
 for (const z0 of [-10.2, -12.0]) {
@@ -45,9 +45,9 @@ for (let t = 0; t < 3; t++) {
   for (let i = 0; i < n; i++) add({ kind: 'crate', pos: [-0.3 - (n - 1) * 0.18 + i * 0.36, y + 0.05, -11.5], size: [0.34, 0.34 + (i % 2) * 0.1, 0.34], on: bid, pts: 20 });
 }
 // 上: クレーンのフックに吊られたパレット(木箱 4 を乗せたまま)。1発で落ちて、下の山ごと潰す
-add({ kind: 'pallet', pos: [-1.2, 2.9, -6.4], size: [1.2, 0.72, 1.0], hook: 1.4, drop: { damage: 10, radius: 1.1 }, pts: 100 });
+add({ kind: 'pallet', pos: [-1.2, 2.9, -6.4], size: [1.2, 0.72, 1.0], hook: 1.4, drop: { damage: 4, radius: 1.1 }, pts: 100 });
 // 奥の壁: シャッター(金属の壊せる壁 6×4)。60% 穴があくと崩れて、夕焼けの光が差しこむ
-add({ id: 'shutter', kind: 'shutter', pos: [0, 0, -13.8], size: [5.2, 3.6, 0.1], grid: [6, 4, 1], color: '#8a8f98', collapseAt: 0.6, pts: 0 });
+add({ id: 'shutter', kind: 'shutter', pos: [0, 0, -13.8], size: [5.2, 3.6, 0.1], grid: [6, 4, 1], color: '#8a8f98', collapseAt: 0.6, pts: 0, label: 'シャッターが崩れた!' });
 
 export default {
   id: 'warehouse', no: 5,
@@ -59,6 +59,7 @@ export default {
     points: [{ pos: [-1.5, 4.2, -6], color: '#ff9a3a', power: 1.3, distance: 10 }, { pos: [1.5, 4.2, -10], color: '#ff9a3a', power: 1.3, distance: 10 }] },
   room: { floor: 'concrete', wall: '#5a5a60', ceiling: '#3a3a40', back: 'sunset', size: [12, 5.0, 16], frame: { z: -13.8, open: [-2.6, 2.6, 0, 3.6] } },
   bgm: { tempo: 96, key: 'D', mood: 'dark' },
+  tough: 1.15,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [
     { when: 'destroyed', of: 'shutter', do: 'reveal', what: { sky: '#ffd9a0', ground: '#8a5a3a', power: 1.4, sunColor: '#ffc080', sunPower: 1.0, bg: '#2a1a2a' } },

@@ -6,7 +6,7 @@ import { Records } from './records.js';
 
 export const Audio = {
   ctx: null, master: null, comp: null, sfxBus: null, bgmBus: null, noise: null,
-  muted: false, _ends: [], _shots: [], _win: {}, _cut: {},
+  muted: false, _ends: [], _shots: [], _win: {}, _cut: {}, _lastT: {}, _lastShot: -9, _slow: false,
   bgm: null, bgmBuf: null, bgmDef: null, bgmGain: null, bgmRate: 1, _duckT: -9, _resumeFails: 0,
   state: 'title',
 
@@ -52,9 +52,13 @@ export const Audio = {
     let pitch = opt.pitch || 1;
     if (opt.size) pitch *= Math.min(1.6, Math.max(0.6, Math.pow(0.6 / opt.size, 0.3)));
     pitch *= 1 + (Math.random() - 0.5) * 0.12;      // ±6% ゆらす
+    if (this._slow && name !== 'ui' && name !== 'tick') pitch *= 0.7;   // スロー中は効果音も低く(設計書 4章)
+    if (def.minGap) { const lt = this._lastT[name] || -9; if (now - lt < def.minGap) return; this._lastT[name] = now; }
     opt.pitch = pitch; opt.vol = opt.vol || 1;
     // 銃声は専用プール 4
     if (name === 'shot') {
+      if (now - this._lastShot < 0.2) opt.vol *= 0.7;   // 続けて撃つときは 2発目から小さく
+      this._lastShot = now;
       this._shots = this._shots.filter((g) => g.end > now);
       if (this._shots.length >= CONFIG.SHOT_VOICES) { const old = this._shots.shift(); try { old.g.gain.cancelScheduledValues(now); old.g.gain.setTargetAtTime(0, now, 0.004); } catch (e) {} }
     } else {
@@ -106,5 +110,5 @@ export const Audio = {
   setBGMRate(r) { this.bgmRate = r; if (this.bgm) this.bgm.playbackRate.setTargetAtTime(r, this.ctx.currentTime, 0.2); },
   setBGMVolume(v) { this._bgmVol = v; if (this.ctx && this.bgm) this.bgmBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.2); },
   // スロー中は音も低く
-  setSlow(on) { if (this.bgm) this.bgm.playbackRate.setTargetAtTime(on ? this.bgmRate * 0.6 : this.bgmRate, this.ctx.currentTime, 0.05); },
+  setSlow(on) { this._slow = !!on; if (this.bgm) this.bgm.playbackRate.setTargetAtTime(on ? this.bgmRate * 0.6 : this.bgmRate, this.ctx.currentTime, 0.05); },
 };

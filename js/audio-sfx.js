@@ -57,45 +57,60 @@ const V = (o) => (o && o.vol) || 1;
 
 // ---------- 音の一覧 ----------
 export const SFX = {
-  shot:   { len: 0.12, max: 4, build(K, t, o) { K.burst(t, { freq: 1500 * P(o), Q: 1, dur: 0.06, gain: 0.35 * V(o), dest: K.shaper() }); K.tone(t, { f0: 150 * P(o), f1: 40, dur: 0.08, gain: 0.45 * V(o), dest: K.shaper() }); } },
+  // 銃声は小さく短く(壊れる音 > 銃声。2026-12-19 見る係 ★★★2: 前はピーク 0.77 → 今 0.3 くらい)。連射中は audio.js がさらに 0.7倍
+  shot:   { len: 0.08, max: 4, build(K, t, o) { K.burst(t, { freq: 1700 * P(o), Q: 1, dur: 0.045, gain: 0.13 * V(o), dest: K.shaper() }); K.tone(t, { f0: 170 * P(o), f1: 60, dur: 0.045, gain: 0.12 * V(o), dest: K.shaper() }); } },
   miss:   { len: 0.03, max: 2, build(K, t, o) { K.burst(t, { type: 'highpass', freq: 3000, dur: 0.025, gain: 0.12 * V(o) }); } },
+  // ここから 壊れる音: ピーク 0.4〜0.5(銃声より大きく)
   glass:  { len: 0.3, max: 4, merge: true, build(K, t, o) {
-    K.burst(t, { type: 'highpass', freq: 5000, dur: 0.15 * (o.long || 1), gain: 0.3 * V(o) });
+    K.burst(t, { type: 'highpass', freq: 5000, dur: 0.15 * (o.long || 1), gain: 0.55 * V(o) });
+    K.burst(t, { freq: 2600 * P(o), Q: 1.5, dur: 0.07, gain: 0.4 * V(o) });   // 「パ」の芯(スマホでも聞こえる中くらいの高さ)
     const n = 3 + (Math.random() * 3 | 0);
-    for (let i = 0; i < n; i++) K.tone(t + Math.random() * 0.12, { f0: (3000 + Math.random() * 4000) * P(o), dur: 0.06, gain: 0.08 * V(o) });
+    for (let i = 0; i < n; i++) K.tone(t + Math.random() * 0.12, { f0: (3000 + Math.random() * 4000) * P(o), dur: 0.06, gain: 0.12 * V(o) });
   } },
+  // 大きいガラスの 1発目: 「ピキッ」(ひびが入る)
+  glassCrack:{ len: 0.12, max: 3, build(K, t, o) { K.click(t, 0.7 * V(o), 3200 * P(o)); K.tone(t, { f0: 2400 * P(o), f1: 1700, dur: 0.06, gain: 0.12 * V(o) }); K.click(t + 0.035, 0.45 * V(o), 4200 * P(o)); } },
   bottle: { len: 0.25, max: 4, merge: true, build(K, t, o) {
-    K.burst(t, { freq: 2500 * P(o), Q: 2, dur: 0.12, gain: 0.3 * V(o) });
-    K.tone(t, { f0: 600 * P(o), dur: 0.04, gain: 0.2 * V(o) });
-    for (let i = 0; i < 2; i++) K.tone(t + 0.02 + Math.random() * 0.08, { f0: (2000 + Math.random() * 2000) * P(o), dur: 0.05, gain: 0.07 * V(o) });
+    K.burst(t, { freq: 2500 * P(o), Q: 2, dur: 0.12, gain: 0.5 * V(o) });
+    K.tone(t, { f0: 600 * P(o), dur: 0.05, gain: 0.3 * V(o) });
+    for (let i = 0; i < 2; i++) K.tone(t + 0.02 + Math.random() * 0.08, { f0: (2000 + Math.random() * 2000) * P(o), dur: 0.05, gain: 0.1 * V(o) });
   } },
   wood:   { len: 0.3, max: 3, merge: true, build(K, t, o) {
-    K.burst(t, { type: 'lowpass', freq: 1200 * P(o), freqEnd: 300, dur: 0.12, gain: 0.5 * V(o) });
+    K.burst(t, { type: 'lowpass', freq: 1400 * P(o), freqEnd: 300, dur: 0.12, gain: 0.8 * V(o) });
+    K.burst(t, { freq: 700 * P(o), Q: 1.2, dur: 0.06, gain: 0.35 * V(o) });   // 「バキ」の芯
     const n = 3 + (Math.random() * 3 | 0);
-    for (let i = 0; i < n; i++) K.click(t + Math.random() * 0.1, 0.18 * V(o), 1800 * P(o));
+    for (let i = 0; i < n; i++) K.click(t + Math.random() * 0.1, 0.3 * V(o), 1800 * P(o));
   } },
-  crack:  { len: 0.06, max: 3, build(K, t, o) { K.click(t, 0.2 * V(o), 1600 * P(o)); K.click(t + 0.03, 0.14 * V(o), 2200 * P(o)); } },
-  dent:   { len: 0.15, max: 3, build(K, t, o) { K.partials(t, (220 + Math.random() * 180) * P(o), [1, 1.6, 2.3, 3.1], 0.15, 0.16 * V(o)); K.burst(t, { freq: 3000, dur: 0.02, gain: 0.1 }); } },
-  metal:  { len: 0.8, max: 3, merge: true, build(K, t, o) { K.burst(t, { freq: 3000, dur: 0.04, gain: 0.2 * V(o) }); K.partials(t, (220 + Math.random() * 180) * P(o), [1, 1.6, 2.3, 3.1], 0.7, 0.18 * V(o)); } },
+  // 木・石の 1発目の「ピシッ」: 前は 0.04 で聞こえなかった → 0.15 くらい
+  crack:  { len: 0.08, max: 3, build(K, t, o) { K.click(t, 0.75 * V(o), 1600 * P(o)); K.click(t + 0.03, 0.55 * V(o), 2200 * P(o)); K.burst(t, { freq: 900 * P(o), Q: 1, dur: 0.03, gain: 0.12 * V(o) }); } },
+  dent:   { len: 0.15, max: 3, build(K, t, o) { K.partials(t, (220 + Math.random() * 180) * P(o), [1, 1.6, 2.3, 3.1], 0.15, 0.26 * V(o)); K.burst(t, { freq: 3000, dur: 0.02, gain: 0.15 }); } },
+  // 金属の穴・外れる: 「ガン」+ 外れたら床で「カラン」(o.drop)
+  metal:  { len: 0.8, max: 3, merge: true, build(K, t, o) {
+    K.burst(t, { freq: 3000, dur: 0.04, gain: 0.3 * V(o) }); K.partials(t, (220 + Math.random() * 180) * P(o), [1, 1.6, 2.3, 3.1], 0.7, 0.3 * V(o));
+    if (o && o.drop) { K.partials(t + 0.18, 140 * P(o), [1, 1.48, 2.2], 0.35, 0.18 * V(o)); K.partials(t + 0.3, 900 * P(o), [1, 1.7, 2.6], 0.12, 0.08 * V(o)); }
+  } },
   stone:  { len: 0.5, max: 2, merge: true, build(K, t, o) {
-    K.burst(t, { type: 'lowpass', freq: 400, dur: 0.4, gain: 0.5 * V(o) }); K.tone(t, { f0: 60, dur: 0.2, gain: 0.3 * V(o) });
-    const n = 6 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) K.click(t + Math.random() * 0.3, 0.1, 1200 + Math.random() * 800);
+    K.burst(t, { type: 'lowpass', freq: 400, dur: 0.4, gain: 0.7 * V(o) }); K.tone(t, { f0: 60, dur: 0.2, gain: 0.3 * V(o) });
+    const n = 6 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) K.click(t + Math.random() * 0.3, 0.16, 1200 + Math.random() * 800);
   } },
   fall:   { len: 0.5, max: 2, build(K, t, o) { K.burst(t, { freq: 800, freqEnd: 300, Q: 1, dur: 0.5, gain: 0.12 * V(o), a: 0.05 }); } },
   thud:   { len: 0.2, max: 2, build(K, t, o) { K.tone(t, { f0: 80, f1: 30, dur: 0.15, gain: 0.5 * V(o) }); K.burst(t, { type: 'lowpass', freq: 600, dur: 0.1, gain: 0.3 * V(o) }); } },
   boom:   { len: 0.6, max: 2, build(K, t, o) { K.tone(t, { f0: 60, f1: 20, dur: 0.4, gain: 0.6 * V(o) }); K.burst(t, { type: 'lowpass', freq: 500, dur: 0.5, gain: 0.5 * V(o) }); K.burst(t, { type: 'highpass', freq: 2000, dur: 0.08, gain: 0.25 }); } },
-  soft:   { len: 0.08, max: 2, build(K, t, o) { K.burst(t, { type: 'lowpass', freq: 500, dur: 0.08, gain: 0.25 * V(o) }); } },
+  soft:   { len: 0.1, max: 2, build(K, t, o) { K.burst(t, { type: 'lowpass', freq: 700, dur: 0.09, gain: 0.7 * V(o) }); K.burst(t, { freq: 400, Q: 1, dur: 0.06, gain: 0.25 * V(o) }); } },
   wallHit:{ len: 0.08, max: 3, build(K, t, o) { K.burst(t, { type: 'lowpass', freq: 800, dur: 0.06, gain: 0.3 * V(o) }); K.tone(t, { f0: 120, dur: 0.05, gain: 0.2 }); } },
   collapse:{ len: 1.2, max: 1, build(K, t, o) { for (let i = 0; i < 3; i++) SFX.stone.build(K, t + i * 0.3, o); SFX.thud.build(K, t + 1.0, o); } },
   wind:   { len: 1.5, max: 1, build(K, t) { K.burst(t, { type: 'bandpass', freq: 500, freqEnd: 900, Q: 0.7, dur: 1.5, gain: 0.12, a: 0.3 }); } },
   roll:   { len: 0.3, max: 2, build(K, t, o) { K.burst(t, { type: 'lowpass', freq: 200, dur: 0.3, gain: 0.15 * V(o), a: 0.05 }); } },
-  fwUp:   { len: 1.0, max: 3, build(K, t) { K.tone(t, { f0: 400, f1: 1200, dur: 1.0, gain: 0.08, a: 0.05 }); } },
+  // 花火を撃った瞬間: 「シュッ」(点火)+ ヒュー
+  fwUp:   { len: 1.0, max: 3, build(K, t) { K.burst(t, { type: 'highpass', freq: 2500, freqEnd: 5000, dur: 0.14, gain: 0.3 }); K.burst(t, { freq: 900, Q: 1, dur: 0.06, gain: 0.18 }); K.tone(t + 0.05, { f0: 400, f1: 1200, dur: 0.95, gain: 0.12, a: 0.05 }); } },
   fwOpen: { len: 0.8, max: 3, build(K, t, o) { K.tone(t, { f0: 50, f1: 25, dur: 0.3, gain: 0.5 * V(o) }); K.burst(t, { freq: 2000, dur: 0.3, gain: 0.3 }); for (let i = 0; i < 10; i++) K.click(t + Math.random() * 0.6, 0.1, 2000 + Math.random() * 2000); } },
-  // コンボ: ペンタトニックを コンボ数で上がる(21 で 3オクターブ上)
-  combo:  { len: 0.1, max: 1, cut: true, build(K, t, o) {
-    const n = Math.max(1, (o && o.n) || 1) - 1; const f = 523.25 * Math.pow(SEMI, PENTA[n % 5] + 12 * Math.min(3, Math.floor(n / 5)));
-    if (o && o.piano) { K.tone(t, { f0: f, dur: 0.3, gain: 0.14 }); K.tone(t, { type: 'triangle', f0: f * 1.003, dur: 0.22, gain: 0.08 }); return; }   // 楽器店はピアノの音色
-    K.tone(t, { type: 'triangle', f0: f, dur: 0.08, gain: 0.18 });
+  // コンボ: ペンタトニックを コンボ数で上がる。上がるのは 2オクターブまで(耳に刺さらないように)。
+  //   15コンボを超えたら 高さはそのまま、下に5度の和音を足して太くする。鳴らすのは 0.06秒に1回まで(audio.js minGap)
+  combo:  { len: 0.1, max: 1, cut: true, minGap: 0.06, build(K, t, o) {
+    const n0 = Math.max(1, (o && o.n) || 1) - 1, n = Math.min(n0, 14);
+    const f = 523.25 * Math.pow(SEMI, PENTA[n % 5] + 12 * Math.min(2, Math.floor(n / 5)));
+    if (o && o.piano) { K.tone(t, { f0: f, dur: 0.3, gain: 0.14 }); K.tone(t, { type: 'triangle', f0: f * 1.003, dur: 0.22, gain: 0.08 }); if (n0 >= 15) K.tone(t, { f0: f / 1.5, dur: 0.25, gain: 0.08 }); return; }   // 楽器店はピアノの音色
+    K.tone(t, { type: 'triangle', f0: f, dur: 0.08, gain: 0.16 });
+    if (n0 >= 15) { K.tone(t, { type: 'triangle', f0: f / 1.5, dur: 0.09, gain: 0.1 }); K.tone(t, { f0: f / 2, dur: 0.1, gain: 0.08 }); }
   } },
   comboBig:{ len: 0.2, max: 1, build(K, t) { for (const s of [0, 4, 7]) K.tone(t, { type: 'triangle', f0: 523.25 * Math.pow(SEMI, s), dur: 0.2, gain: 0.14 }); } },
   count:  { len: 0.1, max: 1, build(K, t) { K.tone(t, { f0: 880, dur: 0.08, gain: 0.2 }); } },
@@ -194,3 +209,16 @@ export const SFX = {
     for (let i = 0; i < 8; i++) K.tone(t + 0.3 + Math.random() * 1.2, { f0: 3500 + Math.random() * 3000, dur: 0.12, gain: 0.03 });
   } },
 };
+
+// スマホのスピーカーは 200Hz より下がほとんど鳴らない。重い音(ドスン・ドーン)に 150〜400Hz の短い「ゴッ」と軽い歪みを重ねて、
+// 低音の「倍音」がスマホでも聞こえるようにする(2026-12-19 見る係 ★★5)
+function midThump(K, t, g, dur) {
+  const d = dur || 0.09;
+  K.burst(t, { type: 'bandpass', freq: 260, Q: 1.1, dur: d, gain: g, dest: K.shaper() });
+  K.tone(t, { type: 'triangle', f0: 210, f1: 110, dur: d * 1.3, gain: g * 0.6, dest: K.shaper() });
+}
+for (const [name, g, dur] of [['thud', 0.28], ['boom', 0.18, 0.14], ['stone', 0.18], ['carWreck', 0.4, 0.16], ['shakudama', 0.4, 0.18], ['fwOpen', 0.3, 0.1], ['pillar', 0.35, 0.16], ['chandelierCrash', 0.3, 0.12], ['pianoCrash', 0.3, 0.12], ['drum', 0.2]]) {
+  const def = SFX[name]; if (!def) continue;
+  const b = def.build;
+  def.build = (K, t, o) => { b(K, t, o); midThump(K, t, g * V(o), dur); };
+}

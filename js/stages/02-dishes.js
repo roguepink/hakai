@@ -24,21 +24,16 @@ for (let row = 0; row < 5; row++) {
   const cnt = 5 - row, y = row * GH;
   for (let i = 0; i < cnt; i++) add({ kind: 'glassCup', pos: [(i - (cnt - 1) / 2) * 0.21, y, -4.6], size: [0.1, GH, 0.1], stack: 'tower', pts: 10 });
 }
-// 中央奥: ガラスの陳列ケース 2台(土台は飾り・中に花瓶 3 ずつ)
+// 中央奥: ガラスの陳列ケース 2台(土台・柱も壊せる。中に花瓶 3 ずつ。土台が壊れると中身ごと落ちる)
 for (const x of [-1.2, 1.2]) {
-  const z = -9.6;
-  add({ kind: 'decor', shape: 'box', pos: [x, 0, z], size: [1.0, 0.3, 0.6], color: '#2a2a33' });
-  for (const [dx, dz] of [[-0.5, -0.3], [0.5, -0.3], [-0.5, 0.3], [0.5, 0.3]]) add({ kind: 'decor', shape: 'box', pos: [x + dx, 0.3, z + dz], size: [0.03, 1.2, 0.03], color: '#2a2a33' });
-  add({ kind: 'glassPane', pos: [x, 0.3, z + 0.3], size: [1.0, 1.2, 0.03], pts: 20, group: 'cases' });            // 前
-  add({ kind: 'glassPane', pos: [x, 0.3, z - 0.3], size: [1.0, 1.2, 0.03], pts: 20, group: 'cases' });            // 後ろ
-  add({ kind: 'glassPane', pos: [x - 0.5, 0.3, z], size: [1.0, 1.2, 0.03], pts: 20, group: 'cases', rot: R90 }); // 左
-  add({ kind: 'glassPane', pos: [x + 0.5, 0.3, z], size: [1.0, 1.2, 0.03], pts: 20, group: 'cases', rot: R90 }); // 右
-  for (let i = 0; i < 3; i++) add({ kind: 'vase', pos: [x - 0.3 + i * 0.3, 0.3, z], size: [0.18, 0.42 + (i % 2) * 0.1, 0.18], color: ['#7fb3d5', '#f0a3b8', '#9ed39a'][i] });
+  const z = -9.6, cid = 'dcase' + (x < 0 ? 'L' : 'R');
+  add({ id: cid, kind: 'glassCase', pos: [x, 0, z], size: [1.0, 1.5, 0.6], base: 0.3, color: '#2a2a33', group: 'cases' });
+  for (let i = 0; i < 3; i++) add({ kind: 'vase', pos: [x - 0.3 + i * 0.3, 0.3, z], size: [0.18, 0.42 + (i % 2) * 0.1, 0.18], color: ['#7fb3d5', '#f0a3b8', '#9ed39a'][i], on: cid + 'B' });
 }
 // 奥の壁: 鏡の板 3枚
 for (const x of [-1.9, 0, 1.9]) add({ kind: 'glassPane', pos: [x, 0.3, -12.6], size: [1.6, 2.4, 0.05], mirror: true, pts: 30, group: 'mirrors' });
 // 上: 吊りランプ 2(陳列ケースの真上。落ちるとケースを突きやぶる)
-for (const x of [-1.2, 1.2]) add({ kind: 'pendant', pos: [x, 2.3, -9.6], size: [0.55, 0.38, 0.55], color: '#e8c070', chain: 0.32, mat: 'lamp', hp: 1, drop: { damage: 6, radius: 0.9 }, group: 'lamps' });
+for (const x of [-1.2, 1.2]) add({ kind: 'pendant', pos: [x, 2.3, -9.6], size: [0.55, 0.38, 0.55], color: '#e8c070', chain: 0.32, mat: 'lamp', hp: 1, drop: { damage: 2, radius: 0.9 }, group: 'lamps' });
 
 export default {
   id: 'dishes', no: 2,
@@ -51,6 +46,7 @@ export default {
   room: { floor: 'wood', wall: '#f3ede4', ceiling: '#fbf8f2', back: '#e9e1d4', size: [10, 3.0, 14] },
   bgm: { tempo: 112, key: 'F', mood: 'light' },
   darken: { by: 'lamps', min: 0.55 },
+  tough: 1.3,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [],
 };

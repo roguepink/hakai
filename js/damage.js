@@ -32,6 +32,7 @@ export const Damage = {
     else if (mat === 'stone') ev.push({ type: obj.hits === 1 ? 'crack' : 'chip', obj });
     else if (mat === 'soft') ev.push({ type: 'dent', obj });
     else if (mat === 'firework') ev.push({ type: 'crack', obj });   // 尺玉: 撃つたび ひび
+    else if (mat === 'glass') ev.push({ type: 'crack', obj });      // 大きいガラス: 1発目は ひび
     else ev.push({ type: 'chip', obj });
     void before;
     return ev;

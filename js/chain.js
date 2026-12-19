@@ -5,7 +5,8 @@ import { CONFIG } from './config.js';
 import { World } from './world.js';
 
 const _c = new THREE.Vector3(), _tmp = [];
-const BREAK_ON_LAND = { glass: 1, bottle: 1, wood: 1, soft: 1, lamp: 1, inst: 1, wall: 1, firework: 1 };
+// 床に落ちたら必ず割れる素材(割れ物・照明・壁のかけら・花火)。木・布・楽器・金属は FALL_BREAK_DAMAGE だけ受けて床に残る(連鎖を「1つから1つ未満」に)
+const BREAK_ON_LAND = { glass: 1, bottle: 1, lamp: 1, wall: 1, firework: 1 };
 
 export const Chain = {
   falling: [], rolling: [], timers: [],
@@ -25,6 +26,7 @@ export const Chain = {
       const old = this.falling.shift(); this._land(old);
     }
     this.falling.push(rec);
+    for (const d of World.dependentsOf(obj)) this.drop(d, 1, d.radius, cause);   // 棚板ごと落ちる: 乗っている皿・上に積んだ箱も一緒に
     return rec;
   },
 
@@ -45,7 +47,8 @@ export const Chain = {
   // 壁ブロックの崩れ: 残りのブロックを落とす
   collapse(wall, cause) {
     if (wall._collapsing) return; wall._collapsing = true;
-    for (const b of wall.blocks) if (b.alive) this.drop(b, 1, b.radius * 0.8, cause || 'collapse');
+    // 残りのブロックは 手前(カメラの方)へ倒れこみながら落ちる(崩れたのが分かるように)
+    for (const b of wall.blocks) if (b.alive) { const r = this.drop(b, 1, b.radius * 0.8, cause || 'collapse'); if (r) { r.vz = 1.2 + Math.random() * 1.6; r.vy = 0.5 + Math.random() * 1.2; r.spin = (Math.random() - 0.5) * 6; } }
     if (this.onCollapse) this.onCollapse(wall);   // main が World.destroy(wall) で「壊した数」に入れる(ここで alive を消すと数えられない)
   },
 
@@ -61,28 +64,35 @@ export const Chain = {
     // 予約
     for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
     // 落下物
-    for (let i = this.falling.length - 1; i >= 0; i--) {
-      const rec = this.falling[i], o = rec.obj;
-      if (!o.alive) { this.falling.splice(i, 1); o.falling = null; continue; }
+    //   ※ 当たった先で新しい落下物が増え、DROP_MAX で古いのが押し出されることがある。配列の番号は使わず、写しで回して rec で消す
+    //     (前は番号がずれて、床に着かないまま「落ちている途中」で止まる物が出た = 99% で止まる原因)
+    for (const rec of this.falling.slice()) {
+      if (this.falling.indexOf(rec) < 0) continue;
+      const o = rec.obj;
+      if (!o.alive) { this._remove(rec); o.falling = null; continue; }
       rec.t += dt;
       rec.vy -= CONFIG.DROP_GRAVITY * dt;
       const g = o.group;
       g.position.y += rec.vy * dt;
       g.rotation.z += (rec.cause === 'drop' ? 0.6 : 0.2) * dt * (o.idx % 2 ? 1 : -1);
+      if (rec.vz) { g.position.z += rec.vz * dt; g.rotation.x += (rec.spin || 2) * dt; }
       o.center.set(g.position.x, g.position.y + o.size[1] / 2, g.position.z);
       const k = Math.min(1, Math.max(0.3, 1 - g.position.y / Math.max(0.5, rec.y0)));
       World.setShadow(o, g.position.x, 0.006, g.position.z, 0.6 + k * 0.8);
       // 当たり(球)
       _c.copy(o.center);
-      const r = Math.max(rec.radius, o.radius) + 0.05;
+      // 照明・吊り荷(drop)は 決めた半径で。棚から落ちた物・積み荷は 真下だけ(横の物まで削らない)
+      const r = rec.cause === 'drop' ? Math.max(rec.radius, o.radius) + 0.05 : o.radius * 0.6;
       World.hitTargets(_c, r, o, _tmp);
       for (const t of _tmp) {
         if (rec.hit.has(t) || t.wall === undefined && false) continue;
         if (t.box.max.y > o.center.y + 0.3) continue;    // 横にある高い物はすり抜けない程度に: 当たるのは 自分より下にある物だけ
         rec.hit.add(t);
         if (this.onHit) this.onHit(t, t.center, rec.dmg, rec);
+        if (this.falling.indexOf(rec) < 0) break;   // 押し出されて もう床に着いた
       }
-      if (g.position.y <= 0) { this.falling.splice(i, 1); this._land(rec); }
+      if (this.falling.indexOf(rec) < 0) continue;
+      if (g.position.y <= 0) { this._remove(rec); this._land(rec); }
     }
     // 転がる物
     for (let i = this.rolling.length - 1; i >= 0; i--) {
@@ -104,6 +114,13 @@ export const Chain = {
         rec.hit.add(t); if (this.onHit) this.onHit(t, t.center, 1, rec);
       }
     }
+  },
+
+  _remove(rec) { const j = this.falling.indexOf(rec); if (j >= 0) this.falling.splice(j, 1); },
+
+  // 保険: 落下の記録が消えたのに「落ちている途中」のままの物を床へ(1秒に1回 main が呼ぶ)
+  fixStuck(objects) {
+    for (const o of objects) if (o.alive && o.falling && this.falling.indexOf(o.falling) < 0) this._land(o.falling);
   },
 
   _land(rec) {

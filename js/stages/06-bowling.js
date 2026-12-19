@@ -29,9 +29,14 @@ for (let t = 0; t < 2; t++) {
   add({ id: bid, kind: 'shelf', pos: [2.7, y, -6.6], size: [1.7, 0.05, 0.4], color: '#5a3a20', hp: 2, pts: 20, rot: [0, Math.PI / 2, 0] });
   for (let i = 0; i < 4; i++) add({ kind: 'ball', pos: [2.7, y + 0.05, -7.2 + i * 0.4], size: [0.22, 0.22, 0.22], color: BALL_COLORS[(i + t * 4 + 3) % 8], on: bid, roll: { speed: 5.5, dir: [-0.5, 0, -1], hitPad: 0.36 } });
 }
-add({ kind: 'decor', shape: 'box', pos: [2.7, 0, -6.6], size: [0.06, 1.0, 0.06], color: '#3a3a40' });
-add({ kind: 'decor', shape: 'box', pos: [2.7, 0, -5.75], size: [0.06, 1.0, 0.06], color: '#3a3a40' });
-add({ kind: 'decor', shape: 'box', pos: [2.7, 0, -7.45], size: [0.06, 1.0, 0.06], color: '#3a3a40' });
+// ボール棚の細い柱 3(壊せる・割合には入れない)
+for (const z of [-6.6, -5.75, -7.45]) add({ kind: 'rail', pos: [2.7, 0, z], size: [0.06, 1.0, 0.06], color: '#3a3a40', hp: 1, pts: 10, countAs: 0, noFoot: true });
+// レーンの手前: 待ち合いのいす 6(金属)と 小さなテーブル 2(カップ)
+for (const [x, k] of [[-2.15, 0], [-1.55, 1], [-0.95, 2], [0.95, 3], [1.55, 4], [2.15, 5]]) add({ kind: 'chair', pos: [x, 0, -2.6 - (k % 2) * 0.1], color: ['#c0392b', '#2244aa', '#f39c12'][k % 3], hp: 2, rot: [0, Math.PI, 0] });
+for (const x of [-2.6, 2.6]) { const id = 'ct' + x; add({ id, kind: 'table', pos: [x, 0, -3.4], size: [0.6, 0.7, 0.6], color: '#2a2230', hp: 2 }); add({ kind: 'cup', pos: [x - 0.1, 0.7, -3.4], size: [0.09, 0.12, 0.09], color: '#ffffff', on: id }); add({ kind: 'cup', pos: [x + 0.12, 0.7, -3.35], size: [0.09, 0.12, 0.09], color: '#ff9ad6', on: id }); }
+// 奥の上: スコアの小さなモニター 3 と トロフィーの棚
+add({ id: 'trs', kind: 'shelf', pos: [0, 1.3, -14.2], size: [2.4, 0.05, 0.3], color: '#5a3a20', hp: 2, pts: 20 });
+for (let i = 0; i < 5; i++) add({ kind: 'trophy', pos: [-0.9 + i * 0.45, 1.35, -14.2], size: [0.2, 0.38, 0.2], on: 'trs' });
 add({ kind: 'bench', pos: [2.8, 0, -9.2], size: [1.3, 0.8, 0.45], color: '#8a5a2a', rot: [0, -Math.PI / 2, 0] });
 add({ kind: 'bench', pos: [2.9, 0, -10.8], size: [1.3, 0.8, 0.45], color: '#8a5a2a', rot: [0, -Math.PI / 2, 0] });
 // 上: ネオン管の看板 3(1発ごとに 1文字消える)、ミラーボール(落下。床で鏡の破片 40)
@@ -51,6 +56,7 @@ export default {
   room: { floor: 'dark-marble', wall: '#1c1626', ceiling: '#0c0a12', back: '#17111f', size: [12, 4.0, 17] },
   bgm: { tempo: 124, key: 'G', mood: 'groove' },
   darken: { by: 'neons', min: 0.35 },
+  tough: 1.3,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [
     { when: 'destroyed', of: 'pinsL', count: 'all', do: 'strike' },

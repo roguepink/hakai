@@ -32,7 +32,7 @@ export const Score = {
     let pts = base * (chain ? CONFIG.CHAIN_MUL : 1) * this.comboMul();
     pts = Math.round(pts / 5) * 5;
     this.score += pts;
-    return { pts, combo: this.combo, chain, big: base >= CONFIG.BIG_PTS, comboBig: this.combo % 5 === 0 && this.combo >= 5 };
+    return { pts, combo: this.combo, chain, big: base >= CONFIG.BIG_PTS, comboBig: this.combo % 10 === 0 && this.combo >= 10 };   // 大きい「〇〇コンボ!」は 10の倍数だけ
   },
 
   // 特別ボーナス(コンボ倍率はかけない)

@@ -44,7 +44,9 @@ export const UI = {
   },
   // UI の上(撃たない領域)? CSS px
   isDead(x, y) {
-    if (y < 80 * Engine.s) return true;
+    // 帯の本当の下の端(ノッチの分も入る)より上は撃たない
+    const hud = $('hud'); const b = hud && !hud.classList.contains('hidden') ? hud.getBoundingClientRect().bottom : 0;
+    if (y < Math.max(80 * Engine.s, b)) return true;
     return false;
   },
   setSound(on) { for (const id of ['btnSound', 'btnSoundTitle']) { const el = $(id); if (el) { el.classList.toggle('off', !on); el.setAttribute('aria-label', on ? '音を消す' : '音を出す'); } } },
@@ -59,7 +61,7 @@ export const UI = {
     const tEl = $('timer');
     if (sec !== this._tickSec) {
       this._tickSec = sec;
-      tEl.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+      tEl.textContent = sec >= 60 ? Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') : String(sec);   // 1分以内は 秒だけ大きく
       tEl.classList.toggle('red', sec <= 10);
       if (sec <= 10) { tEl.classList.remove('pop'); void tEl.offsetWidth; tEl.classList.add('pop'); }
     }
@@ -70,7 +72,7 @@ export const UI = {
     $('ratioFill').className = 'fill ' + (pct >= 100 ? 'gold' : pct >= 60 ? 'yellow' : 'green');
     $('ratioPct').textContent = pct + '%';
     const c = $('combo');
-    if (combo >= 2) { c.textContent = combo + 'コンボ ×' + (Math.min(CONFIG.COMBO_MAX, 1 + CONFIG.COMBO_STEP * (combo - 1))).toFixed(1); c.style.opacity = comboLeft < 0.33 ? 0.5 : 1; c.classList.remove('hidden'); }
+    if (combo >= 2) { c.textContent = combo + 'コンボ ×' + (Math.min(CONFIG.COMBO_MAX, 1 + CONFIG.COMBO_STEP * (combo - 1))).toFixed(1); c.classList.toggle('long', combo >= 100); c.style.opacity = comboLeft < 0.33 ? 0.5 : 1; c.classList.remove('hidden'); }
     else c.classList.add('hidden');
   },
 
@@ -83,7 +85,7 @@ export const UI = {
     const m = (cls && cls.indexOf('chain') >= 0 ? 90 : 50) * Engine.s; el.style.left = Math.max(m, Math.min(Engine.w - m, x)) + 'px'; el.style.top = Math.max(90 * Engine.s, Math.min(Engine.h - 40, y)) + 'px';
     void el.offsetWidth; el.classList.add('go');
   },
-  comboBig(n) { const el = $('comboBig'); el.textContent = n + 'コンボ!'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); },
+  comboBig(n) { const now = performance.now(); if (now - (this._comboBigAt || 0) < 1000) return false; this._comboBigAt = now; const el = $('comboBig'); el.textContent = n + 'コンボ!'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); return true; },
   // 大きな字(同時に1つ)。cls: 'gold' など
   // quiet = 出ている間は 点数の飛び出る字(金色以外)を出さない。今 出ている字も消す
   big(text, cls, sec, quiet) {
@@ -93,7 +95,8 @@ export const UI = {
   hint(text, sec) { const el = $('hint'); el.textContent = text; el.classList.remove('hidden'); this._hintT = sec || 3; },
   countdown(text) { const el = this._countdownEl; if (!text) { el.classList.add('hidden'); return; } if (el.textContent !== text) { el.textContent = text; el.classList.remove('hidden'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); } },
 
-  update(dt) {
+  update(dt, paused) {
+    if (paused) return;   // ポーズ中は ヒントの時間も止める
     if (this._bigT > 0) { this._bigT -= dt; if (this._bigT <= 0) $('bigText').classList.add('hidden'); }
     if (this._quietT > 0) this._quietT -= dt;
     if (this._hintT > 0) { this._hintT -= dt; if (this._hintT <= 0) $('hint').classList.add('hidden'); }
