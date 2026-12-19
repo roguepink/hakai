@@ -36,6 +36,8 @@ def main():
     ap.add_argument("--eval", default="")
     ap.add_argument("--before", default="")
     ap.add_argument("--mobile", action="store_true", help="スマホのふり(タッチ・UA)")
+    ap.add_argument("--at", default="", help="この秒(ページを開いてから)で写真を撮る。例 \"4,22,52\"。jpg・CSS の大きさ(390x780)")
+    ap.add_argument("--names", default="", help="--at の写真の名前(カンマ区切り)。例 \"start,20s,50s\"")
     a = ap.parse_args()
 
     from playwright.sync_api import sync_playwright
@@ -68,7 +70,18 @@ def main():
             page.wait_for_timeout(1500)
             if a.before:
                 print("before:", page.evaluate(a.before))
-            n = max(1, a.shots)
+            if a.at:
+                ts = [float(x) for x in a.at.split(",")]
+                names = a.names.split(",") if a.names else [str(i + 1) for i in range(len(ts))]
+                t0 = 1.5
+                for t, nm in zip(ts, names):
+                    if t > t0:
+                        page.wait_for_timeout(int((t - t0) * 1000)); t0 = t
+                    jpg = f"{out}-{nm}.jpg"
+                    page.screenshot(path=jpg, type="jpeg", quality=82, scale="css")
+                    st = page.evaluate("window.__stats ? JSON.stringify(window.__stats) : 'no stats'")
+                    print(f"shot {jpg}  {st}")
+            n = 0 if a.at else max(1, a.shots)
             for i in range(n):
                 page.wait_for_timeout(int(a.secs * 1000 / n))
                 png = f"{out}-{i + 1}.png"

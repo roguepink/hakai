@@ -1,0 +1,517 @@
+// 壊れる世界の芯(v2)。すべての物を「かたまり(箱)」で持ち、撃たれた所のまわりを削る。
+//   ・見た目: 材質ごとに InstancedMesh 1つ(描く回数は 材質の数だけ)
+//   ・撃つ: 光線と箱の当たり → 当たった所のまわり(半径)を削る。中心は粉々、外側は はじけ飛ぶ
+//   ・支え: 同じ物どうしはつながり、ちがう物とは「上に乗る」でつながる。床に着く物が土台。
+//           支えを失った塊は落ちる。重心が支えの外に出た塊は 傾いて落ちる(柱を壊すと上が落ちる)
+//   ・落ちる・飛ぶ: 簡単な物理(重力・床や下の物に着地・はねる・止まると がれきになる)
+//   ・破片: 小さな箱(上限あり・古いものから消える)
+import * as THREE from '../../vendor/three/build/three.module.js';
+import { triplanarMaterial, bevelBox } from './look.js';
+
+// 材質: 見た目のグループ・音・ほこりの色・点
+export const MAT = {
+  plaster:  { g: 'plaster',  snd: 'plaster', dust: 0xd6d2c9, pts: 10, jit: 0.012, heavy: 1, st: 1, hard: 1.0 },
+  concrete: { g: 'concrete', snd: 'concrete', dust: 0xb2ada3, pts: 12, jit: 0.02, heavy: 1.4, st: 1, hard: 1.7 },
+  ceil:     { g: 'ceil',     snd: 'plaster', dust: 0xe2dfd8, pts: 8, jit: 0.01, heavy: 0.8, st: 1, hard: 0.9 },
+  wood:     { g: 'wood',     snd: 'wood', dust: 0x7a5e44, pts: 15, jit: 0.07, heavy: 0.7 },
+  metal:    { g: 'metal',    snd: 'metal', dust: 0x8a8a88, spark: 0xffb066, pts: 20, jit: 0.04, heavy: 1.2, hard: 1.2 },
+  plastic:  { g: 'plastic',  snd: 'plastic', dust: 0x9a9a9a, pts: 15, jit: 0.04, heavy: 0.6 },
+  fabric:   { g: 'plastic',  snd: 'soft', dust: 0x6a6f78, pts: 10, jit: 0.06, heavy: 0.5 },
+  paper:    { g: 'plastic',  snd: 'paper', dust: 0xeeeeea, pts: 10, jit: 0.03, heavy: 0.4 },
+  carpet:   { g: 'carpet',   snd: 'floor', dust: 0x6a6e74, pts: 4, jit: 0.03, heavy: 1, st: 1, hard: 1.3 },
+  glass:    { g: 'glass',    snd: 'glass', dust: 0xdff4ff, pts: 30, heavy: 0.5 },
+  lamp:     { g: 'glow',     snd: 'lamp', dust: 0xffffff, pts: 50, heavy: 0.5 },
+  screen:   { g: 'glow',     snd: 'screen', dust: 0x777777, pts: 40, heavy: 0.5 },
+  led:      { g: 'glow',     snd: 'zap', dust: 0x777777, pts: 10, heavy: 0.3 },
+};
+const GROUPS = ['plaster', 'concrete', 'ceil', 'wood', 'metal', 'plastic', 'carpet', 'glass', 'glow'];
+const GSPEC = {
+  plaster:  { kind: 'plaster', scale: 1.1, rough: 0.85, env: 0.35, grime: 0.38, bevel: false },
+  concrete: { kind: 'concrete', scale: 0.8, rough: 0.92, env: 0.3, grime: 0.3, bevel: false },
+  ceil:     { kind: 'plaster', scale: 1.6, rough: 0.9, env: 0.25, grime: 0, bevel: false },
+  wood:     { kind: 'wood', scale: 0.9, rough: 0.5, env: 0.65, grime: 0.1, bevel: true },
+  metal:    { kind: 'metal', scale: 1.2, rough: 0.36, metal: 0.7, env: 1.0, grime: 0.15, bevel: true },
+  plastic:  { kind: 'plastic', scale: 3.0, rough: 0.5, env: 0.6, grime: 0.12, bevel: true },
+  carpet:   { kind: 'carpet', scale: 1.7, rough: 1.0, env: 0.1, grime: 0, bevel: false },
+};
+// 状態
+const ST_STATIC = 0, ST_DYN = 1, ST_RUBBLE = 2, ST_GONE = 3;
+const GX0 = -8, GZ0 = -18, GC = 0.5, GW = 32, GD = 44;   // 床の升目(落ちる物の着地を速く探す)
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _ax = new THREE.Vector3();
+
+export const World = {
+  scene: null, root: null, prof: null,
+  N: 0, bodies: [], groupMesh: {}, grpOf: null,
+  // 箱ごとの数字
+  cx: null, cy: null, cz: null, hx: null, hy: null, hz: null,   // 今の当たり判定の箱(中心・半分の大きさ)
+  ox: null, oy: null, oz: null, ux: null, uy: null, uz: null,   // 元の中心・元の半分の大きさ(回る前)
+  state: null, body: null, mat: null, slot: null, anchor: null, cnt: null, col: null,
+  intra: null, sup: null, touch: null,
+  grid: null,
+  dyn: [], dynMax: 500,
+  total: 0, destroyed: 0, dirty: false, lampsTotal: 0, lampsAlive: 0,
+  frags: null, shards: null,
+  events: null,   // { onLand(p, speed, mat, size), onRelease(n, center) } を main がつなぐ
+  matList: null,
+
+  init(scene, prof) {
+    this.scene = scene; this.prof = prof;
+    this.root = new THREE.Group(); scene.add(this.root);
+    this.mats = {};
+    for (const g of GROUPS) {
+      if (g === 'glass') this.mats[g] = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.22, envMapIntensity: 2.4, depthWrite: false });
+      else if (g === 'glow') this.mats[g] = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      else this.mats[g] = triplanarMaterial(GSPEC[g]);
+    }
+    this.geoBevel = bevelBox(0.08); this.geoBox = new THREE.BoxGeometry(1, 1, 1);
+    // 破片(ふつう)とガラスの破片
+    this.fragMat = triplanarMaterial({ kind: 'concrete', scale: 3, rough: 0.8, env: 0.4, grime: 0 });
+    this.shardMat = new THREE.MeshStandardMaterial({ color: 0xe8f6ff, roughness: 0.02, metalness: 0.3, transparent: true, opacity: 0.75, envMapIntensity: 3.0 });
+    this.setQuality(prof);
+  },
+
+  setQuality(prof) {
+    this.prof = prof;
+    const mk = (name, mat, n) => {
+      if (this[name]) { this.root.remove(this[name].mesh); this[name].mesh.dispose(); }
+      const mesh = new THREE.InstancedMesh(this.geoBox, mat, n);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false;
+      mesh.setColorAt(0, _c.set(0xffffff));
+      _m.makeScale(0, 0, 0); for (let i = 0; i < n; i++) mesh.setMatrixAt(i, _m);
+      mesh.count = n; this.root.add(mesh);
+      const o = { mesh, n, next: 0, rest: new Uint8Array(n), life: new Float32Array(n), p: new Float32Array(n * 3), v: new Float32Array(n * 3), q: [], w: new Float32Array(n * 3), s: new Float32Array(n * 3), any: false };
+      for (let i = 0; i < n; i++) o.q.push(new THREE.Quaternion());
+      this[name] = o;
+    };
+    mk('frags', this.fragMat, prof.frags || 500);
+    mk('shards', this.shardMat, prof.shards || 240);
+    this.dynMax = prof.dyn || 500;
+    if (this.N) this._rebuildMeshes();
+  },
+
+  // ---------- 読みこみ ----------
+  load(K) {
+    this.clear();
+    const C = K.chunks, N = C.length;
+    this.N = N; this.bodies = K.bodies;
+    const F = (n) => new Float32Array(n);
+    this.cx = F(N); this.cy = F(N); this.cz = F(N); this.hx = F(N); this.hy = F(N); this.hz = F(N);
+    this.ox = F(N); this.oy = F(N); this.oz = F(N); this.ux = F(N); this.uy = F(N); this.uz = F(N);
+    this.state = new Uint8Array(N); this.body = new Int32Array(N); this.mat = new Array(N); this.slot = new Int32Array(N);
+    this.anchor = new Uint8Array(N); this.cnt = new Uint8Array(N); this.col = new Float32Array(N * 3); this.grpOf = new Array(N);
+    this.total = 0; this.destroyed = 0; this.lampsTotal = 0; this._rq = [];
+    let s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < N; i++) {
+      const c = C[i];
+      this.cx[i] = this.ox[i] = (c.x0 + c.x1) / 2; this.cy[i] = this.oy[i] = (c.y0 + c.y1) / 2; this.cz[i] = this.oz[i] = (c.z0 + c.z1) / 2;
+      this.hx[i] = this.ux[i] = (c.x1 - c.x0) / 2; this.hy[i] = this.uy[i] = (c.y1 - c.y0) / 2; this.hz[i] = this.uz[i] = (c.z1 - c.z0) / 2;
+      this.body[i] = c.body; this.mat[i] = c.mat; this.grpOf[i] = (MAT[c.mat] || MAT.plaster).g;
+      this.anchor[i] = c.y0 <= 0.001 ? 1 : 0;
+      const b = this.bodies[c.body];
+      this.cnt[i] = b.cnt ? 1 : 0; if (b.cnt) this.total++;
+      if (c.mat === 'lamp') this.lampsTotal++;
+      const jit = (MAT[c.mat] || {}).jit || 0, k = 1 + (rnd() - 0.5) * 2 * jit;
+      _c.set(c.color); this.col[i * 3] = _c.r * k; this.col[i * 3 + 1] = _c.g * k; this.col[i * 3 + 2] = _c.b * k;
+    }
+    this.lampsAlive = this.lampsTotal;
+    this._rebuildMeshes();
+    this._buildGrid();
+    this._buildContacts();
+    this.dirty = false;
+  },
+
+  _rebuildMeshes() {
+    for (const g in this.groupMesh) { this.root.remove(this.groupMesh[g]); this.groupMesh[g].dispose(); }
+    this.groupMesh = {};
+    const counts = {}; for (const g of GROUPS) counts[g] = 0;
+    for (let i = 0; i < this.N; i++) this.slot[i] = counts[this.grpOf[i]]++;
+    for (const g of GROUPS) {
+      if (!counts[g]) continue;
+      const plain = !(GSPEC[g] && GSPEC[g].bevel) || !this.prof.bevel;
+      const mesh = new THREE.InstancedMesh(plain ? this.geoBox : this.geoBevel, this.mats[g], counts[g]);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false;
+      mesh.castShadow = !!this.prof.shadows && (g === 'wood' || g === 'metal' || g === 'plastic' || g === 'concrete');
+      mesh.receiveShadow = !!this.prof.shadows && g !== 'glow';
+      if (g === 'glass') mesh.renderOrder = 1;
+      this.groupMesh[g] = mesh; this.root.add(mesh);
+    }
+    for (let i = 0; i < this.N; i++) { this._writeStatic(i); const m = this.groupMesh[this.grpOf[i]]; _c.setRGB(this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]); m.setColorAt(this.slot[i], _c); }
+    for (const g in this.groupMesh) { const m = this.groupMesh[g]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  },
+  _writeStatic(i) {
+    const m = this.groupMesh[this.grpOf[i]];
+    if (this.state[i] === ST_GONE) _m.makeScale(0, 0, 0);
+    else if (this.state[i] === ST_RUBBLE && this._rq && this._rq[i]) _m.compose(_p.set(this.cx[i], this.cy[i], this.cz[i]), this._rq[i], _s.set(this.ux[i] * 2, this.uy[i] * 2, this.uz[i] * 2));
+    else _m.compose(_p.set(this.ox[i], this.oy[i], this.oz[i]), _q.identity(), _s.set(this.ux[i] * 2, this.uy[i] * 2, this.uz[i] * 2));
+    m.setMatrixAt(this.slot[i], _m); m.instanceMatrix.needsUpdate = true;
+  },
+  _hide(i) { const m = this.groupMesh[this.grpOf[i]]; _m.makeScale(0, 0, 0); m.setMatrixAt(this.slot[i], _m); m.instanceMatrix.needsUpdate = true; },
+
+  clear() {
+    for (const d of this.dyn) d.dead = true;
+    this.dyn.length = 0;
+    for (const name of ['frags', 'shards']) { const o = this[name]; if (!o) continue; o.life.fill(0); _m.makeScale(0, 0, 0); for (let i = 0; i < o.n; i++) o.mesh.setMatrixAt(i, _m); o.mesh.instanceMatrix.needsUpdate = true; }
+  },
+
+  // ---------- 升目 ----------
+  _cellRange(x0, z0, x1, z1) {
+    const a = Math.max(0, Math.floor((x0 - GX0) / GC)), b = Math.min(GW - 1, Math.floor((x1 - GX0) / GC));
+    const c = Math.max(0, Math.floor((z0 - GZ0) / GC)), d = Math.min(GD - 1, Math.floor((z1 - GZ0) / GC));
+    return [a, b, c, d];
+  },
+  _gridAdd(i) {
+    const [a, b, c, d] = this._cellRange(this.cx[i] - this.hx[i], this.cz[i] - this.hz[i], this.cx[i] + this.hx[i], this.cz[i] + this.hz[i]);
+    for (let x = a; x <= b; x++) for (let z = c; z <= d; z++) this.grid[x * GD + z].push(i);
+  },
+  _buildGrid() { this.grid = []; for (let k = 0; k < GW * GD; k++) this.grid.push([]); for (let i = 0; i < this.N; i++) this._gridAdd(i); },
+
+  // ---------- つながり ----------
+  _buildContacts() {
+    const N = this.N, e = 0.012;
+    this.intra = []; this.sup = []; this.touch = [];
+    for (let i = 0; i < N; i++) { this.intra.push([]); this.sup.push([]); this.touch.push([]); }
+    const stamp = new Int32Array(N).fill(-1);
+    const ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0);
+    for (let i = 0; i < N; i++) {
+      const ax0 = this.cx[i] - this.hx[i], ax1 = this.cx[i] + this.hx[i], ay0 = this.cy[i] - this.hy[i], ay1 = this.cy[i] + this.hy[i], az0 = this.cz[i] - this.hz[i], az1 = this.cz[i] + this.hz[i];
+      const [a, b, c, d] = this._cellRange(ax0 - e, az0 - e, ax1 + e, az1 + e);
+      for (let gx = a; gx <= b; gx++) for (let gz = c; gz <= d; gz++) for (const j of this.grid[gx * GD + gz]) {
+        if (j <= i || stamp[j] === i) continue; stamp[j] = i;
+        const bx0 = this.cx[j] - this.hx[j], bx1 = this.cx[j] + this.hx[j], by0 = this.cy[j] - this.hy[j], by1 = this.cy[j] + this.hy[j], bz0 = this.cz[j] - this.hz[j], bz1 = this.cz[j] + this.hz[j];
+        const ox = ov(ax0, ax1, bx0, bx1), oy = ov(ay0, ay1, by0, by1), oz = ov(az0, az1, bz0, bz1);
+        if (ox < -e || oy < -e || oz < -e) continue;
+        const pos = (ox > e ? 1 : 0) + (oy > e ? 1 : 0) + (oz > e ? 1 : 0);
+        if (pos < 2) continue;   // 角や辺が触れているだけ
+        const same = this.body[i] === this.body[j];
+        if (same) { this.intra[i].push(j); this.intra[j].push(i); continue; }
+        this.touch[i].push(j); this.touch[j].push(i);
+        if (ox > e && oz > e) {   // 上下に重なる面
+          if (Math.abs(ay0 - by1) < e * 2) this.sup[i].push(j);          // i が j の上に乗る
+          else if (Math.abs(by0 - ay1) < e * 2) this.sup[j].push(i);
+        }
+      }
+    }
+  },
+
+  // ---------- 支えの計算(何かが消えたコマに1回) ----------
+  solve() {
+    if (!this.dirty) return 0;
+    this.dirty = false;
+    const N = this.N, comp = new Int32Array(N).fill(-1), comps = [];
+    const stack = [];
+    for (let i = 0; i < N; i++) {
+      if (this.state[i] !== ST_STATIC || comp[i] >= 0) continue;
+      const id = comps.length, list = [];
+      comp[i] = id; stack.push(i);
+      while (stack.length) { const k = stack.pop(); list.push(k); for (const j of this.intra[k]) if (this.state[j] === ST_STATIC && comp[j] < 0) { comp[j] = id; stack.push(j); } }
+      comps.push(list);
+    }
+    const nc = comps.length, stable = new Uint8Array(nc), stick = new Uint8Array(nc), comX = new Float32Array(nc), comZ = new Float32Array(nc);
+    for (let c = 0; c < nc; c++) {
+      const L = comps[c]; let sx = 0, sz = 0, sw = 0, anc = false;
+      for (const i of L) { const w = this.ux[i] * this.uy[i] * this.uz[i] + 1e-6; sx += this.cx[i] * w; sz += this.cz[i] * w; sw += w; if (this.anchor[i]) anc = true; }
+      comX[c] = sx / sw; comZ[c] = sz / sw;
+      if (anc) stable[c] = 1;
+      if (this.bodies[this.body[L[0]]].stick) stick[c] = 1;
+    }
+    let changed = true, pass = 0;
+    while (changed && pass < 16) {
+      changed = false; pass++;
+      for (let c = 0; c < nc; c++) {
+        if (stable[c]) continue;
+        const L = comps[c];
+        let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ok = false;
+        for (const i of L) {
+          let sup = false;
+          for (const j of this.sup[i]) if (this.state[j] === ST_STATIC && stable[comp[j]]) { sup = true; break; }
+          if (!sup && stick[c]) for (const j of this.touch[i]) if (this.state[j] === ST_STATIC && stable[comp[j]]) { sup = true; break; }
+          if (sup) { ok = true; x0 = Math.min(x0, this.cx[i] - this.hx[i]); x1 = Math.max(x1, this.cx[i] + this.hx[i]); z0 = Math.min(z0, this.cz[i] - this.hz[i]); z1 = Math.max(z1, this.cz[i] + this.hz[i]); }
+        }
+        if (!ok) continue;
+        const m = 0.28;
+        if (stick[c] || this.bodies[this.body[L[0]]].span || (comX[c] >= x0 - m && comX[c] <= x1 + m && comZ[c] >= z0 - m && comZ[c] <= z1 + m)) { stable[c] = 1; changed = true; L.supOk = true; }
+        else comps[c].tip = [Math.max(x0, Math.min(x1, comX[c])), Math.max(z0, Math.min(z1, comZ[c]))];   // 傾く支点
+      }
+    }
+    // 支えのない塊を落とす
+    let released = 0, rx = 0, ry = 0, rz = 0;
+    // 梁・天井: 支えから span(m)より遠い所は 自分の重さで折れて落ちる(柱を壊すと 上が落ちる)
+    for (let c = 0; c < nc; c++) {
+      const L = comps[c]; if (!stable[c] || !L.supOk) continue;
+      const span = this.bodies[this.body[L[0]]].span; if (!span) continue;
+      const S = [];
+      for (const i of L) { for (const j of this.sup[i]) if (this.state[j] === ST_STATIC && stable[comp[j]]) { S.push(i); break; } }
+      if (!S.length) continue;
+      for (const i of L) {
+        let dm = 1e9; for (const j of S) { const dx = this.cx[i] - this.cx[j], dz = this.cz[i] - this.cz[j]; const dd = dx * dx + dz * dz; if (dd < dm) dm = dd; }
+        if (dm > span * span) { this._toDyn(i, (Math.random() - 0.5) * 0.3, -0.3, (Math.random() - 0.5) * 0.3, 1.2); released++; rx += this.cx[i]; ry += this.cy[i]; rz += this.cz[i]; }
+      }
+    }
+    for (let c = 0; c < nc; c++) {
+      if (stable[c]) continue;
+      const L = comps[c], tip = L.tip;
+      for (const i of L) {
+        let vx = (Math.random() - 0.5) * 0.3, vz = (Math.random() - 0.5) * 0.3;
+        if (tip) { const dx = comX[c] - tip[0], dz = comZ[c] - tip[1], d = Math.hypot(dx, dz) || 1; vx += dx / d * 1.2; vz += dz / d * 1.2; }   // 支えの外へ倒れる
+        this._toDyn(i, vx, -0.2, vz, 1.5);
+        released++; rx += this.cx[i]; ry += this.cy[i]; rz += this.cz[i];
+      }
+    }
+    if (released && this.events && this.events.onRelease) this.events.onRelease(released, _v.set(rx / released, ry / released, rz / released));
+    return released;
+  },
+
+  // ---------- 撃つ ----------
+  // 光線 → いちばん手前の箱。返り値 { i, t, point, normal } か null
+  raycast(ro, rd, out) {
+    let best = 1e9, bi = -1, bax = 0, bsg = 0;
+    const ix = 1 / (rd.x || 1e-9), iy = 1 / (rd.y || 1e-9), iz = 1 / (rd.z || 1e-9);
+    for (let i = 0; i < this.N; i++) {
+      const s = this.state[i]; if (s !== ST_STATIC && s !== ST_RUBBLE) continue;
+      let t1 = (this.cx[i] - this.hx[i] - ro.x) * ix, t2 = (this.cx[i] + this.hx[i] - ro.x) * ix;
+      let tmin = Math.min(t1, t2), tmax = Math.max(t1, t2), ax = 0, sg = t1 < t2 ? -1 : 1;
+      t1 = (this.cy[i] - this.hy[i] - ro.y) * iy; t2 = (this.cy[i] + this.hy[i] - ro.y) * iy;
+      let a = Math.min(t1, t2); if (a > tmin) { tmin = a; ax = 1; sg = t1 < t2 ? -1 : 1; } tmax = Math.min(tmax, Math.max(t1, t2));
+      t1 = (this.cz[i] - this.hz[i] - ro.z) * iz; t2 = (this.cz[i] + this.hz[i] - ro.z) * iz;
+      a = Math.min(t1, t2); if (a > tmin) { tmin = a; ax = 2; sg = t1 < t2 ? -1 : 1; } tmax = Math.min(tmax, Math.max(t1, t2));
+      if (tmax >= Math.max(tmin, 0) && tmin < best && tmin > 0) { best = tmin; bi = i; bax = ax; bsg = sg; }
+    }
+    if (bi < 0) return null;
+    out.i = bi; out.t = best; out.point.copy(ro).addScaledVector(rd, best);
+    out.normal.set(bax === 0 ? bsg : 0, bax === 1 ? bsg : 0, bax === 2 ? bsg : 0);
+    return out;
+  },
+  // 光線のそばで いちばん近い箱(空振りをなくす)。maxD = 光線からの距離の上限
+  nearest(ro, rd, maxD, out) {
+    let best = 1e9, bi = -1;
+    for (let i = 0; i < this.N; i++) {
+      const s = this.state[i]; if (s !== ST_STATIC && s !== ST_RUBBLE) continue;
+      _v.set(this.cx[i] - ro.x, this.cy[i] - ro.y, this.cz[i] - ro.z);
+      const t = _v.dot(rd); if (t < 0.5) continue;
+      const d2 = _v.lengthSq() - t * t, r = Math.max(this.hx[i], this.hy[i], this.hz[i]);
+      const d = Math.max(0, Math.sqrt(Math.max(0, d2)) - r) / (1 + t * 0.06);
+      if (d < best) { best = d; bi = i; }
+    }
+    if (bi < 0 || best > maxD) return null;
+    out.i = bi; out.point.set(this.cx[bi], this.cy[bi], this.cz[bi]);
+    out.normal.copy(rd).multiplyScalar(-1); out.t = out.point.distanceTo(ro);
+    return out;
+  },
+
+  // 当たった所のまわりを削る。p = 中心、n = 面の向き、r = 半径。返り値 { n(消えた数), pts, cnt(割合に数える数), byMat{}, big }
+  blast(p, n, r, opt) {
+    opt = opt || {};
+    const res = { n: 0, pts: 0, cnt: 0, byMat: {}, glass: 0, lamp: 0, maxHeavy: 0 };
+    const cand = [];
+    const R = r + 0.6;
+    for (let i = 0; i < this.N; i++) {
+      const s = this.state[i]; if (s !== ST_STATIC && s !== ST_RUBBLE) continue;
+      const dxc = this.cx[i] - p.x, dyc = this.cy[i] - p.y, dzc = this.cz[i] - p.z;
+      if (Math.abs(dxc) > R + this.hx[i] || Math.abs(dyc) > R + this.hy[i] || Math.abs(dzc) > R + this.hz[i]) continue;
+      // 箱の中で いちばん近い点までの距離(面の向きには浅く: 穴は広く浅く)
+      const qx = Math.max(this.cx[i] - this.hx[i], Math.min(p.x, this.cx[i] + this.hx[i])) - p.x;
+      const qy = Math.max(this.cy[i] - this.hy[i], Math.min(p.y, this.cy[i] + this.hy[i])) - p.y;
+      const qz = Math.max(this.cz[i] - this.hz[i], Math.min(p.z, this.cz[i] + this.hz[i])) - p.z;
+      const dn = qx * n.x + qy * n.y + qz * n.z;
+      const hd = (MAT[this.mat[i]] || MAT.plaster).hard || 1;
+      const d2 = (qx * qx + qy * qy + qz * qz - dn * dn + dn * dn * 2.2) * hd;   // かたい物は 削れる範囲が小さい
+      if (d2 <= r * r || i === opt.hit) cand.push([d2, i]);
+    }
+    cand.sort((a, b) => a[0] - b[0]);
+    const lim = opt.max || 60;
+    for (let k = 0; k < cand.length && res.n < lim; k++) {
+      const i = cand[k][1]; if (this.state[i] === ST_GONE || this.state[i] === ST_DYN) continue;
+      const d = Math.sqrt(cand[k][0]), mat = this.mat[i], b = this.bodies[this.body[i]];
+      if (b.shatter) { this._shatterBody(this.body[i], p, n, res); continue; }
+      const st = (MAT[mat] || MAT.plaster).st;   // 壁・柱・天井・床は 割れて ばらばらの大きさの破片になる(大きな箱のまま飛ばない)
+      const core = st || d < r * (opt.core || 0.55) || this.state[i] === ST_RUBBLE || mat === 'lamp' || mat === 'screen' || mat === 'led';
+      this._count(i, res);
+      if (core) this._pulverize(i, p, n, opt.power || 1);
+      else {
+        // はじけ飛ぶ: 面の向き + 外向き + 少し上
+        _v.set(this.cx[i] - p.x, this.cy[i] - p.y, this.cz[i] - p.z); const L = _v.length() || 1; _v.multiplyScalar(1 / L);
+        const pw = (opt.power || 1) * (1.8 + Math.random() * 2.2) / Math.max(0.6, (MAT[mat] || MAT.plaster).heavy);
+        this._toDyn(i, (n.x * 1.1 + _v.x) * pw, (n.y * 1.1 + _v.y) * pw + 1.2, (n.z * 1.1 + _v.z) * pw, 9);
+      }
+    }
+    if (res.n) this.dirty = true;
+    return res;
+  },
+  _count(i, res) {
+    const mat = this.mat[i], M = MAT[mat] || MAT.plaster;
+    res.n++; res.pts += M.pts; res.byMat[mat] = (res.byMat[mat] || 0) + 1;
+    res.maxHeavy = Math.max(res.maxHeavy, M.heavy * this.ux[i] * this.uy[i] * this.uz[i] * 8);
+    if (this.state[i] === ST_STATIC && this.cnt[i]) { this.destroyed++; res.cnt++; }
+    if (mat === 'lamp' && this.state[i] === ST_STATIC) { this.lampsAlive--; res.lamp++; }
+    const bn = this.bodies[this.body[i]].name; if (bn === 'pillar') res.pillar = (res.pillar || 0) + 1; else if (bn === 'rack') res.rack = (res.rack || 0) + 1;
+  },
+  _shatterBody(bid, p, n, res) {
+    for (let i = 0; i < this.N; i++) {
+      if (this.body[i] !== bid || this.state[i] === ST_GONE || this.state[i] === ST_DYN) continue;
+      this._count(i, res); res.glass++;
+      this.state[i] = ST_GONE; this._hide(i);
+      // ガラスの破片: 面いっぱいに散らす(きらきら)
+      const area = this.ux[i] * this.uy[i] + this.uy[i] * this.uz[i] + this.ux[i] * this.uz[i];
+      const cnt = Math.min(60, 10 + Math.round(area * 40));
+      for (let k = 0; k < cnt; k++) {
+        _w.set(this.cx[i] + (Math.random() - 0.5) * 2 * this.hx[i], this.cy[i] + (Math.random() - 0.5) * 2 * this.hy[i], this.cz[i] + (Math.random() - 0.5) * 2 * this.hz[i]);
+        _v.subVectors(_w, p); const L = _v.length() || 1;
+        const sp = (2.5 + Math.random() * 3) / (0.6 + L * 0.5);
+        this._frag(this.shards, _w, (n.x * 0.7 + _v.x / L * 0.6) * sp, (n.y * 0.7 + _v.y / L * 0.6) * sp + 0.8, (n.z * 0.7 + _v.z / L * 0.6) * sp, 0.02 + Math.random() * 0.07, 0.004, 0.02 + Math.random() * 0.06, null, 2.5);
+      }
+    }
+  },
+  // 粉々: その場で消して 破片を出す
+  _pulverize(i, p, n, power) {
+    this.state[i] = ST_GONE; this._hide(i);
+    const vol = this.ux[i] * this.uy[i] * this.uz[i] * 8, st = (MAT[this.mat[i]] || {}).st;
+    const cnt = st ? Math.max(3, Math.min(9, Math.round(3 + vol * 60))) : Math.max(2, Math.min(7, Math.round(2 + vol * 150)));
+    const isGlass = this.mat[i] === 'lamp' || this.mat[i] === 'screen';
+    const dim = Math.cbrt(vol);
+    for (let k = 0; k < cnt; k++) {
+      _w.set(this.cx[i] + (Math.random() - 0.5) * this.hx[i], this.cy[i] + (Math.random() - 0.5) * this.hy[i], this.cz[i] + (Math.random() - 0.5) * this.hz[i]);
+      const sp = (1.5 + Math.random() * 4) * power;
+      // 大小まぜる: 大きいかけら少し・小さいかけら多め
+      const big = k === 0 && st, s = Math.min(st ? 0.24 : 0.14, Math.max(0.02, dim * (big ? 0.45 + Math.random() * 0.2 : 0.12 + Math.random() * 0.3)));
+      this._frag(isGlass ? this.shards : this.frags, _w, n.x * sp + (Math.random() - 0.5) * 3, n.y * sp + Math.random() * 2.5 + 0.3, n.z * sp + (Math.random() - 0.5) * 3,
+        s * (0.6 + Math.random() * 0.8), s * (0.35 + Math.random() * 0.6), s * (0.5 + Math.random() * 0.8), isGlass ? null : i, 3.5 + Math.random() * 3);
+    }
+  },
+  // 破片を1つ(上限で古いものから)
+  _frag(o, pos, vx, vy, vz, sx, sy, sz, ci, life) {
+    const k = o.next; o.next = (o.next + 1) % o.n;
+    o.p[k * 3] = pos.x; o.p[k * 3 + 1] = pos.y; o.p[k * 3 + 2] = pos.z;
+    o.v[k * 3] = vx; o.v[k * 3 + 1] = vy; o.v[k * 3 + 2] = vz;
+    o.w[k * 3] = (Math.random() - 0.5) * 20; o.w[k * 3 + 1] = (Math.random() - 0.5) * 20; o.w[k * 3 + 2] = (Math.random() - 0.5) * 20;
+    o.s[k * 3] = sx; o.s[k * 3 + 1] = sy; o.s[k * 3 + 2] = sz;
+    o.q[k].setFromEuler(_e.set(Math.random() * 6, Math.random() * 6, Math.random() * 6));
+    o.life[k] = life; o.rest[k] = 0;
+    if (ci != null) { _c.setRGB(this.col[ci * 3] * 0.92, this.col[ci * 3 + 1] * 0.92, this.col[ci * 3 + 2] * 0.92); o.mesh.setColorAt(k, _c); o.mesh.instanceColor.needsUpdate = true; }
+    o.any = true;
+  },
+
+  // ---------- 落ちる・飛ぶ ----------
+  _toDyn(i, vx, vy, vz, spin) {
+    const wasStatic = this.state[i] === ST_STATIC;
+    if (wasStatic && this.cnt[i]) this.destroyed++;
+    if (wasStatic && this.mat[i] === 'lamp') this.lampsAlive--;
+    this.state[i] = ST_DYN;
+    if (this.mat[i] === 'lamp' || this.mat[i] === 'screen' || this.mat[i] === 'led') {   // 落ちた照明・画面は 消える(暗い色に)
+      const m = this.groupMesh[this.grpOf[i]]; _c.setRGB(0.12, 0.12, 0.13); m.setColorAt(this.slot[i], _c); m.instanceColor.needsUpdate = true;
+    }
+    const d = this._dynRec(i);
+    d.p.set(this.cx[i], this.cy[i], this.cz[i]); d.v.set(vx, vy, vz);
+    d.w.set((Math.random() - 0.5) * spin, (Math.random() - 0.5) * spin, (Math.random() - 0.5) * spin);
+    d.rest = 0; d.t = 0; d.bounces = 0;
+    this.dirty = true;
+    if (this.dyn.length > this.dynMax) {   // 多すぎ: いちばん古い物を 粉にして消す
+      const old = this.dyn.shift(); old.dead = true;
+      if (this.state[old.i] === ST_DYN) { this.state[old.i] = ST_GONE; this._hide(old.i); if (this.events && this.events.onPoof) this.events.onPoof(old.p, this.mat[old.i]); }
+    }
+  },
+  _dynRec(i) {
+    const d = { i, p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), rest: 0, t: 0, dead: false };
+    this.dyn.push(d); return d;
+  },
+  // 着地の高さ: 足もとの範囲(x0..x1, z0..z1)で、bottom より下にある いちばん高い面
+  _groundAt(x0, z0, x1, z1, bottom, self) {
+    let g = -0.3;   // 床の下地(こわれない)
+    if (x0 < -4.4 || x1 > 4.4 || z1 > 1.0 || z0 < -14.2) g = -8;   // 部屋の外は 下まで落ちる
+    const [a, b, c, d] = this._cellRange(x0, z0, x1, z1);
+    for (let gx = a; gx <= b; gx++) for (let gz = c; gz <= d; gz++) for (const j of this.grid[gx * GD + gz]) {
+      if (j === self) continue;
+      const s = this.state[j]; if (s !== ST_STATIC && s !== ST_RUBBLE) continue;
+      const top = this.cy[j] + this.hy[j];
+      if (top > bottom + 0.06 || top <= g) continue;
+      if (this.cx[j] + this.hx[j] < x0 || this.cx[j] - this.hx[j] > x1 || this.cz[j] + this.hz[j] < z0 || this.cz[j] - this.hz[j] > z1) continue;
+      g = top;
+    }
+    return g;
+  },
+
+  step(dt) {
+    const G = 9.8 * 1.35;   // 少し重め(重さのある落ち方)
+    let landBudget = 6;
+    for (let k = this.dyn.length - 1; k >= 0; k--) {
+      const d = this.dyn[k]; if (d.dead) { this.dyn.splice(k, 1); continue; }
+      const i = d.i;
+      d.t += dt;
+      d.v.y -= G * dt;
+      d.p.addScaledVector(d.v, dt);
+      const wl = d.w.length();
+      if (wl > 1e-4) { _ax.copy(d.w).multiplyScalar(1 / wl); _q.setFromAxisAngle(_ax, wl * dt); d.q.premultiply(_q); }
+      // 回った箱の 当たりの大きさ
+      _m.makeRotationFromQuaternion(d.q); const e = _m.elements;
+      const ux = this.ux[i], uy = this.uy[i], uz = this.uz[i];
+      const hx = Math.abs(e[0]) * ux + Math.abs(e[4]) * uy + Math.abs(e[8]) * uz;
+      const hy = Math.abs(e[1]) * ux + Math.abs(e[5]) * uy + Math.abs(e[9]) * uz;
+      const hz = Math.abs(e[2]) * ux + Math.abs(e[6]) * uy + Math.abs(e[10]) * uz;
+      const bottom = d.p.y - hy;
+      const g = this._groundAt(d.p.x - hx * 0.6, d.p.z - hz * 0.6, d.p.x + hx * 0.6, d.p.z + hz * 0.6, bottom + Math.max(0, -d.v.y * dt) + 0.02, i);
+      if (bottom <= g) {
+        const imp = -d.v.y;
+        d.p.y = g + hy;
+        if (imp > 2.2 && d.bounces < 3) {
+          d.bounces++;
+          d.v.y = imp * 0.22; d.v.x *= 0.55; d.v.z *= 0.55; d.w.multiplyScalar(0.5);
+          if (landBudget > 0 && this.events && this.events.onLand) { landBudget--; this.events.onLand(d.p, imp, this.mat[i], ux * uy * uz * 8, i, d); }
+          if (d.dead) { this.dyn.splice(k, 1); continue; }
+        } else {
+          d.v.y = 0; const f = Math.max(0, 1 - 7 * dt); d.v.x *= f; d.v.z *= f; d.w.multiplyScalar(Math.max(0, 1 - 9 * dt));
+          if (d.v.lengthSq() < 0.09 && d.w.lengthSq() < 0.5) d.rest += dt; else d.rest = 0;
+        }
+      }
+      this.cx[i] = d.p.x; this.cy[i] = d.p.y; this.cz[i] = d.p.z; this.hx[i] = hx; this.hy[i] = hy; this.hz[i] = hz;
+      const m = this.groupMesh[this.grpOf[i]];
+      _m.compose(d.p, d.q, _s.set(ux * 2, uy * 2, uz * 2)); m.setMatrixAt(this.slot[i], _m); m.instanceMatrix.needsUpdate = true;
+      if (d.p.y < -6 || d.t > 12) { this.state[i] = ST_GONE; this._hide(i); this.dyn.splice(k, 1); continue; }
+      if (d.rest > 0.25) {   // 止まった: がれきになる(撃てる・上に物が積もる)
+        this.state[i] = ST_RUBBLE; this._gridAdd(i);
+        (this._rq || (this._rq = []))[i] = d.q;
+        this.dyn.splice(k, 1);
+      }
+    }
+    this._stepFrags(this.frags, dt, false);
+    this._stepFrags(this.shards, dt, true);
+  },
+  _stepFrags(o, dt, glass) {
+    if (!o.any) return;
+    let any = false; const G = 9.8 * 1.2;
+    for (let k = 0; k < o.n; k++) {
+      if (o.life[k] <= 0) continue;
+      any = true;
+      o.life[k] -= dt;
+      const k3 = k * 3;
+      if (o.life[k] <= 0) { _m.makeScale(0, 0, 0); o.mesh.setMatrixAt(k, _m); continue; }
+      if (o.rest[k] && o.life[k] > 0.4) continue;   // 床で止まった破片は 動かさない(軽く)
+      o.v[k3 + 1] -= G * dt;
+      o.p[k3] += o.v[k3] * dt; o.p[k3 + 1] += o.v[k3 + 1] * dt; o.p[k3 + 2] += o.v[k3 + 2] * dt;
+      if (o.p[k3 + 1] < o.s[k3 + 1] * 0.5) {   // 床
+        o.p[k3 + 1] = o.s[k3 + 1] * 0.5;
+        if (o.v[k3 + 1] < -1.5 && this.events && this.events.onTinkle && Math.random() < 0.08) this.events.onTinkle(glass);
+        o.v[k3 + 1] *= -0.25; o.v[k3] *= 0.6; o.v[k3 + 2] *= 0.6; o.w[k3] *= 0.5; o.w[k3 + 1] *= 0.5; o.w[k3 + 2] *= 0.5;
+        if (Math.abs(o.v[k3 + 1]) < 0.4 && o.v[k3] * o.v[k3] + o.v[k3 + 2] * o.v[k3 + 2] < 0.1) o.rest[k] = 1;
+      }
+      _v.set(o.w[k3], o.w[k3 + 1], o.w[k3 + 2]); const wl = _v.length();
+      if (wl > 0.01) { _q.setFromAxisAngle(_v.multiplyScalar(1 / wl), wl * dt); o.q[k].premultiply(_q); }
+      const sc = Math.min(1, o.life[k] / 0.4);
+      _m.compose(_p.set(o.p[k3], o.p[k3 + 1], o.p[k3 + 2]), o.q[k], _s.set(o.s[k3] * sc, o.s[k3 + 1] * sc, o.s[k3 + 2] * sc));
+      o.mesh.setMatrixAt(k, _m);
+    }
+    o.mesh.instanceMatrix.needsUpdate = true;
+    o.any = any;
+  },
+
+  // 着地した重い物が 下の物を少し壊す(連鎖)
+  ratio() { return this.total ? Math.min(1, this.destroyed / this.total) : 0; },
+  randomAlive() {
+    for (let k = 0; k < 30; k++) { const i = (Math.random() * this.N) | 0; if (this.state[i] === ST_STATIC && this.cnt[i]) return i; }
+    for (let i = 0; i < this.N; i++) if (this.state[i] === ST_STATIC && this.cnt[i]) return i;
+    return -1;
+  },
+  dynCount() { return this.dyn.length; },
+  liveFrags() { let n = 0; for (const o of [this.frags, this.shards]) for (let k = 0; k < o.n; k++) if (o.life[k] > 0) n++; return n; },
+};
+export { ST_STATIC, ST_DYN, ST_RUBBLE, ST_GONE };
