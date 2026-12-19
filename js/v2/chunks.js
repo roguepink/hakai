@@ -10,19 +10,19 @@ import { triplanarMaterial, bevelBox } from './look.js';
 
 // 材質: 見た目のグループ・音・ほこりの色・点
 export const MAT = {
-  plaster:  { g: 'plaster',  snd: 'plaster', dust: 0xd6d2c9, pts: 10, jit: 0.012, heavy: 1, st: 1, hard: 1.0 },
-  concrete: { g: 'concrete', snd: 'concrete', dust: 0xb2ada3, pts: 12, jit: 0.02, heavy: 1.4, st: 1, hard: 1.7 },
-  ceil:     { g: 'ceil',     snd: 'plaster', dust: 0xe2dfd8, pts: 8, jit: 0.01, heavy: 0.8, st: 1, hard: 0.9 },
-  wood:     { g: 'wood',     snd: 'wood', dust: 0x7a5e44, pts: 15, jit: 0.07, heavy: 0.7 },
-  metal:    { g: 'metal',    snd: 'metal', dust: 0x8a8a88, spark: 0xffb066, pts: 20, jit: 0.04, heavy: 1.2, hard: 1.2 },
-  plastic:  { g: 'plastic',  snd: 'plastic', dust: 0x9a9a9a, pts: 15, jit: 0.04, heavy: 0.6 },
-  fabric:   { g: 'plastic',  snd: 'soft', dust: 0x6a6f78, pts: 10, jit: 0.06, heavy: 0.5 },
-  paper:    { g: 'plastic',  snd: 'paper', dust: 0xeeeeea, pts: 10, jit: 0.03, heavy: 0.4 },
-  carpet:   { g: 'carpet',   snd: 'floor', dust: 0x6a6e74, pts: 4, jit: 0.03, heavy: 1, st: 1, hard: 1.3 },
-  glass:    { g: 'glass',    snd: 'glass', dust: 0xdff4ff, pts: 30, heavy: 0.5 },
-  lamp:     { g: 'glow',     snd: 'lamp', dust: 0xffffff, pts: 50, heavy: 0.5 },
-  screen:   { g: 'glow',     snd: 'screen', dust: 0x777777, pts: 40, heavy: 0.5 },
-  led:      { g: 'glow',     snd: 'zap', dust: 0x777777, pts: 10, heavy: 0.3 },
+  plaster:  { g: 'plaster',  snd: 'plaster', dust: 0xd6d2c9, pts: 10, jit: 0.012, heavy: 1, st: 1, hard: 1.0, hp: 2 },
+  concrete: { g: 'concrete', snd: 'concrete', dust: 0xb2ada3, pts: 12, jit: 0.02, heavy: 1.4, st: 1, hard: 1.7, hp: 2 },
+  ceil:     { g: 'ceil',     snd: 'plaster', dust: 0xe2dfd8, pts: 8, jit: 0.01, heavy: 0.8, st: 1, hard: 0.9, hp: 2 },
+  wood:     { g: 'wood',     snd: 'wood', dust: 0x7a5e44, pts: 15, jit: 0.07, heavy: 0.7, hp: 2 },
+  metal:    { g: 'metal',    snd: 'metal', dust: 0x8a8a88, spark: 0xffb066, pts: 20, jit: 0.04, heavy: 1.2, hard: 1.2, hp: 2 },
+  plastic:  { g: 'plastic',  snd: 'plastic', dust: 0x9a9a9a, pts: 15, jit: 0.04, heavy: 0.6, hp: 1 },
+  fabric:   { g: 'plastic',  snd: 'soft', dust: 0x6a6f78, pts: 10, jit: 0.06, heavy: 0.5, hp: 1 },
+  paper:    { g: 'plastic',  snd: 'paper', dust: 0xeeeeea, pts: 10, jit: 0.03, heavy: 0.4, hp: 1 },
+  carpet:   { g: 'carpet',   snd: 'floor', dust: 0x6a6e74, pts: 4, jit: 0.03, heavy: 1, st: 1, hard: 1.3, hp: 2 },
+  glass:    { g: 'glass',    snd: 'glass', dust: 0xdff4ff, pts: 30, heavy: 0.5, hp: 1 },
+  lamp:     { g: 'glow',     snd: 'lamp', dust: 0xffffff, pts: 50, heavy: 0.5, hp: 1 },
+  screen:   { g: 'glow',     snd: 'screen', dust: 0x777777, pts: 40, heavy: 0.5, hp: 2 },
+  led:      { g: 'glow',     snd: 'zap', dust: 0x777777, pts: 10, heavy: 0.3, hp: 1 },
 };
 const GROUPS = ['plaster', 'concrete', 'ceil', 'wood', 'metal', 'plastic', 'carpet', 'glass', 'glow'];
 const GSPEC = {
@@ -100,7 +100,7 @@ export const World = {
     this.cx = F(N); this.cy = F(N); this.cz = F(N); this.hx = F(N); this.hy = F(N); this.hz = F(N);
     this.ox = F(N); this.oy = F(N); this.oz = F(N); this.ux = F(N); this.uy = F(N); this.uz = F(N);
     this.state = new Uint8Array(N); this.body = new Int32Array(N); this.mat = new Array(N); this.slot = new Int32Array(N);
-    this.anchor = new Uint8Array(N); this.cnt = new Uint8Array(N); this.col = new Float32Array(N * 3); this.grpOf = new Array(N);
+    this.anchor = new Uint8Array(N); this.cnt = new Uint8Array(N); this.hp = new Uint8Array(N); this.slack = new Float32Array(N); this.col = new Float32Array(N * 3); this.grpOf = new Array(N);
     this.total = 0; this.destroyed = 0; this.lampsTotal = 0; this._rq = [];
     let s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < N; i++) {
@@ -108,6 +108,7 @@ export const World = {
       this.cx[i] = this.ox[i] = (c.x0 + c.x1) / 2; this.cy[i] = this.oy[i] = (c.y0 + c.y1) / 2; this.cz[i] = this.oz[i] = (c.z0 + c.z1) / 2;
       this.hx[i] = this.ux[i] = (c.x1 - c.x0) / 2; this.hy[i] = this.uy[i] = (c.y1 - c.y0) / 2; this.hz[i] = this.uz[i] = (c.z1 - c.z0) / 2;
       this.body[i] = c.body; this.mat[i] = c.mat; this.grpOf[i] = (MAT[c.mat] || MAT.plaster).g;
+      this.hp[i] = Math.max(1, Math.round(((MAT[c.mat] || MAT.plaster).hp || 1) * (this.hpMul || (parseFloat((location.hash.match(/hp=([0-9.]+)/) || [])[1]) || 1))));   // 何発で こわれるか(#hp=0.5 で試せる)
       this.anchor[i] = c.y0 <= 0.001 ? 1 : 0;
       const b = this.bodies[c.body];
       this.cnt[i] = b.cnt ? 1 : 0; if (b.cnt) this.total++;
@@ -119,6 +120,7 @@ export const World = {
     this._rebuildMeshes();
     this._buildGrid();
     this._buildContacts();
+    this.dirty = true; this.solve(true);   // 作った時点の形は 崩れない(遠い天井の許し幅を覚える)
     this.dirty = false;
   },
 
@@ -196,7 +198,7 @@ export const World = {
   },
 
   // ---------- 支えの計算(何かが消えたコマに1回) ----------
-  solve() {
+  solve(dry) {
     if (!this.dirty) return 0;
     this.dirty = false;
     const N = this.N, comp = new Int32Array(N).fill(-1), comps = [];
@@ -246,9 +248,11 @@ export const World = {
       if (!S.length) continue;
       for (const i of L) {
         let dm = 1e9; for (const j of S) { const dx = this.cx[i] - this.cx[j], dz = this.cz[i] - this.cz[j]; const dd = dx * dx + dz * dz; if (dd < dm) dm = dd; }
-        if (dm > span * span) { this._toDyn(i, (Math.random() - 0.5) * 0.3, -0.3, (Math.random() - 0.5) * 0.3, 1.2); released++; rx += this.cx[i]; ry += this.cy[i]; rz += this.cz[i]; }
+        if (dry) { if (dm > span * span) this.slack[i] = dm * 1.05 + 0.02; continue; }
+        if (dm > Math.max(span * span, this.slack[i])) { this._toDyn(i, (Math.random() - 0.5) * 0.3, -0.3, (Math.random() - 0.5) * 0.3, 1.2); released++; rx += this.cx[i]; ry += this.cy[i]; rz += this.cz[i]; }
       }
     }
+    if (dry) { let u = 0; const nm = {}; for (let c = 0; c < nc; c++) if (!stable[c]) { u += comps[c].length; const b = this.bodies[this.body[comps[c][0]]]; const k = (b.name || "?") + "/" + this.mat[comps[c][0]] + "@" + this.cy[comps[c][0]].toFixed(2); nm[k] = (nm[k] || 0) + comps[c].length; } this.initLoose = u; this.initLooseNames = nm; return 0; }
     for (let c = 0; c < nc; c++) {
       if (stable[c]) continue;
       const L = comps[c], tip = L.tip;
@@ -303,7 +307,7 @@ export const World = {
   // 当たった所のまわりを削る。p = 中心、n = 面の向き、r = 半径。返り値 { n(消えた数), pts, cnt(割合に数える数), byMat{}, big }
   blast(p, n, r, opt) {
     opt = opt || {};
-    const res = { n: 0, pts: 0, cnt: 0, byMat: {}, glass: 0, lamp: 0, maxHeavy: 0 };
+    const res = { n: 0, chip: 0, pts: 0, cnt: 0, byMat: {}, glass: 0, lamp: 0, maxHeavy: 0 };
     const cand = [];
     const R = r + 0.6;
     for (let i = 0; i < this.N; i++) {
@@ -321,10 +325,15 @@ export const World = {
     }
     cand.sort((a, b) => a[0] - b[0]);
     const lim = opt.max || 60;
-    for (let k = 0; k < cand.length && res.n < lim; k++) {
+    for (let k = 0; k < cand.length && res.n + res.chip < lim; k++) {
       const i = cand[k][1]; if (this.state[i] === ST_GONE || this.state[i] === ST_DYN) continue;
       const d = Math.sqrt(cand[k][0]), mat = this.mat[i], b = this.bodies[this.body[i]];
       if (b.shatter) { this._shatterBody(this.body[i], p, n, res); continue; }
+      // 体力が残っていれば ひびが入って 欠けるだけ(すぐには こわれない)
+      if (this.state[i] === ST_STATIC) {   // 真ん中は 2、まわりは 1 だけ体力を減らす
+        const dmg = (i === opt.hit || d < r * 0.35) ? 2 : 1;
+        if (this.hp[i] > dmg) { this.hp[i] -= dmg; this._crack(i, p, n, res, k < 3); continue; }
+      }
       const st = (MAT[mat] || MAT.plaster).st;   // 壁・柱・天井・床は 割れて ばらばらの大きさの破片になる(大きな箱のまま飛ばない)
       const core = st || d < r * (opt.core || 0.55) || this.state[i] === ST_RUBBLE || mat === 'lamp' || mat === 'screen' || mat === 'led';
       this._count(i, res);
@@ -338,6 +347,21 @@ export const World = {
     }
     if (res.n) this.dirty = true;
     return res;
+  },
+  // ひび: 色を少し暗く・小さなかけらを散らす
+  _crack(i, p, n, res, chips) {
+    const mat = this.mat[i], M = MAT[mat] || MAT.plaster;
+    res.chip++; res.pts += Math.round(M.pts * 0.3); res.byMat[mat] = (res.byMat[mat] || 0) + 1;
+    const bn = this.bodies[this.body[i]].name; if (bn === 'pillar') res.pillar = (res.pillar || 0) + 1;
+    for (let c = 0; c < 3; c++) this.col[i * 3 + c] *= 0.8;
+    const m = this.groupMesh[this.grpOf[i]]; _c.setRGB(this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]); m.setColorAt(this.slot[i], _c); m.instanceColor.needsUpdate = true;
+    if (!chips) return;
+    const cnt = M.st ? 3 : 2, isGlass = mat === 'screen';
+    for (let k = 0; k < cnt; k++) {
+      _w.set(Math.max(this.cx[i] - this.hx[i], Math.min(p.x, this.cx[i] + this.hx[i])), Math.max(this.cy[i] - this.hy[i], Math.min(p.y, this.cy[i] + this.hy[i])), Math.max(this.cz[i] - this.hz[i], Math.min(p.z, this.cz[i] + this.hz[i])));
+      const sp = 1.5 + Math.random() * 3, s = 0.02 + Math.random() * 0.05;
+      this._frag(isGlass ? this.shards : this.frags, _w, n.x * sp + (Math.random() - 0.5) * 2, n.y * sp + Math.random() * 2 + 0.3, n.z * sp + (Math.random() - 0.5) * 2, s, s * 0.6, s * 0.8, isGlass ? null : i, 2.5 + Math.random() * 2);
+    }
   },
   _count(i, res) {
     const mat = this.mat[i], M = MAT[mat] || MAT.plaster;

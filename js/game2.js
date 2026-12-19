@@ -211,11 +211,12 @@ export const Game = {
     Fx.tracer(_v, h.point);
     if (play) Fx.ring(h.point, false);
     const res = World.blast(h.point, h.normal, this.stage.blast || 0.5, { hit: h.i });
-    if (!res.n) { if (play) this.misses++; return; }
+    if (!res.n && !res.chip) { if (play) this.misses++; return; }
     // いちばん多い材質で 音・火花・ほこり
     let top = 'plaster', tn = 0; for (const m in res.byMat) if (res.byMat[m] > tn) { tn = res.byMat[m]; top = m; }
     const M = MAT[top] || MAT.plaster, dist = h.t;
-    Dust.puff(h.point, Math.min(16, 5 + res.n), { color: M.dust, size: 0.45 + Math.min(0.5, res.n * 0.04), alpha: top === 'glass' ? 0.15 : 0.62, life: 2.6, dir: h.normal, speed: 1.0 });
+    const rn = res.n + res.chip * 0.5;
+    Dust.puff(h.point, Math.min(16, 5 + rn), { color: M.dust, size: 0.45 + Math.min(0.5, rn * 0.04), alpha: top === 'glass' ? 0.15 : 0.62, life: 2.6, dir: h.normal, speed: 1.0 });
     Fx.sparks(h.point, top === 'metal' ? 26 : 12, SPARK[top] || 0xfff0d0, { speed: 4, normal: h.normal, life: 0.35 });
     Engine.points[0].position.copy(h.point).addScaledVector(h.normal, 0.3); Engine.points[0].color.set(top === 'metal' ? 0xffa050 : 0xffe0b0); Engine.points[0].intensity = 6; Engine.points[0].distance = 4; this._flashT = 0.06;
     if (!play) return;
