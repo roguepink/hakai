@@ -137,6 +137,9 @@ window.__showFallback = function (reason) {
 // あとで読みこめたら js/main.js が この画面を消して ゲームを始める(前は 12秒で出て、読みこめても消えなかった)
 setTimeout(function () { if (!window.__game) window.__showFallback('timeout'); }, 30000);
 if (/[#&]fallback\b/.test(location.hash)) window.__showFallback('hash');
+// 3D の部品(three.js)は class の static { } を使う。読めない古い iPhone(iOS 16.4 より前)は すぐ代わりの画面に(30秒待たせない)
+try { new Function('class A { stat' + 'ic { } }'); } catch (e) { window.__showFallback('old-browser'); }
+window.addEventListener('error', function (e) { var m = (e && e.message) || ''; if (!window.__game && /binding|SyntaxError|import/i.test(m)) window.__showFallback('load-error'); });
 // ホーム画面に入れられる(アプリのように開く)ための登録
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
