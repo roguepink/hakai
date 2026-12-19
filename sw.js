@@ -1,10 +1,15 @@
 'use strict';
 /* オフラインでも遊べるようにする(ホーム画面に入れたあと、電波がなくても起動する)。
-   ゲームは index.html 1枚で完結しているので、それと アイコン類だけを覚えておく。
+   ゲームの js・css・three.js と アイコン類を覚えておく。
    ゲームを直しただけなら VERSION は そのままでいい(開くたびに、まずネットで最新を取りにいくので)。
    FILES(覚えるファイル)を変えたときだけ VERSION を 1つ上げる(古い覚えを 一斉に捨てる)。 */
 const VERSION = 'hakai-v1';
-const FILES = ['./', 'index.html', 'install.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png'];
+const FILES = ['./', 'index.html', 'install.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png',
+  'css/style.css',
+  'js/config.js', 'js/main.js', 'js/engine.js', 'js/input.js', 'js/parts.js', 'js/materials.js', 'js/world.js', 'js/damage.js', 'js/chain.js',
+  'js/debris.js', 'js/fx.js', 'js/gun.js', 'js/audio.js', 'js/audio-sfx.js', 'js/audio-bgm.js', 'js/score.js', 'js/ui.js', 'js/records.js', 'js/fallback.js',
+  'js/stages/index.js', 'js/stages/01-office.js', 'js/stages/02-dishes.js',
+  'vendor/three/build/three.module.js', 'vendor/three/build/three.core.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

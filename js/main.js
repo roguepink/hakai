@@ -1,0 +1,434 @@
+// 起動と流れ(設計書 7-5 main): 状態(title / select / loading / countdown / play / finish / result / pause)・固定 1/60 のループ・撃つ→壊す→巻きこむ の配線。
+import * as THREE from '../vendor/three/build/three.module.js';
+import { CONFIG, HASH, hashValue } from './config.js';
+import { Engine } from './engine.js';
+import { Input } from './input.js';
+import { Parts } from './parts.js';
+import { World } from './world.js';
+import { Damage } from './damage.js';
+import { Chain } from './chain.js';
+import { Debris } from './debris.js';
+import { Fx } from './fx.js';
+import { Gun } from './gun.js';
+import { Audio } from './audio.js';
+import { Score } from './score.js';
+import { UI } from './ui.js';
+import { Records } from './records.js';
+import { Fallback } from './fallback.js';
+import { STAGES } from './stages/index.js';
+
+const UP = new THREE.Vector3(0, 1, 0);
+const _scr = {}, _v = new THREE.Vector3(), _n = new THREE.Vector3(), _list = [];
+const hit = { obj: null, point: null, normal: new THREE.Vector3(), floor: false };
+
+export const Game = {
+  state: 'boot', stage: null, stageNo: 1, timeLeft: 60, countT: 0, finishT: 0, resumeT: 0,
+  auto: HASH.has('auto'), autoT: 0, demoT: 0, demo: false,
+  perfect: false, finalSlow: false, tickSec: -1, acc: 0, last: 0, _loading: false, _frameMs: 0,
+  lamps: [], hinted: false,
+
+  async init() {
+    const app = document.getElementById('app');
+    const ok = Engine.init(app);
+    if (!ok) { Fallback.show('no-webgl'); window.__game = this; return; }
+    Parts.setGlassAlpha(Engine.prof.glassAlpha);
+    World.init(Engine.scene);
+    Debris.init(Engine.scene, Engine.prof);
+    Fx.init(Engine.scene, document.getElementById('fxLayer'), Engine.prof);
+    Gun.init(Engine.camera);
+    Audio.init();
+    Engine.shakeWeak = Records.shake() === 'weak';
+    Input.init(Engine.renderer.domElement);
+    Input.onShot = (x, y) => this.shoot(x, y);
+    Input.isDead = (x, y) => UI.isDead(x, y);
+    UI.init({
+      onPlay: () => { Audio.unlock(); Audio.play('ui'); this.toSelect(); },
+      onContinue: () => { Audio.unlock(); Audio.play('ui'); this.startStage(Math.min(STAGES.length, Records.last() + 1)); },
+      onBack: () => { Audio.play('ui'); this.toTitle(); },
+      onPause: () => this.pause(),
+      onResume: () => this.resume(),
+      onRetry: () => { Audio.play('ui'); this.startStage(this.stageNo); },
+      onToSelect: () => { Audio.play('ui'); this.toSelect(); },
+      onNext: () => { Audio.play('ui'); this.startStage(this.stageNo < STAGES.length ? this.stageNo + 1 : 1); },
+      onSound: () => { Audio.unlock(); Audio.setMuted(!Audio.muted); UI.setSound(!Audio.muted); if (!Audio.muted) Audio.play('ui'); },
+      onShake: (v) => { Records.setShake(v); Engine.shakeWeak = v === 'weak'; UI.setShake(v); },
+      onQuality: (v) => { Records.setQuality(v); UI.setQuality(v); if (v === 'low') { Engine.autoQ = false; Engine.setQuality('low'); this._applyQuality(); } else { Engine.autoQ = true; } },
+    });
+    UI.setSound(!Audio.muted); UI.setShake(Records.shake()); UI.setQuality(Records.quality() === 'low' ? 'low' : 'auto');
+    // 最初のタップで音の装置を作る(iPhone)
+    const first = () => { Audio.unlock(); };
+    document.addEventListener('pointerdown', first, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); });
+    addEventListener('keydown', (e) => {
+      if (e.key === ' ') { if (this.state === 'play') this.pause(); else if (this.state === 'pause') this.resume(); }
+      const d = parseInt(e.key, 10); if (!isNaN(d) && d >= 1 && d <= STAGES.length && (this.state === 'title' || this.state === 'select' || this.state === 'result')) this.startStage(d);
+    });
+    // 巻きこみ係の配線
+    Chain.onHit = (t, p, dmg, rec) => this.applyHit(t, p, UP, dmg, 'chain');
+    Chain.onLand = (rec, breaks) => this.onLand(rec, breaks);
+    Chain.onExplode = (o) => this.onExplode(o);
+    Chain.onCollapse = (w) => this.onCollapse(w);
+
+    window.__game = { Game: this, Engine, World, Chain, Debris, Fx, Audio, Score, UI, Records, STAGES, THREE };
+    window.__stats = { fps: 0, ms: 0, objects: 0, alive: 0, destroyed: 0, score: 0, debris: 0, drawCalls: 0, state: '' };
+
+    // アドレスの印
+    const stageN = parseInt(hashValue('stage'), 10);
+    if (HASH.has('play')) await this.startStage(isNaN(stageN) ? 1 : Math.min(STAGES.length, Math.max(1, stageN)));
+    else if (HASH.has('select')) { await this.demoLoad(); this.toSelect(); }
+    else await this.toTitle();
+    requestAnimationFrame((t) => { this.last = t; this.loop(t); });
+  },
+
+  _applyQuality() { Parts.setGlassAlpha(Engine.prof.glassAlpha); Debris.setQuality(Engine.prof); Fx.setQuality(Engine.prof); if (World.shadows) World.shadows.visible = Engine.prof.shadows !== false; },
+
+  // ---------- 画面の流れ ----------
+  async toTitle() {
+    this.state = 'title'; Input.enabled = false; Engine.renderMode = 'menu';
+    Audio.stopBGM(0.5);
+    const bests = Records.allBest(), stars = Records.allStars();
+    let bt = 0, st = 0; for (const s of STAGES) { bt += bests[s.id] || 0; st += stars[s.id] || 0; }
+    const last = Records.last();
+    UI.title({ bestTotal: bt, stars: st, starsMax: STAGES.length * 3, continueStage: last > 0 && last < STAGES.length ? last + 1 : 0, king: st === STAGES.length * 3 && STAGES.length > 0 });
+    UI.show('title');
+    if (!World.stage || World.stage !== STAGES[0] || World.alive < World.total * 0.5) await this.demoLoad();
+    this.demo = true;
+  },
+  async demoLoad() {
+    if (this._loading) return;
+    this._loading = true;
+    const st = STAGES[0];
+    Engine.setCamera(st.camera); Engine.setLight(st.light);
+    Debris.clear(); Fx.clear(); Chain.clear();
+    await World.load(st, null);
+    this.stage = st; this.lamps = World.objects.filter((o) => o.mat === 'lamp');
+    this._loading = false;
+  },
+  toSelect() {
+    this.state = 'select'; Input.enabled = false; Engine.renderMode = 'menu'; this.demo = true;
+    Audio.stopBGM(0.5);
+    UI.cards(STAGES, Records.allBest(), Records.allStars(), Records.opened(), (n) => { Audio.play('ui'); this.startStage(n); });
+    UI.show('select');
+  },
+
+  async startStage(no) {
+    if (this._loading) return;
+    this._loading = true;
+    const st = STAGES[no - 1];
+    this.stage = st; this.stageNo = no; this.demo = false;
+    this.state = 'loading'; Input.enabled = false; Engine.renderMode = 'menu';
+    Audio.stopBGM(0.3);
+    UI.loading(st.title, st.sub); UI.show('loading');
+    const bar = document.getElementById('loadBar');
+    Engine.setCamera(st.camera); Engine.setLight(st.light);
+    Debris.clear(); Fx.clear(); Chain.clear();
+    const bgmP = Audio.prepareBGM(st.bgm, Engine.quality === 'low');
+    await World.load(st, (k) => { bar.style.width = Math.round(k * 100) + '%'; });
+    await bgmP;
+    this.lamps = World.objects.filter((o) => o.mat === 'lamp');
+    Score.reset(World.total);
+    this.timeLeft = st.time || CONFIG.STAGE_TIME; this.countT = CONFIG.COUNTDOWN; this.perfect = false; this.finalSlow = false; this.tickSec = -1; this.hinted = false;
+    Engine.resetMeasure(); Engine.timeScale = 1; Engine.slowT = 0; Engine.hitStopT = 0; Engine.renderMode = 'play';
+    this.updateLight();
+    UI.show('play'); UI.hud(0, this.timeLeft, 0, 0, 0, 0); UI.countdown('3');
+    Audio.setBGMRate(1);
+    this.state = 'countdown';
+    this._loading = false;
+  },
+
+  beginPlay() {
+    this.state = 'play'; Input.enabled = true; Input.clear(); UI.countdown(null);
+    Audio.startBGM(CONFIG.BGM_VOL);
+    if (this.stage.hint && !Records.hintShown()) { UI.hint(this.stage.hint, 3); Records.setHintShown(); }
+  },
+  pause() {
+    if (this.state !== 'play' && this.state !== 'countdown') return;
+    this._before = this.state; this.state = 'pause'; Input.enabled = false; Engine.renderMode = 'pause';
+    UI.show('pause'); UI.countdown(null);
+    if (Audio.ctx) Audio.ctx.suspend().catch(() => {});
+  },
+  resume() {
+    if (this.state !== 'pause') return;
+    Audio.unlock(); Audio.play('ui');
+    UI.show('play'); Engine.renderMode = 'play';
+    this.state = 'countdown'; this.countT = 1.5; this._resumeFromPause = true;
+  },
+  finish() {
+    this.state = 'finish'; Input.enabled = false; this.finishT = CONFIG.FINISH_LINGER;
+    Audio.play('finish'); Audio.stopBGM(0.6);
+    UI.big('おしまい!', '', 1.5); UI.countdown(null);
+  },
+  onPerfect() {
+    this.perfect = true; this.state = 'finish'; Input.enabled = false; this.finishT = CONFIG.PERFECT_LINGER;
+    Engine.hitStop(CONFIG.HITSTOP_PERFECT); Engine.shake(CONFIG.SHAKE_HUGE);
+    const bonus = Score.perfectBonus(this.timeLeft);
+    UI.big('ぜんぶ壊した!', 'gold', 2.2);
+    UI.float(Engine.w / 2, Engine.h * 0.56, '+' + bonus.toLocaleString('ja-JP'), 'gold');
+    Audio.play('perfect'); Audio.stopBGM(0.4);
+    for (let i = 0; i < 4; i++) { _v.set((Math.random() - 0.5) * 3, 1.5 + Math.random() * 1.5, -4 - Math.random() * 4); Fx.sparks(_v, 50, i % 2 ? 0xffd166 : 0xffffff, { speed: 3, gravity: 0.5, up: 1.2, life: 1.2 }); }
+  },
+  showResult() {
+    this.state = 'result'; Engine.renderMode = 'menu';
+    const ratio = Score.ratio(), stars = Score.stars(ratio), st = this.stage;
+    const { newBest } = Records.save(st.id, Score.score, stars);
+    Records.open(Math.min(STAGES.length, this.stageNo + 1)); Records.setLast(this.stageNo);
+    const allStars = Records.allStars(); let sum = 0; for (const s of STAGES) sum += allStars[s.id] || 0;
+    Audio.play('result');
+    UI.result({ title: st.title, ratio, score: Score.score, best: Records.best(st.id), newBest, stars, maxCombo: Score.maxCombo, chain: Score.chainCount,
+      perfect: Score.perfect, perfectBonus: Score.perfect ? Math.floor(this.timeLeft) * CONFIG.PERFECT_PER_SEC : 0, isLast: this.stageNo >= STAGES.length,
+      king: sum === STAGES.length * 3, onStar: () => Audio.play('star') });
+    if (this.auto) console.log('RESULT', JSON.stringify({ stage: st.id, ratio: +ratio.toFixed(3), score: Score.score, stars, maxCombo: Score.maxCombo, chain: Score.chainCount }));
+  },
+
+  // ---------- 撃つ ----------
+  shoot(cx, cy) {
+    if (this.state !== 'play' && !this.demo) return;
+    const demo = this.demo && this.state !== 'play';
+    Gun.fire();
+    if (!demo) { Audio.play('shot'); Engine.shake(CONFIG.SHAKE_SHOT); Engine.kick((cx / Engine.w - 0.5) * 2, (cy / Engine.h - 0.5) * 2); }
+    World.raycast(cx, cy, hit);
+    const muzzle = Gun.muzzleWorld(_v);
+    if (hit.point) { Fx.tracer(muzzle, hit.point); }
+    if (hit.obj) {
+      Fx.ring(hit.point, false);
+      if (!demo && this.timeLeft < 0.8 && !this.finalSlow) { this.finalSlow = true; Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE, true); Audio.setSlow(true); }
+      this.applyHit(hit.obj, hit.point, hit.normal, 1, 'shot');
+    } else if (hit.point) {
+      Fx.dust(hit.point, 5);
+      if (!demo) Audio.play('miss');
+    }
+  },
+
+  // 1発(または巻きこみ)のダメージ → 見た目・音・壊れる
+  applyHit(obj, point, normal, amount, cause) {
+    if (!obj || !obj.alive || obj.virtual) return;
+    const evs = Damage.hit(obj, amount, cause);
+    const demo = this.demo && this.state !== 'play';
+    const snd = (name, opt) => { if (!demo) Audio.play(name, opt); };
+    const size = obj.maxDim;
+    for (const ev of evs) {
+      switch (ev.type) {
+        case 'dent':
+          Fx.decal(obj, point, normal, 'dent', 0.14 + size * 0.05); Fx.sparks(point, 20, 0xffb347, { speed: 3, normal, life: 0.4 });
+          this._squash(obj, normal, 0.9); snd(obj.mat === 'soft' ? 'soft' : 'dent', { size }); if (!demo) Engine.shake(0.1);
+          break;
+        case 'hole':
+          if (obj.mat === 'wall') { break; }
+          Fx.decal(obj, point, normal, 'hole', 0.1 + size * 0.04); Fx.sparks(point, 20, 0xffb347, { speed: 4, normal, life: 0.4 }); snd('metal', { size, vol: 0.7 }); if (!demo) Engine.shake(0.12);
+          break;
+        case 'detach': this._detach(obj, point, normal); snd('metal', { size }); if (!demo) Engine.shake(0.15); break;
+        case 'crack':
+          Fx.decal(obj, point, normal, 'crack', 0.25 + size * 0.1); if (obj.group) { obj.group.rotation.z += (Math.random() < 0.5 ? 1 : -1) * 0.02; }
+          snd(obj.mat === 'stone' ? 'stone' : 'crack', { size, vol: 0.6 }); if (obj.mat === 'stone') Fx.dust(point, 6);
+          break;
+        case 'chip':
+          this._shrink(obj, 0.9); Debris.spawn(obj.box, obj.spec.color || obj.M && 0xaaaaaa, 4, { shape: obj.M.debris.shape, life: 1.5, dir: normal, size: 0.06 });
+          snd(obj.mat === 'stone' ? 'stone' : 'crack', { size, vol: 0.7 }); if (obj.mat === 'stone') Fx.dust(point, 6);
+          break;
+        case 'swing': obj.swing = 1; obj.swingT = 0; snd('swing'); break;
+        case 'drop':
+          snd('snap'); snd('fall', { size });
+          obj.hp = 1;   // 落ちている間は生きている(床で壊れる)
+          Chain.drop(obj, (obj.drop && obj.drop.damage) || 6, (obj.drop && obj.drop.radius) || 0.9, 'drop');
+          break;
+        case 'break': this.breakObject(obj, point, normal, cause); break;
+        case 'explode': Chain.scheduleExplode(obj, (obj.explode && obj.explode.delay) || 0.15); break;
+        case 'roll': if (!obj.rolling) { const d = (obj.roll && obj.roll.dir) || [0, 0, -1]; Chain.roll(obj, d, (obj.roll && obj.roll.speed) || CONFIG.ROLL_SPEED); snd('roll'); } break;
+      }
+    }
+  },
+
+  // へこみ: 当たった側の軸を 10% つぶす
+  _squash(obj, normal, k) {
+    if (!obj.group) return;
+    const g = obj.group, ax = Math.abs(normal.x) > 0.5 ? 'x' : Math.abs(normal.y) > 0.5 ? 'y' : 'z';
+    g.scale[ax] *= k; World.refreshBox(obj);
+  },
+  // 欠ける: 少し小さく(底はそのまま)
+  _shrink(obj, k) { if (!obj.group) return; obj.group.scale.multiplyScalar(k); World.refreshBox(obj); },
+  // 金属の部品が外れる: 子メッシュを1つ消して、その箱の形で破片に
+  _detach(obj, point, normal) {
+    if (!obj.group) return;
+    const kids = obj.group.children.filter((m) => m.isMesh && m.visible && m.userData.tag !== 'body');
+    const m = kids.length ? kids[(Math.random() * kids.length) | 0] : null;
+    if (m) { const b = new THREE.Box3().setFromObject(m); Debris.spawn(b, m.material.color, 3, { shape: 'chunk', life: 2.5, dir: normal, power: 0.8 }); m.visible = false; }
+    Fx.sparks(point, 12, 0xffb347, { speed: 3, normal });
+  },
+
+  // 壊れた
+  breakObject(obj, point, normal, cause) {
+    if (!obj.alive) return;
+    const demo = this.demo && this.state !== 'play';
+    const M = obj.M, box = obj.box, size = obj.maxDim;
+    World.destroy(obj);
+    const color = obj.mat === 'glass' || obj.mat === 'lamp' ? 0xdff4ff : (obj.spec.color || obj.def && obj.def.color || 0xaaaaaa);
+    const cnt = M.debris.count, n = Math.round(cnt[0] + Math.random() * (cnt[1] - cnt[0]));
+    Debris.spawn(box, color, n, { shape: M.debris.shape, life: M.debris.life, sparkle: !!M.sparkle, gravity: M.debris.gravity, dir: normal, power: cause === 'explode' ? 1.6 : 1 });
+    const c = obj.center;
+    if (obj.mat === 'glass' || obj.mat === 'lamp') { Fx.sparks(c, 10, 0xffffff, { speed: 2, life: 0.3 }); Fx.ring(c, size > 1); }
+    else if (obj.mat === 'bottle') { Fx.water(c, M.water || 6); }
+    else if (obj.mat === 'metal') { Fx.sparks(c, M.sparks || 20, 0xffb347, { speed: 4 }); }
+    else if (obj.mat === 'stone' || obj.mat === 'wall') { for (let i = 0; i < 3; i++) Fx.puff(c, 0.3 + size * 0.3, 0xbbbbbb, 1.0); }
+    else if (obj.mat === 'soft') { Fx.sparks(c, 6, 0xffffff, { speed: 1, gravity: 0.2, life: 0.8 }); }
+    if (obj.mat === 'lamp') { Debris.spawn(box, 0x9a9aa0, 4, { shape: 'chunk', life: 2.5 }); }
+    if (!demo) Audio.play(M.sound, { size });
+    if (demo) { Chain.release(obj, 'chain'); this.updateLight(); return; }
+
+    // 点・コンボ・字
+    const chain = cause !== 'shot';
+    const r = Score.onDestroy(obj, chain);
+    Engine.project(c, _scr);
+    if (_scr.z < 1) UI.float(_scr.x, _scr.y - 10, '+' + r.pts + (chain ? ' まきこみ!' : ''), (chain ? 'chain ' : '') + (r.big ? 'big' : ''));
+    Audio.play('combo', { n: r.combo });
+    if (r.comboBig) { UI.comboBig(r.combo); Audio.play('comboBig'); }
+    if (r.big) { Engine.shake(CONFIG.SHAKE_BIG); Engine.hitStop(CONFIG.HITSTOP_BIG); }
+    else if (obj.mat === 'wood' || obj.mat === 'metal' || obj.mat === 'stone') Engine.shake(CONFIG.SHAKE_BREAK);
+    else if (obj.mat === 'lamp') Engine.shake(CONFIG.SHAKE_BIG);
+    // 巻きこみ: 乗っていた物・積み荷
+    const dropped = Chain.release(obj, 'chain');
+    if (dropped > 0) Audio.play('fall', { vol: 0.6 });
+    if (dropped >= 5 && Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE)) Audio.setSlow(true);
+    // 壁
+    if (obj.wall) { const w = World.wallCheck(obj); if (w) Chain.collapse(w, 'collapse'); }
+    // 関係・光
+    for (const l of World.checkLinks()) this.handleLink(l);
+    this.updateLight();
+    if (Score.ratio() >= 1 && this.state === 'play') this.onPerfect();
+  },
+
+  onLand(rec, breaks) {
+    const o = rec.obj; if (!o.alive) return;
+    const demo = this.demo && this.state !== 'play';
+    if (!demo) { Audio.play('thud', { size: o.maxDim, vol: 0.8 }); Engine.shake(o.maxDim > 0.8 ? CONFIG.SHAKE_BIG : 0.25); }
+    o.center.copy(o.group.position); o.center.y += o.size[1] / 2;
+    if (breaks || o.mat === 'lamp') { this.breakObject(o, o.center, UP, rec.cause === 'drop' ? 'drop' : 'chain'); return; }
+    // 金属・石は 2 ダメージ。残れば床に置かれる
+    World.refreshBox(o);
+    this.applyHit(o, o.center, UP, CONFIG.FALL_BREAK_DAMAGE, 'chain');
+    if (o.alive) World.setShadow(o, o.group.position.x, 0.006, o.group.position.z, 1);
+  },
+  onExplode(obj) {
+    if (!obj.alive) return;
+    const ex = obj.explode || { radius: 2.5, damage: 4 };
+    const c = obj.center.clone();
+    Fx.flash(0.6); Engine.shake(CONFIG.SHAKE_HUGE); Audio.play('boom');
+    for (let i = 0; i < 8; i++) Fx.puff(c, 0.6, 0xdddddd, 1.4);
+    Fx.sparks(c, 60, 0xffc060, { speed: 6, up: 1.5, life: 0.6 });
+    this.breakObject(obj, c, UP, 'explode');
+    Score.bonus('explode');
+    World.inRadius(c, ex.radius, _list);
+    let k = 0;
+    for (const t of _list.slice()) {
+      if (!t.alive || t.virtual) continue;
+      if (t.mat === 'boom') { Chain.scheduleExplode(t, 0.2 * (++k)); continue; }
+      _n.copy(t.center).sub(c).normalize(); if (_n.lengthSq() < 0.1) _n.copy(UP);
+      this.applyHit(t, t.center, _n, ex.damage, 'chain');
+    }
+    Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE);
+  },
+  onCollapse(wall) {
+    Audio.play('collapse'); Engine.shake(CONFIG.SHAKE_HUGE);
+    World.destroy(wall);
+    const b = Score.bonus('collapse');
+    Engine.project(wall.center, _scr); if (_scr.z < 1) UI.float(_scr.x, _scr.y, '+' + b + ' 崩れた!', 'big');
+    for (let i = 0; i < 6; i++) Fx.puff(wall.center, 0.8, 0xcccccc, 1.4);
+    Engine.slowMo(CONFIG.SLOWMO_SEC, CONFIG.SLOWMO_SCALE);
+    if (Score.ratio() >= 1 && this.state === 'play') this.onPerfect();
+  },
+  handleLink(l) {
+    if (l.do === 'papers') {
+      const w = l.what || {}; _v.fromArray(w.pos || [0, 1.5, -10]);
+      const b = new THREE.Box3().setFromCenterAndSize(_v, new THREE.Vector3(5, 2, 1));
+      Debris.spawn(b, 0xffffff, w.count || 20, { shape: 'shard', life: 3, gravity: 0.15, power: 1.2 });
+      Audio.play('wind');
+    } else if (l.do === 'ambient') {
+      const w = l.what || {}; if (w.sky) Engine.hemi.color.set(w.sky); if (w.power != null) Engine.hemiBase = w.power; this.updateLight();
+    }
+  },
+  // 照明が減るほど暗く。point light は follows の group の残りで
+  updateLight() {
+    const d = this.stage && this.stage.darken;
+    if (d) { const r = World.aliveRatio(d.by); Engine.setDarkness(d.min + (1 - d.min) * r); }
+    for (let i = 1; i < 3; i++) { const p = Engine.points[i]; if (p.userData.follows) p.intensity = (p.userData.base || 0) * World.aliveRatio(p.userData.follows); }
+  },
+
+  // ---------- 毎コマ ----------
+  update(dt) {
+    const st = this.state;
+    if (st === 'countdown') {
+      this.countT -= dt;
+      const t = this.countT;
+      const label = t > 1.4 ? '3' : t > 0.7 ? '2' : t > 0 ? '1' : 'こわせ!';
+      if (this._resumeFromPause) { if (t <= 0) { this._resumeFromPause = false; this.state = 'play'; Input.enabled = true; Input.clear(); UI.countdown(null); Audio.startBGM(CONFIG.BGM_VOL); } else UI.countdown(t > 1 ? '3' : t > 0.5 ? '2' : '1'); return; }
+      if (label !== this._cdLabel) { this._cdLabel = label; UI.countdown(label); Audio.play(label === 'こわせ!' ? 'go' : 'count'); }
+      if (t <= -0.6) { this._cdLabel = ''; this.beginPlay(); }
+      return;
+    }
+    if (st === 'play') {
+      this.timeLeft -= dt;
+      Score.step(dt);
+      const sec = Math.ceil(this.timeLeft);
+      if (sec <= 10 && sec !== this.tickSec && sec > 0) { this.tickSec = sec; Audio.play('tick'); if (sec === 10) Audio.setBGMRate(1.1); }
+      if (this.timeLeft <= 0) { this.timeLeft = 0; this.finish(); }
+      if (Engine.slowT <= 0 && Audio.bgm) Audio.setSlow(false);
+    }
+    if (st === 'finish') { this.finishT -= dt; if (this.finishT <= 0) this.showResult(); }
+    if (st === 'play' || st === 'finish' || st === 'result' || this.demo) {
+      Chain.step(dt);
+      Debris.update(dt);
+      this._lampAnim(dt);
+    }
+    // 自動で撃つ(確認用・1秒 6発・生きている物をランダムに)
+    if (this.auto && st === 'play') {
+      this.autoT += dt;
+      while (this.autoT >= 1 / CONFIG.AUTO_SHOTS_PER_SEC) {
+        this.autoT -= 1 / CONFIG.AUTO_SHOTS_PER_SEC;
+        const o = World.randomAlive();
+        if (o) { Engine.project(o.center, _scr); if (_scr.z < 1) this.shoot(_scr.x + (Math.random() - 0.5) * 6, _scr.y + (Math.random() - 0.5) * 6); }
+      }
+    }
+    // タイトルのデモ: 2秒に1発ずつ(点は数えない)
+    if (this.demo && (st === 'title' || st === 'select')) {
+      this.demoT += dt;
+      if (this.demoT >= 2) { this.demoT = 0; const o = World.randomAlive(); if (o) { Engine.project(o.center, _scr); if (_scr.z < 1) this.shoot(_scr.x, _scr.y); } }
+    }
+  },
+  _lampAnim(dt) {
+    for (const o of this.lamps) {
+      if (!o.alive || !o.group || !o.swing) continue;
+      o.swingT += dt; o.swing = Math.max(0, o.swing - dt * 0.5);
+      o.group.rotation.z = Math.sin(o.swingT * 9) * 0.12 * o.swing;
+      const tube = o.group.children.find((m) => m.userData.tag === 'tube' || m.userData.tag === 'bulb');
+      if (tube) tube.visible = Math.random() > 0.3 * o.swing;
+      if (o.swing <= 0 && tube) tube.visible = true;
+    }
+  },
+
+  loop(now) {
+    requestAnimationFrame((t) => this.loop(t));
+    const t0 = performance.now();
+    try {
+      const realDt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
+      const dt = Engine.tick(realDt);
+      this.acc += dt;
+      let steps = 0;
+      while (this.acc >= CONFIG.DT && steps < 4) { this.update(CONFIG.DT); this.acc -= CONFIG.DT; steps++; }
+      if (steps === 4) this.acc = 0;
+      UI.update(realDt);
+      Fx.update(dt, realDt);
+      Engine.updateCamera(realDt);
+      Gun.update(realDt, Engine.points[0]);
+      if (this.state === 'play' || this.state === 'countdown') UI.hud(Score.score, this.timeLeft, Score.ratio(), Score.combo, Score.comboLeft(), realDt);
+      if (Engine.shouldRender(realDt)) Engine.render();
+      const ms = performance.now() - t0;
+      if (this.state === 'play') { const q = Engine.measure(ms, realDt); if (q) this._applyQuality(); }
+      this._frameMs = this._frameMs * 0.9 + ms * 0.1;
+      Engine.fps = Engine.fps * 0.95 + (1 / Math.max(0.001, realDt)) * 0.05;
+      const S = window.__stats;
+      S.fps = Math.round(Engine.fps); S.ms = +this._frameMs.toFixed(2); S.objects = World.objects.length; S.alive = World.alive; S.destroyed = World.destroyedCount;
+      S.score = Score.score; S.debris = Debris.count; S.drawCalls = Engine.renderer.info.render.calls; S.state = this.state; S.quality = Engine.quality; S.timeLeft = +this.timeLeft.toFixed(1);
+    } catch (e) { console.error(e); }
+  },
+};
+
+Game.init().catch((e) => { console.error(e); Fallback.show(String(e)); });

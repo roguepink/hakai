@@ -1,0 +1,110 @@
+// 音係(設計書 5 章): AudioContext(最初のタップで作る)・コンプレッサー・play(name)・同時発音とまとめ音・BGM のループと duck。
+import { CONFIG } from './config.js';
+import { SFX, makeKit, makeNoise } from './audio-sfx.js';
+import { renderBGM } from './audio-bgm.js';
+import { Records } from './records.js';
+
+export const Audio = {
+  ctx: null, master: null, comp: null, sfxBus: null, bgmBus: null, noise: null,
+  muted: false, _ends: [], _shots: [], _win: {}, _cut: {},
+  bgm: null, bgmBuf: null, bgmDef: null, bgmGain: null, bgmRate: 1, _duckT: -9, _resumeFails: 0,
+  state: 'title',
+
+  init() { this.muted = !Records.sound(); 
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ctx) return;
+      if (document.hidden) this.ctx.suspend().catch(() => {}); else this.unlock();
+    });
+  },
+
+  // 最初のタップで呼ぶ(iPhone)。すでにあれば resume
+  unlock() {
+    if (this.ctx) {
+      if (this.ctx.state !== 'running') {
+        this.ctx.resume().then(() => { this._resumeFails = 0; }).catch(() => { if (++this._resumeFails >= 3) this._rebuild(); });
+      }
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      const c = new AC({ latencyHint: 'interactive' });
+      this.ctx = c;
+      this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.9; this.master.connect(c.destination);
+      this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4; this.comp.attack.value = 0.003; this.comp.release.value = 0.15; this.comp.connect(this.master);
+      this.sfxBus = c.createGain(); this.sfxBus.gain.value = CONFIG.SFX_VOL; this.sfxBus.connect(this.comp);
+      this.bgmBus = c.createGain(); this.bgmBus.gain.value = CONFIG.BGM_VOL; this.bgmBus.connect(this.comp);
+      this.noise = makeNoise(c);
+      if (c.state === 'suspended') c.resume().catch(() => {});
+      if (this.bgmBuf) this._startBuffer();
+    } catch (e) { console.warn('音を始められなかった', e); this.ctx = null; }
+  },
+  _rebuild() { try { if (this.ctx) this.ctx.close().catch(() => {}); } catch (e) {} this.ctx = null; this.bgm = null; this._resumeFails = 0; this.unlock(); },
+
+  setMuted(m) { this.muted = !!m; Records.setSound(!m); if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.02); },
+
+  // 効果音。opt: { pitch, vol, size(m・大きい物ほど低い), n(コンボ数), long }
+  play(name, opt) {
+    const def = SFX[name];
+    if (!def || !this.ctx || this.muted || this.ctx.state !== 'running') return;
+    opt = Object.assign({}, opt || {});
+    const now = this.ctx.currentTime;
+    let pitch = opt.pitch || 1;
+    if (opt.size) pitch *= Math.min(1.6, Math.max(0.6, Math.pow(0.6 / opt.size, 0.3)));
+    pitch *= 1 + (Math.random() - 0.5) * 0.12;      // ±6% ゆらす
+    opt.pitch = pitch; opt.vol = opt.vol || 1;
+    // 銃声は専用プール 4
+    if (name === 'shot') {
+      this._shots = this._shots.filter((g) => g.end > now);
+      if (this._shots.length >= CONFIG.SHOT_VOICES) { const old = this._shots.shift(); try { old.g.gain.cancelScheduledValues(now); old.g.gain.setTargetAtTime(0, now, 0.004); } catch (e) {} }
+    } else {
+      // まとめ音: 同じ 100ms に max を超えたら、1つの大きい音にする
+      const w = this._win[name] || (this._win[name] = { t: -9, n: 0, merged: false });
+      if (now - w.t < CONFIG.MERGE_WINDOW) {
+        w.n++;
+        if (w.n > def.max) {
+          if (def.merge && !w.merged) { w.merged = true; opt.vol *= 1.5; opt.long = 1.5; }
+          else return;
+        }
+      } else { w.t = now; w.n = 1; w.merged = false; }
+      // 全体で 16 声
+      this._ends = this._ends.filter((e) => e > now);
+      if (this._ends.length >= CONFIG.VOICES_MAX && !def.cut) return;
+      // 新しいのが前を切る(コンボ音)
+      if (def.cut && this._cut[name]) { try { this._cut[name].gain.cancelScheduledValues(now); this._cut[name].gain.setTargetAtTime(0, now, 0.005); } catch (e) {} }
+    }
+    const g = this.ctx.createGain(); g.gain.value = 1; g.connect(this.sfxBus);
+    const K = makeKit(this.ctx, g, this.noise);
+    try { def.build(K, now, opt); } catch (e) { console.warn('音 ' + name, e); }
+    const end = now + def.len * (opt.long || 1);
+    if (name === 'shot') this._shots.push({ g, end }); else { this._ends.push(end); if (def.cut) this._cut[name] = g; }
+    // 壊れる音で BGM を duck(1秒に 1回まで)
+    if (this.bgmGain && def.merge && now - this._duckT > 1) { this._duckT = now; const bg = this.bgmGain.gain; bg.cancelScheduledValues(now); bg.setValueAtTime(CONFIG.BGM_DUCK, now); bg.linearRampToValueAtTime(1, now + CONFIG.DUCK_SEC); }
+    if (end - now > 0.3) setTimeout(() => { try { g.disconnect(); } catch (e) {} }, (end - now) * 1000 + 100);
+  },
+
+  // ---------- BGM ----------
+  // ステージの読みこみ中に作る(音の装置がまだなくても作れる)
+  async prepareBGM(def, noPad) {
+    this.bgmDef = def;
+    this.bgmBuf = await renderBGM(def, { noPad: noPad });
+  },
+  startBGM(vol) { this._bgmVol = vol != null ? vol : CONFIG.BGM_VOL; if (this.ctx && this.bgmBuf) this._startBuffer(); },
+  _startBuffer() {
+    this.stopBGM(0);
+    const c = this.ctx, s = c.createBufferSource(); s.buffer = this.bgmBuf; s.loop = true; s.loopStart = 0; s.loopEnd = this.bgmBuf.loopLen || this.bgmBuf.duration;
+    const g = c.createGain(); g.gain.value = 1;
+    s.connect(g).connect(this.bgmBus); s.playbackRate.value = this.bgmRate; s.start();
+    this.bgm = s; this.bgmGain = g;
+    this.bgmBus.gain.setTargetAtTime(this._bgmVol != null ? this._bgmVol : CONFIG.BGM_VOL, c.currentTime, 0.1);
+  },
+  stopBGM(fade) {
+    if (!this.bgm) return;
+    const s = this.bgm, c = this.ctx; this.bgm = null; this.bgmGain = null;
+    try { this.bgmBus.gain.setTargetAtTime(0.0001, c.currentTime, Math.max(0.01, (fade || 0.3) / 3)); s.stop(c.currentTime + (fade || 0.3) + 0.05); } catch (e) {}
+  },
+  setBGMRate(r) { this.bgmRate = r; if (this.bgm) this.bgm.playbackRate.setTargetAtTime(r, this.ctx.currentTime, 0.2); },
+  setBGMVolume(v) { this._bgmVol = v; if (this.ctx && this.bgm) this.bgmBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.2); },
+  // スロー中は音も低く
+  setSlow(on) { if (this.bgm) this.bgm.playbackRate.setTargetAtTime(on ? this.bgmRate * 0.6 : this.bgmRate, this.ctx.currentTime, 0.05); },
+};

@@ -2,10 +2,10 @@
 """ゲームを Mac の Chrome(画面なし・音なし)で開いて、自動で遊ばせ、写真とエラーと数字(fps など)を集める。
 
   source ~/.local/venvs/ryokoshi/bin/activate
-  python3 tools/playtest.py [--hash "play&auto"] [--secs 20] [--shots 4] [--size 844x390] [--out _check/pt] [--eval "JS式"]
+  python3 tools/playtest.py [--hash "play&auto"] [--secs 20] [--shots 4] [--size 390x780] [--out _check/pt] [--eval "JS式"]
 
   - 写真は <out>-1.png, -2.png ... (Git に入れない _check/ の下)
-  - 終わりに window.__stats(fps・ゾンビの数・倒した数・点数)と、コンソールのエラーを表示
+  - 終わりに window.__stats(fps・ms・物の数・壊した数・点数・破片)と、自動プレイの結果(RESULT)と、コンソールのエラーを表示
   - --eval で、終わる前に好きな JS を実行して結果を表示(例: "__game.Weapons.select(5)")
   - --before で、始めてすぐに JS を実行(例: ボスを出す・武器を選ぶ)
   ※ 音は出ない(--mute-audio)。Mac の画面もつけない(headless)。
@@ -31,7 +31,7 @@ def main():
     ap.add_argument("--hash", default="play&auto")
     ap.add_argument("--secs", type=float, default=20)
     ap.add_argument("--shots", type=int, default=3)
-    ap.add_argument("--size", default="844x390")
+    ap.add_argument("--size", default="390x780", help="縦画面(既定 390x780)")
     ap.add_argument("--out", default="_check/pt")
     ap.add_argument("--eval", default="")
     ap.add_argument("--before", default="")
@@ -55,7 +55,13 @@ def main():
                                  has_touch=a.mobile, is_mobile=a.mobile)
             page = ctx.new_page()
             errors = []
-            page.on("console", lambda m: errors.append(f"[{m.type}] {m.text}") if m.type in ("error", "warning") else None)
+            results = []
+            def on_console(m):
+                if m.type in ("error", "warning"):
+                    errors.append(f"[{m.type}] {m.text}")
+                elif m.text.startswith("RESULT"):
+                    results.append(m.text)
+            page.on("console", on_console)
             page.on("pageerror", lambda e: errors.append(f"[pageerror] {e}"))
             url = f"http://127.0.0.1:{port}/index.html#{a.hash}"
             page.goto(url)
@@ -73,6 +79,8 @@ def main():
                 print("eval:", page.evaluate(a.eval))
             br.close()
         srv.shutdown()
+    for r in results:
+        print(r)
     print("errors/warnings:", len(errors))
     for e in errors[:40]:
         print("  ", e[:400])
