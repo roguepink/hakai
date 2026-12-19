@@ -56,13 +56,16 @@ export default {
   title: 'シャンデリアの夜', sub: 'ホテルのロビー。大シャンデリアが落ちる',
   color: '#7a5a1a',
   time: 60,
+  // おかわり: 10秒から46秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
+  //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
+  waves: { from: 10, to: 46, every: 3, n: 3 },
+  waveKinds: ['vase', 'box', 'teapot', 'glassCup'],   // おかわりの種類(この面は 床に置ける物が少ないので 決めて書く)
   camera: { pos: [0, 1.7, 0.4], look: [0, 1.85, -7], fov: 68 },
   light: { sky: '#fff0d8', ground: '#5a3a2a', skyPower: 1.05, sun: [0.2, 1, 0.6], sunColor: '#ffe2b0', sunPower: 0.7, bg: '#140c0a',
     points: [{ pos: [0, 3.4, -7.0], color: '#ffd890', power: 2.0, distance: 9, follows: 'bigChand' }, { pos: [0, 3.6, -10.5], color: '#ffc070', power: 1.0, distance: 9, follows: 'chands' }] },
   room: { floor: 'dark-marble', wall: '#d8c8a8', ceiling: '#4a3424', back: '#3a2420', size: [12, 6.6, 17] },
   bgm: { tempo: 92, key: 'F', mood: 'elegant' },
   darken: { by: 'bigChand', min: 0.5 },     // 大シャンデリアを落とすと、小シャンデリアだけの薄暗いロビーに
-  tough: 1.15,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [
     { when: 'destroyed', of: 'mirrors', count: 'all', do: 'ambient', what: { sky: '#b48ac8' } },   // 鏡のない部屋: 色が変わる

@@ -75,15 +75,24 @@ export const Engine = {
     this.renderer.domElement.style.width = w + 'px';
     this.renderer.domElement.style.height = h + 'px';
     this.camera.aspect = w / h;
+    this.baseFov = this._fitFov(this.stageFov || this.baseFov);
     this.camera.fov = this.baseFov;
     this.camera.updateProjectionMatrix();
+  },
+  // 縦長の画面でも 横幅が足りるように、縦の視野を広げる(横の視野の半分の tan を CONFIG.MIN_HALF_TAN 以上に)。
+  //   前は 縦66° のままで、スマホ(390×780)では 7m 先の左右 ±2.3m しか映らず、両わきの物が撃てなかった
+  _fitFov(fov) {
+    const a = this.camera.aspect || 0.5, need = CONFIG.MIN_HALF_TAN || 0;
+    const v = 2 * Math.atan(need / a) * 180 / Math.PI;
+    return Math.min(85, Math.max(fov, v));
   },
 
   setCamera(cam) {
     const c = cam || CONFIG.CAMERA;
     this.basePos.fromArray(c.pos || CONFIG.CAMERA.pos);
     this.baseLook.fromArray(c.look || CONFIG.CAMERA.look);
-    this.baseFov = c.fov || CONFIG.CAMERA.fov;
+    this.stageFov = c.fov || CONFIG.CAMERA.fov;
+    this.baseFov = this._fitFov(this.stageFov);
     this.camera.position.copy(this.basePos);
     this.camera.lookAt(this.baseLook);
     this.camera.fov = this.baseFov; this.camera.updateProjectionMatrix();

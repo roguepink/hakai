@@ -58,13 +58,15 @@ export default {
   title: '月曜のオフィス', sub: 'モニターとデスクの部屋',
   color: '#2c4a7a',
   time: 60,
+  // おかわり: 10秒から46秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
+  //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
+  waves: { from: 10, to: 46, every: 3, n: 3 },
   camera: { pos: [0, 1.8, 0.4], look: [0, 0.75, -7], fov: 66 },
   light: { sky: '#dfe8ff', ground: '#6a6a74', skyPower: 1.0, sun: [0.3, 1, 0.5], sunColor: '#ffffff', sunPower: 0.8, bg: '#0b0a12',
     points: [{ pos: [0, 2.9, -7], color: '#ffffff', power: 1.2, distance: 9, follows: 'lampRow' }, { pos: [0, 1.2, -6.5], color: '#6fb8ff', power: 0.6, distance: 6 }] },
   room: { floor: 'carpet-gray', wall: '#e8e8ee', ceiling: '#f4f4f8', back: 'city-night', size: [12, 3.1, 16], frame: { z: -12, open: [-3.2, 3.2, 0, 3.0] } },
   bgm: { tempo: 104, key: 'C', mood: 'light' },
   darken: { by: 'lampRow', min: 0.3 },
-  tough: 1.2,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [
     { when: 'destroyed', of: 'glassWall', count: 'all', do: 'papers', what: { pos: [0, 1.5, -11], count: 24 } },

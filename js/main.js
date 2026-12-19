@@ -165,6 +165,7 @@ export const Game = {
 
   beginPlay() {
     this.state = 'play'; Input.enabled = true; Input.clear(); UI.countdown(null);
+    this._wobbly = []; this._playT = 0; this._brkT = 0; this._gapMax = 0; this._gap15 = 0; this._gapIn = false; this._entering = []; this._waitCell = []; this._waveT = 0;
     Audio.startBGM(CONFIG.BGM_VOL);
     if (this.stage.hint && !Records.hintShown()) { UI.hint(this.stage.hint, 3); Records.setHintShown(); }
   },
@@ -204,7 +205,7 @@ export const Game = {
     UI.result({ title: st.title, ratio, score: Score.score, best: Records.best(st.id), newBest, stars, maxCombo: Score.maxCombo, chain: Score.chainCount,
       perfect: Score.perfect, perfectBonus: Score.perfect ? Math.floor(this.timeLeft) * CONFIG.PERFECT_PER_SEC : 0, isLast: this.stageNo >= STAGES.length,
       king: sum === STAGES.length * 3, onStar: () => Audio.play('star') });
-    if (this.auto) console.log('RESULT', JSON.stringify({ stage: st.id, elapsed: +((st.time || CONFIG.STAGE_TIME) - this.timeLeft).toFixed(1), total: World.total, ratio: +ratio.toFixed(3), score: Score.score, stars, maxCombo: Score.maxCombo, chain: Score.chainCount, why: this._why }));
+    if (this.auto) console.log('RESULT', JSON.stringify({ stage: st.id, elapsed: +((st.time || CONFIG.STAGE_TIME) - this.timeLeft).toFixed(1), total: World.total, ratio: +ratio.toFixed(3), score: Score.score, stars, maxCombo: Score.maxCombo, chain: Score.chainCount, gapMax: +(this._gapMax || 0).toFixed(1), gap15: this._gap15 || 0, waves: (World.waves || []).filter((w) => w.fired).length, why: this._why }));
   },
 
   // ---------- 撃つ ----------
@@ -287,11 +288,29 @@ export const Game = {
           break;
       }
     }
+    if (obj.alive && obj.maxHp >= 3 && evs.length && !demo) this._weakLook(obj);
     // 楽器: 1発ごとに その楽器の音(壊れたときは breakObject が鳴らす)。ドラ(gong)は揺れも
     if (hitSound && obj.sound && obj.alive && evs.length) { snd(obj.sound === 'harp' ? 'pluck' : obj.sound, { size, note: obj.spec.note, vol: 0.8 }); }
     if (obj.def && obj.def.shakeHit && !demo && evs.length) Engine.shake(obj.def.shakeHit);
   },
 
+  // かたい物の「あと少し」: 半分を切ったら 色を暗く、残り1発で グラグラ揺れる
+  _weakLook(obj) {
+    if (!obj.group) return;
+    if (!obj._dark && obj.hp <= obj.maxHp / 2) {
+      obj._dark = true;
+      obj.group.traverse((m) => { if (m.isMesh && m.material && m.material.color && !m.userData.dk) { m.material = m.material.clone(); m.material.color.multiplyScalar(0.62); m.userData.dk = 1; } });
+    }
+    if (obj.hp === 1 && !obj._wob) { obj._wob = { t: 0, rz: obj.group.rotation.z }; (this._wobbly || (this._wobbly = [])).push(obj); }
+  },
+  _wobStep(dt) {
+    const L = this._wobbly; if (!L || !L.length) return;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const o = L[i];
+      if (!o.alive || !o.group || o.falling) { L.splice(i, 1); continue; }
+      o._wob.t += dt; o.group.rotation.z = o._wob.rz + Math.sin(o._wob.t * 22) * 0.025;
+    }
+  },
   // 金属の物についているガラス(tag 'glass')を先に割る。割ったら true
   _breakGlassPart(obj, point, normal, snd) {
     if (!obj.group) return false;
@@ -342,6 +361,7 @@ export const Game = {
   breakObject(obj, point, normal, cause) {
     if (!obj.alive) return;
     const demo = this.demo && this.state !== 'play';
+    if (this.state === 'play') this._brkT = this._playT;   // 「何も壊れない時間」を測る(確認用)
     if (obj.car && obj.spec.part === 'body' && !obj.car.wrecked) { obj.hp = 1; this._wreck(obj.car); return; }   // ボディ HP 0 → 大破(残骸は残る)
     const M = obj.M, box = obj.box, size = obj.maxDim;
     World.destroy(obj);
@@ -664,6 +684,13 @@ export const Game = {
       if (fh && !this._finalHinted && this.timeLeft <= fh.at) { const o = World.byId.get(fh.id); if (o && o.alive) { this._finalHinted = true; UI.hint(fh.text, fh.at); Audio.play('comboBig'); } }
       if (this.timeLeft <= 0) { this.timeLeft = 0; this.finish(); }
       if (Engine.slowT <= 0 && Audio.bgm) Audio.setSlow(false);
+      this._playT += dt;
+      const gap = this._playT - this._brkT;   // 何も壊れない時間(確認用)
+      if (gap > this._gapMax) this._gapMax = gap;
+      if (gap >= 1.5 && !this._gapIn) { this._gapIn = true; this._gap15++; } else if (gap < 1.5) this._gapIn = false;
+      this._waveT += dt;
+      if (this._waveT >= 0.25) { this._waveT = 0; const w = World.nextWave(this._playT); if (w) this._spawnWave(w); else this._dropWaiting(); }
+      this._enterStep(dt);
       this._chkT = (this._chkT || 0) + dt;
       if (this._chkT >= 1) { this._chkT = 0; Chain.fixStuck(World.objects); this._lastOnes(); }
     }
@@ -672,7 +699,7 @@ export const Game = {
     if (st === 'play' || st === 'finish' || st === 'result' || this.demo) {
       Chain.step(dt);
       Debris.update(dt);
-      this._lampAnim(dt);
+      this._lampAnim(dt); this._wobStep(dt);
       for (const o of World.spinners) if (o.alive && o.group && !o.falling) o.group.rotation.y += o.def.spin * dt;   // ミラーボールが回る
       for (const car of World.cars) this._carStep(car, dt);
       if (st === 'play') for (const rec of Chain.rolling) if (rec.sndT <= 0) { rec.sndT = 0.3; Audio.play('rollLoop', { vol: Math.min(1, Math.hypot(rec.vx, rec.vz) / 6), size: rec.obj.maxDim }); }   // 転がっている間「ゴロゴロ」
@@ -683,8 +710,14 @@ export const Game = {
       const rate = parseFloat(hashValue('rate')) || CONFIG.AUTO_SHOTS_PER_SEC;   // #rate=2.5 で人の速さ
       while (this.autoT >= 1 / rate) {
         this.autoT -= 1 / rate;
-        const o = World.randomAlive();
-        if (o) { Engine.project(o.center, _scr); if (_scr.z < 1) this.shoot(_scr.x + (Math.random() - 0.5) * 6, _scr.y + (Math.random() - 0.5) * 6); }
+        // 画面に映っている所だけを ねらう(人は 映っていない所は撃てない。半分はみ出た物は 映っている側を撃つ。6回まで選び直す)
+        //   #focus: 人のように、ひびが入った物を 壊れるまで続けて撃つ(85%)
+        const keep = HASH.has('focus') && this._autoO && this._autoO.alive && !this._autoO.falling && Math.random() < 0.85 ? this._autoO : null;
+        for (let k = 0; k < 6; k++) {
+          const o = (k === 0 && keep) || World.randomAlive(); if (!o) break;
+          const p = this._visiblePoint(o);
+          if (p) { this._autoO = o; this.shoot(p[0] + (Math.random() - 0.5) * 6, p[1] + (Math.random() - 0.5) * 6); break; }
+        }
       }
     }
     // タイトルのデモ: 2秒に1発ずつ(点は数えない)
@@ -692,6 +725,61 @@ export const Game = {
       this.demoT += dt;
       if (this.demoT >= 2) { this.demoT = 0; const o = World.randomAlive(); if (o) { Engine.project(o.center, _scr); if (_scr.z < 1) this.shoot(_scr.x, _scr.y); } }
     }
+  },
+  // おかわり: 隠しておいた物を 上から降らせる(着いたら撃てる)
+  _spawnWave(w) {
+    if (UI._bigT <= 0) UI.big(w.label, 'gold', 1.1);
+    Audio.play('comboBig');
+    this._waitCell = (this._waitCell || []).concat(w.list);
+    this._dropWaiting();
+  },
+  // ます目が空いている物から降らせる(前の おかわりが まだ残っている ます目は 待つ)
+  _dropWaiting() {
+    const L = this._waitCell; if (!L || !L.length) return;
+    const busy = new Set();
+    for (const o of World.objects) if (o.cell && o.alive) busy.add(o.cell);
+    for (const e of this._entering) busy.add(e.o.cell);
+    const keep = [];
+    for (const o of L) {
+      if (!o.group) { o.pending = false; continue; }
+      if (busy.has(o.cell)) { keep.push(o); continue; }
+      busy.add(o.cell);
+      const y1 = o.group.position.y, y0 = y1 + 2.6 + Math.random() * 1.2;
+      o.group.position.y = y0; o.group.visible = true;
+      this._entering.push({ o, y0, y1, t: 0, d: Math.random() * 0.3 });
+    }
+    this._waitCell = keep;
+  },
+  _enterStep(dt) {
+    const L = this._entering; if (!L || !L.length) return;
+    let landed = 0;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const e = L[i]; e.t += dt;
+      if (e.t < e.d) continue;
+      const p = Math.min(1, (e.t - e.d) / 0.4);
+      e.o.group.position.y = e.y0 + (e.y1 - e.y0) * p * p;
+      if (p < 1) continue;
+      const o = e.o; L.splice(i, 1);
+      o.pending = false; o.alive = true; if (o.countAs) World.alive += o.countAs;
+      World.refreshBox(o);
+      if (o.shadowIdx != null) World.setShadow(o, o.group.position.x, o.group.position.y + 0.006, o.group.position.z, 1);
+      if (o.maxDim >= 0.3 && landed++ < 6) Fx.dust(o.center, 4);
+    }
+    if (landed) { Audio.play('thud', { size: 1, vol: 0.6 }); Engine.shake(0.15); }
+  },
+  // 物の箱のうち 画面に映っている所の まん中(映っていなければ null)。自動プレイと確認用
+  _visiblePoint(o) {
+    if (!o.box) { Engine.project(o.center, _scr); return _scr.z < 1 && _scr.x > 4 && _scr.x < Engine.w - 4 && _scr.y > 70 * Engine.s && _scr.y < Engine.h - 4 ? [_scr.x, _scr.y] : null; }
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    const b = o.box;
+    for (let i = 0; i < 8; i++) {
+      _v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z);
+      Engine.project(_v, _scr); if (_scr.z >= 1) continue;
+      x0 = Math.min(x0, _scr.x); x1 = Math.max(x1, _scr.x); y0 = Math.min(y0, _scr.y); y1 = Math.max(y1, _scr.y);
+    }
+    x0 = Math.max(x0, 6); x1 = Math.min(x1, Engine.w - 6); y0 = Math.max(y0, 72 * Engine.s); y1 = Math.min(y1, Engine.h - 6);
+    if (x1 - x0 < 0.5 || y1 - y0 < 0.5) return null;
+    return [(x0 + x1) / 2, (y0 + y1) / 2];
   },
   // 残りが 1〜2個: その物に輪の目印を出す(どこにあるか分かるように)。画面に映らない物は 3秒で自動で壊す(99% で止まらない保険)
   _lastOnes() {

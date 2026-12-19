@@ -58,7 +58,7 @@ const V = (o) => (o && o.vol) || 1;
 // ---------- 音の一覧 ----------
 export const SFX = {
   // 銃声は小さく短く(壊れる音 > 銃声。2026-12-19 見る係 ★★★2: 前はピーク 0.77 → 今 0.3 くらい)。連射中は audio.js がさらに 0.7倍
-  shot:   { len: 0.08, max: 4, build(K, t, o) { K.burst(t, { freq: 1700 * P(o), Q: 1, dur: 0.045, gain: 0.13 * V(o), dest: K.shaper() }); K.tone(t, { f0: 170 * P(o), f1: 60, dur: 0.045, gain: 0.12 * V(o), dest: K.shaper() }); } },
+  shot:   { len: 0.08, max: 4, build(K, t, o) { K.burst(t, { freq: 1700 * P(o), Q: 1, dur: 0.045, gain: 0.13 * V(o), dest: K.shaper() }); K.tone(t, { f0: 170 * P(o), f1: 60, dur: 0.045, gain: 0.12 * V(o), dest: K.shaper() }); K.tone(t + 0.005, { f0: 120, f1: 48, dur: 0.075, gain: 0.07 * V(o) }); } },   // 最後: 低い「ドン」の芯(手ごたえ・大きさは上げない)
   miss:   { len: 0.03, max: 2, build(K, t, o) { K.burst(t, { type: 'highpass', freq: 3000, dur: 0.025, gain: 0.12 * V(o) }); } },
   // ここから 壊れる音: ピーク 0.4〜0.5(銃声より大きく)
   glass:  { len: 0.3, max: 4, merge: true, build(K, t, o) {
@@ -68,7 +68,7 @@ export const SFX = {
     for (let i = 0; i < n; i++) K.tone(t + Math.random() * 0.12, { f0: (3000 + Math.random() * 4000) * P(o), dur: 0.06, gain: 0.12 * V(o) });
   } },
   // 大きいガラスの 1発目: 「ピキッ」(ひびが入る)
-  glassCrack:{ len: 0.12, max: 3, build(K, t, o) { K.click(t, 0.7 * V(o), 3200 * P(o)); K.tone(t, { f0: 2400 * P(o), f1: 1700, dur: 0.06, gain: 0.12 * V(o) }); K.click(t + 0.035, 0.45 * V(o), 4200 * P(o)); } },
+  glassCrack:{ len: 0.12, max: 3, build(K, t, o) { K.click(t, 0.95 * V(o), 3200 * P(o)); K.tone(t, { f0: 2400 * P(o), f1: 1700, dur: 0.06, gain: 0.12 * V(o) }); K.click(t + 0.035, 0.45 * V(o), 4200 * P(o)); } },
   bottle: { len: 0.25, max: 4, merge: true, build(K, t, o) {
     K.burst(t, { freq: 2500 * P(o), Q: 2, dur: 0.12, gain: 0.5 * V(o) });
     K.tone(t, { f0: 600 * P(o), dur: 0.05, gain: 0.3 * V(o) });
@@ -81,7 +81,7 @@ export const SFX = {
     for (let i = 0; i < n; i++) K.click(t + Math.random() * 0.1, 0.3 * V(o), 1800 * P(o));
   } },
   // 木・石の 1発目の「ピシッ」: 前は 0.04 で聞こえなかった → 0.15 くらい
-  crack:  { len: 0.08, max: 3, build(K, t, o) { K.click(t, 0.75 * V(o), 1600 * P(o)); K.click(t + 0.03, 0.55 * V(o), 2200 * P(o)); K.burst(t, { freq: 900 * P(o), Q: 1, dur: 0.03, gain: 0.12 * V(o) }); } },
+  crack:  { len: 0.08, max: 3, build(K, t, o) { K.click(t, 0.95 * V(o), 1600 * P(o)); K.click(t + 0.03, 0.7 * V(o), 2200 * P(o)); K.burst(t, { freq: 900 * P(o), Q: 1, dur: 0.03, gain: 0.12 * V(o) }); } },
   dent:   { len: 0.15, max: 3, build(K, t, o) { K.partials(t, (220 + Math.random() * 180) * P(o), [1, 1.6, 2.3, 3.1], 0.15, 0.26 * V(o)); K.burst(t, { freq: 3000, dur: 0.02, gain: 0.15 }); } },
   // 金属の穴・外れる: 「ガン」+ 外れたら床で「カラン」(o.drop)
   metal:  { len: 0.8, max: 3, merge: true, build(K, t, o) {
@@ -95,7 +95,7 @@ export const SFX = {
   fall:   { len: 0.5, max: 2, build(K, t, o) { K.burst(t, { freq: 800, freqEnd: 300, Q: 1, dur: 0.5, gain: 0.12 * V(o), a: 0.05 }); } },
   thud:   { len: 0.2, max: 2, build(K, t, o) { K.tone(t, { f0: 80, f1: 30, dur: 0.15, gain: 0.5 * V(o) }); K.burst(t, { type: 'lowpass', freq: 600, dur: 0.1, gain: 0.3 * V(o) }); } },
   boom:   { len: 0.6, max: 2, build(K, t, o) { K.tone(t, { f0: 60, f1: 20, dur: 0.4, gain: 0.6 * V(o) }); K.burst(t, { type: 'lowpass', freq: 500, dur: 0.5, gain: 0.5 * V(o) }); K.burst(t, { type: 'highpass', freq: 2000, dur: 0.08, gain: 0.25 }); } },
-  soft:   { len: 0.1, max: 2, build(K, t, o) { K.burst(t, { type: 'lowpass', freq: 700, dur: 0.09, gain: 0.7 * V(o) }); K.burst(t, { freq: 400, Q: 1, dur: 0.06, gain: 0.25 * V(o) }); } },
+  soft:   { len: 0.1, max: 2, build(K, t, o) { K.burst(t, { type: 'lowpass', freq: 700, dur: 0.09, gain: 1.4 * V(o) }); K.burst(t, { freq: 400, Q: 1, dur: 0.06, gain: 0.6 * V(o) }); } },
   wallHit:{ len: 0.08, max: 3, build(K, t, o) { K.burst(t, { type: 'lowpass', freq: 800, dur: 0.06, gain: 0.3 * V(o) }); K.tone(t, { f0: 120, dur: 0.05, gain: 0.2 }); } },
   collapse:{ len: 1.2, max: 1, build(K, t, o) { for (let i = 0; i < 3; i++) SFX.stone.build(K, t + i * 0.3, o); SFX.thud.build(K, t + 1.0, o); } },
   wind:   { len: 1.5, max: 1, build(K, t) { K.burst(t, { type: 'bandpass', freq: 500, freqEnd: 900, Q: 0.7, dur: 1.5, gain: 0.12, a: 0.3 }); } },

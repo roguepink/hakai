@@ -39,13 +39,15 @@ export default {
   title: 'ショールーム', sub: '高級車3台。部分ごとに壊して大破',
   color: '#8a1a22',
   time: 60,
+  // おかわり: 10秒から46秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
+  //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
+  waves: { from: 10, to: 46, every: 3, n: 3 },
   camera: { pos: [0, 2.15, 0.4], look: [0, 0.7, -7.5], fov: 66 },
   light: { sky: '#e8eef8', ground: '#202028', skyPower: 1.0, sun: [0.4, 1, 0.7], sunColor: '#ffffff', sunPower: 1.1, bg: '#05060c',
     points: [{ pos: [0, 3.2, -6.4], color: '#ffffff', power: 2.0, distance: 8, follows: 'spots' }, { pos: [0, 3.0, -10.2], color: '#ffe8d0', power: 1.6, distance: 9, follows: 'spots' }] },
   room: { floor: 'dark-marble', wall: '#2a2a32', ceiling: '#15151a', back: 'city-night', size: [12, 4.2, 16], frame: { z: -13.45, open: [-5, 5, 0, 3.8] } },
   bgm: { tempo: 118, key: 'E', mood: 'drive' },
   darken: { by: 'spots', min: 0.55 },
-  tough: 1.35,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [
     { when: 'destroyed', of: 'curtain', count: 3, do: 'papers', what: { pos: [0, 1.6, -11.5], count: 26 } },   // 夜風でカタログが舞う

@@ -44,11 +44,13 @@ export default {
   title: 'モニターの壁', sub: '電器店。30台のテレビの壁',
   color: '#1f3a6a',
   time: 60,
+  // おかわり: 10秒から46秒まで 3秒ごとに 2個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
+  //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
+  waves: { from: 10, to: 46, every: 3, n: 2 },
   camera: { pos: [0, 1.8, 0.4], look: [0, 0.75, -7], fov: 66 },
   light: { sky: '#cfe3ff', ground: '#3a3f4a', skyPower: 1.0, sun: [-0.2, 1, 0.5], sunColor: '#dfeeff', sunPower: 0.7, bg: '#06080f',
     points: [{ pos: [0, 3.0, -6.5], color: '#ffffff', power: 1.0, distance: 8, follows: 'leds' }, { pos: [0, 3.2, -9.5], color: '#3dff8a', power: 0.6, distance: 9 }] },
   room: { floor: 'tile', wall: '#dfe4ec', ceiling: '#eef1f6', back: '#15161c', size: [12, 6.5, 14] },
-  tough: 1.3,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   bgm: { tempo: 120, key: 'E', mood: 'groove' },
   darken: { by: 'tvs', min: 0.25 },
   objects,

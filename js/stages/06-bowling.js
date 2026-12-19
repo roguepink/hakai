@@ -13,7 +13,7 @@ LANES.forEach((lx, li) => {
   // ピンの上のスコアのモニター
   add({ kind: 'tv', pos: [lx, 2.5, -12.2], size: [1.0, 0.55, 0.06], screen: 'scoreboard', pts: 40 });
   // ボール返却(2個ずつ・撃つと奥へ転がる)
-  for (const dx of [-0.25, 0.25]) add({ kind: 'ball', pos: [lx + dx, 0, -3.7], size: [0.22, 0.22, 0.22], color: BALL_COLORS[(li * 2 + (dx > 0 ? 1 : 0)) % 8], roll: { speed: 6, dir: [0, 0, -1], hitPad: 0.36 } });
+  for (const dx of [-0.25, 0.25]) add({ kind: 'ball', pos: [lx + dx, 0, -4.6], size: [0.22, 0.22, 0.22], color: BALL_COLORS[(li * 2 + (dx > 0 ? 1 : 0)) % 8], roll: { speed: 6, dir: [0, 0, -1], hitPad: 0.36 } });
 });
 add({ kind: 'decor', shape: 'box', pos: [0, 3.05, -12.2], size: [5.6, 0.12, 0.12], color: '#2a2230' });
 add({ kind: 'rail', pos: [0, 0.08, -3.35], size: [4.4, 0.05, 0.05], flat: true, color: '#9a9aa4', pts: 20 });
@@ -26,14 +26,14 @@ add({ kind: 'arcade', pos: [-2.8, 0, -11.1], size: [0.7, 1.7, 0.7], color: '#402
 // 右: ボール棚 2(ボール 4 ずつ。撃つと落ちて、レーンへ転がる)、ベンチ 2
 for (let t = 0; t < 2; t++) {
   const bid = 'bs' + t, y = 0.45 + t * 0.55;
-  add({ id: bid, kind: 'shelf', pos: [2.7, y, -6.6], size: [1.7, 0.05, 0.4], color: '#5a3a20', hp: 2, pts: 20, rot: [0, Math.PI / 2, 0] });
-  for (let i = 0; i < 4; i++) add({ kind: 'ball', pos: [2.7, y + 0.05, -7.2 + i * 0.4], size: [0.22, 0.22, 0.22], color: BALL_COLORS[(i + t * 4 + 3) % 8], on: bid, roll: { speed: 5.5, dir: [-0.5, 0, -1], hitPad: 0.36 } });
+  add({ id: bid, kind: 'shelf', pos: [2.35, y, -6.6], size: [1.7, 0.05, 0.4], color: '#5a3a20', hp: 2, pts: 20, rot: [0, Math.PI / 2, 0] });
+  for (let i = 0; i < 4; i++) add({ kind: 'ball', pos: [2.35, y + 0.05, -7.2 + i * 0.4], size: [0.22, 0.22, 0.22], color: BALL_COLORS[(i + t * 4 + 3) % 8], on: bid, roll: { speed: 5.5, dir: [-0.5, 0, -1], hitPad: 0.36 } });
 }
 // ボール棚の細い柱 3(壊せる・割合には入れない)
-for (const z of [-6.6, -5.75, -7.45]) add({ kind: 'rail', pos: [2.7, 0, z], size: [0.06, 1.0, 0.06], color: '#3a3a40', hp: 1, pts: 10, countAs: 0, noFoot: true });
+for (const z of [-6.6, -5.75, -7.45]) add({ kind: 'rail', pos: [2.35, 0, z], size: [0.06, 1.0, 0.06], color: '#3a3a40', hp: 1, pts: 10, countAs: 0, noFoot: true });
 // レーンの手前: 待ち合いのいす 6(金属)と 小さなテーブル 2(カップ)
-for (const [x, k] of [[-2.15, 0], [-1.55, 1], [-0.95, 2], [0.95, 3], [1.55, 4], [2.15, 5]]) add({ kind: 'chair', pos: [x, 0, -2.6 - (k % 2) * 0.1], color: ['#c0392b', '#2244aa', '#f39c12'][k % 3], hp: 2, rot: [0, Math.PI, 0] });
-for (const x of [-2.6, 2.6]) { const id = 'ct' + x; add({ id, kind: 'table', pos: [x, 0, -3.4], size: [0.6, 0.7, 0.6], color: '#2a2230', hp: 2 }); add({ kind: 'cup', pos: [x - 0.1, 0.7, -3.4], size: [0.09, 0.12, 0.09], color: '#ffffff', on: id }); add({ kind: 'cup', pos: [x + 0.12, 0.7, -3.35], size: [0.09, 0.12, 0.09], color: '#ff9ad6', on: id }); }
+// (前は 手前に いすを6つ置いたが、スマホの縦長では 画面の外・レーンの上になったので やめた)
+for (const x of [-1.95, 1.95]) { const id = 'ct' + x; add({ id, kind: 'table', pos: [x, 0, -5.4], size: [0.6, 0.7, 0.6], color: '#2a2230', hp: 2 }); add({ kind: 'cup', pos: [x - 0.1, 0.7, -5.4], size: [0.09, 0.12, 0.09], color: '#ffffff', on: id }); add({ kind: 'cup', pos: [x + 0.12, 0.7, -5.35], size: [0.09, 0.12, 0.09], color: '#ff9ad6', on: id }); }
 // 奥の上: スコアの小さなモニター 3 と トロフィーの棚
 add({ id: 'trs', kind: 'shelf', pos: [0, 1.3, -14.2], size: [2.4, 0.05, 0.3], color: '#5a3a20', hp: 2, pts: 20 });
 for (let i = 0; i < 5; i++) add({ kind: 'trophy', pos: [-0.9 + i * 0.45, 1.35, -14.2], size: [0.2, 0.38, 0.2], on: 'trs' });
@@ -50,13 +50,15 @@ export default {
   title: 'ストライク!', sub: 'ボウリング場。ボールが転がってピンを倒す',
   color: '#4a1a6a',
   time: 60,
+  // おかわり: 10秒から46秒まで 3秒ごとに 3個ずつ、床の空いた所へ降ってくる(残りが2個以下なら早めに)。
+  //   [{ t: 12, n: 6, kinds: ['crate'] }, …] と1つずつ書いてもよい。種類は waveKinds か、床に置ける小さめの物から自動
+  waves: { from: 10, to: 46, every: 3, n: 3 },
   camera: { pos: [0, 1.8, 0.4], look: [0, 0.75, -7], fov: 66 },
   light: { sky: '#b89cff', ground: '#1a1020', skyPower: 0.85, sun: [0, 1, 0.4], sunColor: '#ff9ad6', sunPower: 0.4, bg: '#0a0612',
     points: [{ pos: [0, 2.6, -6.2], color: '#ffffff', power: 1.0, distance: 8, follows: 'mirror' }, { pos: [0, 2.8, -9.6], color: '#ff4fd8', power: 1.1, distance: 9, follows: 'neons' }] },
   room: { floor: 'dark-marble', wall: '#1c1626', ceiling: '#0c0a12', back: '#17111f', size: [12, 4.0, 17] },
   bgm: { tempo: 124, key: 'G', mood: 'groove' },
   darken: { by: 'neons', min: 0.35 },
-  tough: 1.3,   // 固さ(100% まで 自動プレイ 1秒6発で 35〜50秒になるように・設計書 9-2)
   objects,
   links: [
     { when: 'destroyed', of: 'pinsL', count: 'all', do: 'strike' },

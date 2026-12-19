@@ -166,9 +166,31 @@ export const World = {
     let i = 0, idx = 0;
     while (i < specs.length) {
       const end = Math.min(specs.length, i + 20);
-      for (; i < end; i++) this._add(specs[i], idx++);
+      for (; i < end; i++) { const n0 = this.objects.length; this._add(specs[i], idx++); for (let k = n0; k < this.objects.length; k++) this.objects[k].srcKind = specs[i].kind || 'box'; }
       if (onProgress) onProgress(i / Math.max(1, specs.length) * 0.9);
       await nextFrame();
+    }
+    // おかわり(stage.waves): 決まった時間に、床の空いている所へ 小さめの物が上から降ってくる。
+    //   最初に作って隠しておく(数は最初から total に入る)。かたさではなく「物の数」で遊ぶ時間を延ばす(設計書 3-2)
+    this.waves = []; this._waveAt = 0;
+    let waves = stage.waves || [];
+    if (!Array.isArray(waves)) { const W = waves, a = []; for (let t = W.from || 10; t <= (W.to || 40) + 1e-6; t += W.every || 3) a.push({ t, n: W.n || 3, kinds: W.kinds }); waves = a; }   // 書き方の短縮: { from, to, every, n }
+    if (waves.length) {
+      const cells = this._freeCells(), pool = this._wavePool(stage);
+      let ci = 0, pi = 0;
+      for (const [wi, w] of waves.entries()) {
+        const gen = wi + 1, list = [];
+        const kp = w.kinds ? pool.filter((o) => w.kinds.includes(o.kind)) : pool;
+        for (let k = 0; k < (w.n || 6) && kp.length && cells.length; k++) {
+          const src = kp[pi++ % kp.length], cell = cells[ci++ % cells.length];
+          const c = Object.assign({}, src.spec, { id: src.id + '~w' + gen + '_' + k, pos: [cell.x + (Math.random() - 0.5) * 0.1, 0, cell.z + (Math.random() - 0.5) * 0.1], rot: [0, Math.random() * 6.28, 0] });
+          delete c.on; delete c.stack; delete c.group; delete c.needs; delete c.rollOn;
+          const n0 = this.objects.length; this._add(c, idx++);
+          for (let q = n0; q < this.objects.length; q++) { const o = this.objects[q]; o.srcKind = c.kind || 'box'; o.alive = false; o.pending = gen; o.wave = gen; o.cell = cell; if (o.group) o.group.visible = false; this.hideShadow(o); list.push(o); }
+        }
+        this.waves.push({ gen, t: w.t || 0, label: w.label || 'おかわり!', list, fired: false });
+        await nextFrame();
+      }
     }
     // 飾り(decor)を背景にまとめる
     if (this.decor.length) {
@@ -190,9 +212,45 @@ export const World = {
       if (o.def && o.def.spin && o.group) this.spinners.push(o);
     }
     this.total = this.objects.reduce((a, o) => a + (o.countAs || 0), 0);
-    this.alive = this.total;
+    this.alive = this.objects.reduce((a, o) => a + (o.alive ? o.countAs || 0 : 0), 0);
     void n;
     if (onProgress) onProgress(1);
+  },
+
+  // おかわりが降りる所: 床を 0.8m のます目に分け、物と重ならず・画面に映る ます(手前から)
+  _freeCells() {
+    const room = (this.stage && this.stage.room) || {}, [w, , d] = room.size || [12, 3.2, 16];
+    const cam = Engine.camera.position, zBack = 1 - d, out = [], b = new THREE.Box3(), v = new THREE.Vector3();
+    for (let z = Math.min(cam.z - 3.4, 0); z > zBack + 0.6; z -= 0.8) for (let x = -w / 2 + 0.6; x <= w / 2 - 0.6; x += 0.8) {
+      b.min.set(x - 0.45, 0, z - 0.45); b.max.set(x + 0.45, 1.6, z + 0.45);
+      if (this.objects.some((o) => o.box && o.box.intersectsBox(b))) continue;
+      v.set(x, 0.35, z).project(Engine.camera);
+      if (v.z > 1 || v.x < -0.82 || v.x > 0.82 || v.y < -0.85 || v.y > 0.55) continue;
+      out.push({ x, z });
+    }
+    out.sort((a, c) => Math.abs(a.x) - Math.abs(c.x) + (c.z - a.z) * 0.3);   // まん中・手前から
+    return out;
+  },
+  // おかわりの元にする物: 床に置ける 小さめで、1〜3発で壊れる物(元の設定を写す)
+  _wavePool(stage) {
+    const ok = (o) => o.countAs && !o.virtual && !o.car && !o.wall && !o.spec.parent && !o.spec.on && o.srcKind === o.kind && o.maxDim >= 0.25 && o.maxDim <= 0.75 && o.maxHp <= 3 && o.mat !== 'lamp' && !o.drop && o.kind !== 'neon';
+    let pool = this.objects.filter((o) => ok(o) && o.baseY < 0.3);
+    if (pool.length < 2) pool = this.objects.filter(ok);
+    if (stage.waveKinds) pool = this.objects.filter((o) => stage.waveKinds.includes(o.kind) && o.countAs && !o.spec.parent);
+    const seen = new Set(), uniq = [];   // 種類ごとに 1つ(いろいろ降ってくるように)
+    for (const o of pool) if (!seen.has(o.kind)) { seen.add(o.kind); uniq.push(o); }
+    return uniq;
+  },
+  // おかわりを出すか(main が 0.25秒ごとに呼ぶ)。決まった時間 t になったら。
+  //   残りが 2個以下になったら 早めに出す(前の おかわりから 2秒たっていれば)= 撃つ物がなくて待つ時間を作らない
+  nextWave(playT) {
+    for (const w of this.waves || []) {
+      if (w.fired) continue;
+      const left = this.objects.reduce((a, o) => a + (o.alive && o.countAs && !o.wrecked ? 1 : 0), 0);
+      if (playT >= w.t || (left <= 2 && playT - (this._waveAt || 0) >= 2)) { w.fired = true; this._waveAt = playT; return w; }
+      return null;
+    }
+    return null;
   },
 
   _buildRoom(room) {
@@ -278,7 +336,7 @@ export const World = {
     const mat = spec.mat || def.mat || 'wood';
     const M = MATS[mat] || MATS.wood;
     let hp = spec.hp != null ? spec.hp : def.hp != null ? def.hp : M.hp;
-    if (hp >= 2 && CONFIG.HP_MUL[mat]) hp = Math.round(hp * CONFIG.HP_MUL[mat] * ((this.stage && this.stage.tough) || 1));   // stage.tough: ステージごとの固さ(速さの調整)
+    if (spec.hp == null && hp > 1) hp = Math.min(hp, Math.max(size[0], size[1], size[2]) >= CONFIG.HP_BIG_DIM ? CONFIG.HP_CAP_BIG : CONFIG.HP_CAP);   // かたすぎない(設計書 3-2)
     else if (hp === 1 && spec.hp == null && CONFIG.BIG_ONE_MATS[mat] && Math.max(size[0], size[1], size[2]) >= CONFIG.BIG_ONE_DIM && !(def.drop || spec.drop)) hp = 2;   // 速く終わりすぎないように(設計書 9-2)
     const maxDim = Math.max(size[0], size[1], size[2]);
     const pts = Score.pointsFor(spec.pts != null ? spec.pts : def.pts, M.pts, maxDim);

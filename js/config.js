@@ -15,7 +15,10 @@ export const CONFIG = {
   BONUS: { strike: 500, wreck: 1000, chandelier: 1000, shakudama: 2000, collapse: 200, explode: 100, multi10: 300 },
   STARS: [0.40, 0.75, 1.00],
   // 固さの上乗せ(2発以上かかる物だけ。1発で壊れる小物はそのまま)。素材ごと
-  HP_MUL: { wood: 2.5, metal: 2.5, stone: 2.5, inst: 2.5, soft: 2.5 },
+  // かたさの上限(2026-12-19 2回目: かたさの上乗せ HP_MUL・tough はやめた。時間は「おかわり」(stage.waves)で延ばす)
+  //   ふつうの物は 3発まで、大物(最長辺 HP_BIG_DIM 以上)でも 4発まで。尺玉など ステージで hp を書いた物は そのまま
+  MIN_HALF_TAN: 0.39,   // 横の視野の最小(半分の tan)。縦長のスマホでも 7m 先の左右 ±2.8m が映る(engine._fitFov)
+  HP_CAP: 3, HP_CAP_BIG: 4, HP_BIG_DIM: 1.0,
   // 1発で壊れていた大きい物(ガラス壁・テレビ・ギターなど 最長辺 BIG_ONE_DIM 以上)は 2発: 1発目で ひび → 2発目で粉々
   BIG_ONE_DIM: 0.45, BIG_ONE_MATS: { glass: 1, wood: 1, inst: 1, metal: 1, soft: 1 },
   // 巻きこみ
