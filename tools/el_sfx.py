@@ -117,7 +117,7 @@ def main():
                     finish(raw, OUT / f"{name}_{v}.mp3", dur)
         print("書き出しをやり直した"); return
     k = key()
-    left0 = remaining(k)
+    left0 = retry(remaining, k)
     print("開始の残り:", left0)
     spent = 0
     for name, (text, dur, n) in SOUNDS.items():
@@ -143,7 +143,7 @@ def main():
                 f.write(f"{datetime.datetime.now():%Y-%m-%d %H:%M:%S}\t{dst.name}\t{dur}\t{used}\t{after}\n")
             credit_log(f"{dst.name}({dur}秒)", used, after)
             print(f"{dst.name}: {used} クレジット / 残り {after} / この実行で {spent}")
-    print("終わりの残り:", remaining(k), " この実行で使った:", spent)
+    print("終わりの残り:", retry(remaining, k), " この実行で使った:", spent)
 
 
 if __name__ == "__main__":
