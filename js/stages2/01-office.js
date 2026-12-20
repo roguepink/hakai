@@ -1,5 +1,6 @@
-// 1面「月曜のオフィス」(v2・エリア3つ)
-//   エリア1 オフィス → 奥の壁がはじけて エリア2 社長室 → 右の壁がはじけて エリア3 サーバー室。
+// 1面「月曜のオフィス」(v2・エリア5つ)
+//   エリア1 オフィス → 奥の壁がはじけて エリア2 社長室 → 右の壁がはじけて エリア3 サーバー室
+//   → 奥の壁がはじけて エリア4 会議室 → 左の壁がはじけて エリア5 金庫室(さいご)。
 //   エリアごとに「何割こわす」と「ねらう物(▼)」を決める。全部のエリアを 時間内に終えたらクリア。書き方は docs/stage-guide-v2.md
 //   物の名前は 頭に of_ をつける(props は全部の面で共通の箱に入るため)
 import { screenUI } from '../v2/kit.js';
@@ -7,7 +8,7 @@ let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 
 export default {
   id: 'v2-office', no: 1,
-  title: '月曜のオフィス', sub: 'オフィス → 社長室 → サーバー室',
+  title: '月曜のオフィス', sub: 'オフィス → 社長室 → サーバー室 → 会議室 → 金庫室',
   color: '#2c4a7a', hp: 1.3, backdrop: 'night', starTime: 15,
   camera: { pos: [0, 1.8, -0.35], look: [0, 0.8, -7], fov: 66 },
   light: { sky: '#e8ecf4', ground: '#4a4640', skyPower: 0.62, sunPower: 0.0, bg: '#07080c',
@@ -125,10 +126,118 @@ export default {
       const V = K.body('of_vent', { cnt: false });
       for (let i = 0; i < 4; i++) P.b(V, 0, 0, -1.2 + i * 0.8, 0.6, 0.012, 0.6, 'metal', 0x8a9096, [0.1, 0.012, 0.1]);
     },
+    // ---- ここから エリア4(会議室)・エリア5(金庫室)の物 ----
+    // 会議室の長い机(奥にのびる・天板は こげ茶・上に ノートパソコン・水のびん・グラス)
+    of_mtgTable(K, P, o) {
+      const T = K.body('of_mtgtable'), L = o.len || 3.6;
+      P.b(T, 0, 0.72, 0, 1.4, 0.05, L, 'wood', 0x3a2418, [0.35, 0.05, 0.36]);
+      P.b(T, 0, 0.765, 0, 1.24, 0.008, L - 0.16, 'wood', 0x4a2e1e, [0.31, 0.008, 0.36]);   // 天板の まん中の 明るい帯
+      for (const z of [-L / 2 + 0.6, L / 2 - 0.6]) { P.b(T, 0, 0, z, 0.7, 0.05, 0.6, 'metal', 0x2a2c30, [0.35, 0.05, 0.3]); P.b(T, 0, 0.05, z, 0.24, 0.68, 0.24, 'metal', 0x3a3c42, [0.24, 0.23, 0.24]); }   // 2本の太い脚
+      for (let i = 0; i < 6; i++) {
+        const side = i % 2 ? 1 : -1, z = -L / 2 + 0.6 + Math.floor(i / 2) * ((L - 1.2) / 2);
+        const N = K.body('of_laptop', { snd: 'plastic' });
+        P.b(N, side * 0.42, 0.77, z, 0.24, 0.02, 0.34, 'plastic', 0xb8bcc2, [0.12, 0.02, 0.17]);   // 本体
+        P.b(N, side * 0.3, 0.785, z, 0.016, 0.22, 0.34, 'plastic', 0xb8bcc2, [0.016, 0.11, 0.17]);   // ふた
+        P.b(N, side * 0.316, 0.8, z, 0.006, 0.18, 0.3, 'screen', [0x2a5a9a, 0x1e5a3e, 0x6a3a8a][i % 3], [0.006, 0.09, 0.15]);
+        const W = K.body('of_bottle', { snd: 'bottle_break' }); P.b(W, side * 0.52, 0.77, z + 0.3, 0.07, 0.24, 0.07, 'bottle', 0x9ad0e8, 1); P.b(W, side * 0.52, 1.0, z + 0.3, 0.035, 0.05, 0.035, 'plastic', 0x2a6ab0, 1);
+        const G = K.body('of_glass', { shatter: true }); P.b(G, side * 0.4, 0.77, z + 0.32, 0.07, 0.11, 0.07, 'glass', 0xdff0f8, 1);
+      }
+      const C = K.body('of_phonebox'); P.b(C, 0, 0.77, 0, 0.36, 0.06, 0.36, 'plastic', 0x1c1d20, [0.18, 0.06, 0.18]); P.b(C, 0, 0.83, 0, 0.12, 0.01, 0.12, 'led', 0x5ab0ff, 1);   // まん中の 会議用の電話
+    },
+    // 奥の壁の 大きい画面(4枚を つなげた画面・黒いふち・グラフ)
+    of_videoWall(K, P) {
+      const V = K.body('of_videowall', { stick: true, snd: 'server_spark', once: 'tv_break' });
+      P.b(V, 0, 0.95, 0, 2.9, 1.66, 0.08, 'plastic', 0x101114, [0.29, 0.21, 0.08]);
+      for (let i = 0; i < 4; i++) {
+        const cx = (i % 2 ? 0.71 : -0.71), y = 1.0 + (i < 2 ? 0.79 : 0);
+        P.b(V, cx, y, 0.04, 1.38, 0.74, 0.008, 'screen', [0x183a62, 0x1a4a3a, 0x2a2a5a, 0x3a2a1a][i], [0.23, 0.185, 0.008]);
+        screenUI(P, V, cx, y + 0.06, 0.046, 1.3, 0.62, i);
+      }
+      P.b(V, 1.25, 1.0, 0.045, 0.1, 0.03, 0.006, 'led', 0x5aff8a, 1);
+    },
+    // 画面の下の 低い木の棚(引き戸・上に 花びん)
+    of_credenza(K, P) {
+      const C = K.body('of_credenza');
+      P.b(C, 0, 0, 0, 3.0, 0.62, 0.45, 'wood', 0x4a2e1e, [0.3, 0.31, 0.225]);
+      for (let i = 0; i < 4; i++) { P.b(C, -1.125 + i * 0.75, 0.05, 0.225, 0.72, 0.52, 0.02, 'wood', i % 2 ? 0x5a3826 : 0x553424, [0.36, 0.26, 0.02]); P.b(C, -0.85 + i * 0.75, 0.25, 0.245, 0.02, 0.14, 0.02, 'chrome', 0xc8ccd0, 1); }
+      for (let i = 0; i < 2; i++) { const Vs = K.body('of_vase', { snd: 'ceramic_break' }); P.b(Vs, -1.1 + i * 2.2, 0.62, 0, 0.18, 0.36, 0.18, 'ceramic', i ? 0x2a4a6a : 0xe8e0d0, [0.09, 0.12, 0.09]); }
+    },
+    // 飲み物のワゴン(びん・グラスが いっぱい)
+    of_drinkCart(K, P) {
+      const C = K.body('of_cart');
+      for (const y of [0.1, 0.48, 0.86]) P.b(C, 0, y, 0, 1.0, 0.03, 0.5, 'chrome', 0xb8bcc0, [0.25, 0.03, 0.25]);
+      for (const [x, z] of [[-0.48, -0.23], [0.48, -0.23], [-0.48, 0.23], [0.48, 0.23]]) { P.b(C, x, 0.04, z, 0.03, 0.86, 0.03, 'chrome', 0xc8ccd0, [0.03, 0.29, 0.03]); P.b(C, x, 0, z, 0.05, 0.05, 0.05, 'rubber', 0x1a1a1c, 1); }
+      const cols = [0x6a3a14, 0x2a5a2a, 0xd8e8f0, 0x8a2a1a, 0xb07a2a];
+      for (const y of [0.51, 0.89]) for (let i = 0; i < 8; i++) {
+        const B = K.body('of_bottle', { snd: 'bottle_break' }), x = -0.4 + (i % 4) * 0.27, z = i < 4 ? -0.12 : 0.12;
+        if (y > 0.6 && i >= 4) { P.b(B, x, y, z, 0.07, 0.1, 0.07, 'glass', 0xe8f4fa, 1); continue; }   // 上の段の 手前は グラス
+        P.b(B, x, y, z, 0.08, 0.26, 0.08, 'bottle', cols[(i + (y > 0.6 ? 2 : 0)) % 5], 1); P.b(B, x, y + 0.26, z, 0.035, 0.08, 0.035, 'bottle', cols[(i + (y > 0.6 ? 2 : 0)) % 5], 1);
+      }
+      const I = K.body('of_ice', { shatter: true }); P.b(I, 0.0, 0.13, 0, 0.3, 0.2, 0.3, 'chrome', 0xd0d4d8, [0.15, 0.1, 0.15]);
+    },
+    // 金庫室の 丸い大きな扉(厚い鉄・銀の輪・まん中の ハンドル)。うしろの鉄の板が 壁と床に つく
+    of_vaultDoor(K, P) {
+      const F = K.body('of_vaultframe', { stick: true, snd: 'safe_clang' });
+      P.b(F, 0, 0, -0.32, 3.4, 3.15, 0.2, 'metal', 0x3a3e44, [0.34, 0.35, 0.2]);
+      P.b(F, 0, 0, -0.24, 3.6, 0.2, 0.36, 'metal', 0x2a2d32, [0.4, 0.2, 0.36]);   // 下の 敷居
+      for (const s of [-1, 1]) P.b(F, s * 1.62, 0.2, -0.24, 0.3, 2.95, 0.3, 'metal', 0x4a4e56, [0.3, 0.37, 0.3]);   // 左右の 太い わく
+      P.b(F, 0, 2.95, -0.24, 3.0, 0.2, 0.3, 'metal', 0x4a4e56, [0.33, 0.2, 0.3]);
+      for (const s of [-1, 1]) P.b(F, s * 1.62, 2.6, -0.075, 0.08, 0.08, 0.04, 'led', s < 0 ? 0xff3a2a : 0x3aff6a, 1);
+      const D = K.body('of_vaultdoor', { stick: true, snd: 'safe_clang', landSnd: 'heavy_land' }), R = 1.32, c = 1.5;
+      for (let y = c - R; y < c + R - 0.05; y += 0.18) {
+        const ym = y + 0.09, w = 2 * Math.sqrt(Math.max(0.04, R * R - (ym - c) * (ym - c)));
+        P.b(D, 0, y, -0.01, w, 0.18, 0.45, 'metal', 0x5a6068, [0.26, 0.18, 0.225]);
+      }
+      for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; P.b(D, Math.cos(a) * (R - 0.14), c + Math.sin(a) * (R - 0.14) - 0.08, 0.24, 0.24, 0.16, 0.08, 'chrome', 0xc8ccd2, 1); }   // 銀の輪
+      for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; P.b(D, Math.cos(a) * (R - 0.42), c + Math.sin(a) * (R - 0.42) - 0.04, 0.23, 0.08, 0.08, 0.06, 'gold', 0xd4a640, 1); }   // 金の びょう
+      P.b(D, 0, c - 0.14, 0.27, 0.28, 0.28, 0.14, 'chrome', 0xd0d4d8, 1);   // ハンドルの まん中
+      P.b(D, 0, c - 0.03, 0.27, 1.2, 0.06, 0.14, 'chrome', 0xd0d4d8, [0.3, 0.06, 0.14]);
+      P.b(D, 0, c - 0.6, 0.27, 0.06, 1.2, 0.14, 'chrome', 0xd0d4d8, [0.06, 0.3, 0.14]);
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; P.b(D, Math.cos(a) * 0.6, c + Math.sin(a) * 0.6 - 0.05, 0.265, 0.13, 0.1, 0.13, 'chrome', 0xd8dce0, 1); }
+    },
+    // 金の延べ棒の山(パレットの上に ピラミッドに 積む。段ごとに 1つ)
+    of_goldPile(K, P) {
+      const Pl = K.body('of_pallet', { cnt: false }); P.b(Pl, 0, 0, 0, 2.1, 0.14, 1.45, 'wood', 0x8a6a40, [0.35, 0.14, 0.36]);
+      for (let k = 0; k < 6; k++) {
+        const G = K.body('of_goldbars', { snd: 'gold_clang' }), nx = 6 - k, nz = 8 - k;
+        for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) P.b(G, (i - (nx - 1) / 2) * 0.33, 0.14 + k * 0.12, (j - (nz - 1) / 2) * 0.17, 0.31, 0.12, 0.16, 'gold', (i + j + k) % 3 ? 0xd4a640 : 0xe0b850, 1);
+      }
+    },
+    // 貸金庫の壁(小さい銀の扉が ずらり・鍵穴・番号札)。1つずつ 落ちる
+    of_lockers(K, P, o) {
+      const W = o.w || 4.8, cols = Math.round(W / 0.48), Bk = K.body('of_lockerback', { stick: true, cnt: false });
+      P.b(Bk, 0, 0, -0.2, W + 0.1, 2.62, 0.06, 'metal', 0x2a2d32, [0.5, 0.33, 0.06]);
+      const Bs = K.body('of_lockerbase'); P.b(Bs, 0, 0, 0, W, 0.12, 0.36, 'metal', 0x2a2d32, [0.48, 0.12, 0.36]);
+      for (let r = 0; r < 7; r++) for (let c = 0; c < cols; c++) {
+        const L = K.body('of_locker', { stick: true, snd: 'metal' }), x = -W / 2 + 0.24 + c * 0.48, y = 0.12 + r * 0.355;
+        P.b(L, x, y, 0, 0.47, 0.35, 0.36, 'chrome', (r + c) % 2 ? 0xa8aeb6 : 0x9aa0a8, 1);
+        P.b(L, x + 0.14, y + 0.15, 0.18, 0.04, 0.05, 0.04, 'gold', 0xc89a3a, 1);   // 鍵穴
+        P.b(L, x - 0.1, y + 0.25, 0.18, 0.12, 0.04, 0.02, 'paper', 0xf0ece0, 1);   // 番号札
+      }
+    },
+    // お金を運ぶ 鉄のワゴン(札たばの 山・帯)
+    of_cashCart(K, P) {
+      const C = K.body('of_cashcart');
+      P.b(C, 0, 0.12, 0, 1.1, 0.04, 0.65, 'metal', 0x6a6e74, [0.275, 0.04, 0.325]); P.b(C, 0, 0.62, 0, 1.1, 0.04, 0.65, 'metal', 0x6a6e74, [0.275, 0.04, 0.325]);
+      for (const [x, z] of [[-0.53, -0.3], [0.53, -0.3], [-0.53, 0.3], [0.53, 0.3]]) { P.b(C, x, 0.05, z, 0.04, 0.62, 0.04, 'metal', 0x4a4e54, [0.04, 0.31, 0.04]); P.b(C, x, 0, z, 0.07, 0.06, 0.07, 'rubber', 0x1a1a1c, 1); }
+      for (const y of [0.16, 0.66]) for (let i = 0; i < 6; i++) {
+        const S = K.body('of_cash', { snd: 'paper' }), x = -0.36 + (i % 3) * 0.36, z = i < 3 ? -0.15 : 0.15, n = 2 + ((i + (y > 0.5 ? 1 : 0)) % 3);
+        for (let k = 0; k < n; k++) { P.b(S, x, y + k * 0.09, z, 0.32, 0.09, 0.16, 'paper', k % 2 ? 0x9ab894 : 0xa8c4a0, [0.16, 0.09, 0.16]); P.b(S, x, y + k * 0.09 + 0.02, z, 0.06, 0.05, 0.17, 'paper', 0xf0ece0, 1); }
+      }
+    },
+    // 札を数える台(鉄の机・機械・画面・スタンドの明かり)
+    of_countTable(K, P) {
+      const T = K.body('of_counttable');
+      P.b(T, 0, 0.78, 0, 1.6, 0.04, 0.7, 'metal', 0x8a9098, [0.4, 0.04, 0.35]);
+      for (const [x, z] of [[-0.74, -0.3], [0.74, -0.3], [-0.74, 0.3], [0.74, 0.3]]) P.b(T, x, 0, z, 0.05, 0.78, 0.05, 'metal', 0x5a6068, [0.05, 0.26, 0.05]);
+      const M = K.body('of_counter', { snd: 'plastic' }); P.b(M, -0.3, 0.82, 0, 0.36, 0.22, 0.3, 'plastic', 0x2a2c30, [0.18, 0.11, 0.15]); P.b(M, -0.3, 0.92, 0.155, 0.2, 0.08, 0.008, 'screen', 0x5aff8a, 1);
+      const S = K.body('of_cash', { snd: 'paper' }); for (let k = 0; k < 3; k++) P.b(S, 0.3, 0.82 + k * 0.09, 0, 0.32, 0.09, 0.16, 'paper', k % 2 ? 0x9ab894 : 0xa8c4a0, [0.16, 0.09, 0.16]);
+      const L = K.body('of_desklamp'); P.b(L, 0.65, 0.82, -0.2, 0.14, 0.03, 0.14, 'metal', 0x2a2c30, 1); P.b(L, 0.65, 0.85, -0.2, 0.03, 0.4, 0.03, 'metal', 0x2a2c30, [0.03, 0.2, 0.03]); P.b(L, 0.65, 1.24, -0.12, 0.12, 0.06, 0.2, 'metal', 0x2a5a3a, [0.12, 0.06, 0.1]);
+    },
   },
   areas: [
     // ---- エリア1: オフィス(机の島・自動販売機・コピー機)----
-    { time: 23,
+    { time: 21,
       goal: { pct: 0.17, text: 'オフィスを こわせ', target: '自販機とコピー機' },
       room: { x0: -4, x1: 4, zf: 0.8, zb: -9.3, h: 3.3, wall: 0xc9c5bc, skip: ['B'],
         windowsL: [[-8.0, -5.4], [-4.4, -2.0]],
@@ -154,7 +263,7 @@ export default {
         ['cabinet', -3.66, -5.6, 1], ['cabinet', 3.66, -5.4, 3, { color: 0x7f817c }],
       ] },
     // ---- エリア2: 社長室(奥の壁の向こう)----
-    { time: 17, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
+    { time: 15, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
       spot: { pos: [0, 3.0, -11.5], target: [0, 0, -13.5], power: 60 },
       hint: '社長室だ! 金庫を こわせ',
       goal: { pct: 0.18, text: '社長室を こわせ', target: '金庫' },
@@ -175,12 +284,12 @@ export default {
         ['of_plant', -3.3, -9.95, 0], ['of_plant', 3.3, -15.7, 0], ['of_trophy', 3.55, -10.1, 3],
       ] },
     // ---- エリア3: サーバー室(右の壁の向こう)----
-    { time: 13, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
+    { time: 11, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
       spot: { pos: [8, 3.0, -12.8], target: [8.5, 0, -12.8], power: 55 },
       hint: 'サーバー室! 光る棚を こわせ',
       goal: { pct: 0.22, text: 'サーバー室を こわせ', target: 'サーバー' },
       wall: { x: 4.15, z: -12.8, rot: 1, w: 7.0, h: 3.55, color: 0x9a9890 },
-      room: { x0: 4, x1: 12, zf: -9.3, zb: -16.3, h: 3.3, wall: 0x9aa0a6, skip: ['L'],
+      room: { x0: 4, x1: 12, zf: -9.3, zb: -16.3, h: 3.3, wall: 0x9aa0a6, skip: ['L', 'B'],
         floor: { mat: 'marble', colors: [0x9ea4aa, 0x8e949a], tile: 0.6 },
         pillarX: [8.0], pillarZ: [-9.9, -15.7], lampX: [6.2, 9.8], lampZ: [-11.0, -14.6], lampColor: 0xe0f0ff },
       items: [
@@ -191,6 +300,46 @@ export default {
         ['of_ups', 6.6, -10.2, 3], ['of_ups', 6.6, -15.4, 3],
         ['of_tray', 9.5, -12.8, 0, { len: 6.4 }],
         ['boxes', 6.2, -15.6, 3, { n: 3 }], ['of_floorvent', 7.6, -12.8, 0],
+      ] },
+    // ---- エリア4: 会議室(サーバー室の奥の壁の向こう)----
+    { time: 14, camera: { pos: [8, 1.62, -16.1], look: [8, 1.0, -23.6] }, moveTime: 1.8,
+      spot: { pos: [8, 3.0, -19.0], target: [8, 0, -21.2], power: 60 },
+      hint: '会議室だ! ガラスと 大画面を こわせ',
+      goal: { text: '会議室を こわせ', target: '大画面と会議机' },
+      wall: { x: 8, z: -16.45, w: 8, h: 3.55, color: 0x9a9890 },
+      room: { x0: 4, x1: 12, zf: -16.3, zb: -23.6, h: 3.3, wall: 0xd8d4cc, skip: ['L'], baseColor: 0x2a2b2e,
+        floor: { mat: 'carpet', colors: [0x3a4656, 0x36404e], tile: 0.6 },
+        windowsR: [[-22.4, -19.8]],
+        pillarX: [4.7, 11.3], pillarZ: [-17.0, -23.0], lampX: [6.6, 9.4], lampZ: [-18.6, -21.6], lampColor: 0xfff3de },
+      items: [
+        // ガラスの会議室(左右がガラス。ガラスの向こうの物は 数えない = free)
+        ['glassWall', 5.4, -20.6, 1, { w: 4.6, h: 2.5 }], ['glassWall', 10.6, -20.6, 3, { w: 4.6, h: 2.5 }],
+        ['of_mtgTable', 8, -20.4, 0, { len: 3.4, target: 0.4 }],
+        ['chair', 7.05, -19.3, 1], ['chair', 7.05, -20.4, 1, { color: 0x3b3f46 }], ['chair', 7.05, -21.5, 1],
+        ['chair', 8.95, -19.3, 3, { color: 0x3b3f46 }], ['chair', 8.95, -20.4, 3], ['chair', 8.95, -21.5, 3, { color: 0x3b3f46 }],
+        ['of_videoWall', 8, -23.57, 0, { target: 0.4 }], ['of_credenza', 8, -23.35, 0],
+        ['whiteboard', 10.05, -19.4, 3], ['water', 5.95, -18.9, 0],
+        ['of_plant', 6.0, -23.0, 0], ['of_plant', 10.0, -23.0, 0],
+        ['of_drinkCart', 5.65, -17.45, 1],
+        ['bookshelf', 4.2, -20.0, 1, { w: 1.2, free: true }], ['bookshelf', 4.2, -21.4, 1, { w: 1.2, free: true }],
+        ['cabinet', 11.66, -19.6, 3, { free: true }], ['cabinet', 11.66, -20.2, 3, { free: true, color: 0x7f817c }], ['cabinet', 11.66, -20.8, 3, { free: true }],
+      ] },
+    // ---- エリア5: 金庫室(左の壁の向こう・さいご)----
+    { time: 17, camera: { pos: [6.3, 1.62, -20.0], look: [-4, 1.25, -20.0] }, moveTime: 1.9,
+      spot: { pos: [0.5, 3.0, -20.0], target: [-2.2, 0, -20.0], power: 70 },
+      hint: '金庫室だ! 大きな扉と 金の山を こわせ',
+      goal: { text: '金庫室を こわせ', target: '金庫の扉と金の山' },
+      wall: { x: 3.85, z: -19.95, rot: 1, w: 7.3, h: 3.55, color: 0xb8b2a6 },
+      room: { x0: -4, x1: 4, zf: -16.6, zb: -23.6, h: 3.3, wall: 0x8a9098, wallMat: 'concrete', skip: ['R'], baseColor: 0x2a2d32,
+        floor: { mat: 'metal', colors: [0x5a6068, 0x50565e], tile: 0.6 },
+        pillarX: [-2.4, 1.4], pillarZ: [-17.4, -22.7], pillarColor: 0x7a8088, lampX: [-1.8, 1.2], lampZ: [-18.3, -21.7], lampColor: 0xe8f0ff },
+      items: [
+        ['of_vaultDoor', -3.76, -20.0, 1, { target: 0.35 }],
+        ['of_goldPile', -1.0, -20.0, 1, { target: 0.4 }],
+        ['of_lockers', -0.9, -23.38, 0, { w: 4.8 }], ['of_lockers', -0.9, -16.82, 2, { w: 4.8 }],
+        ['of_cashCart', 1.6, -18.5, 1], ['of_cashCart', 1.6, -21.5, 1],
+        ['of_countTable', 2.9, -17.3, 0], ['of_safe', 3.2, -23.0, 3],
+        ['boxes', -3.4, -17.2, 0, { n: 3 }], ['boxes', -3.4, -22.9, 0, { n: 4 }],
       ] },
   ],
 };
