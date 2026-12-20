@@ -1,5 +1,5 @@
-// 7面「ライブハウス」(v2)。暗いホールを バーカウンターの内側から見る。
-//   手前: バーカウンター(びん・グラス・ビールの注ぎ口)→ 立ち飲みテーブル・音の卓 → ミラーボール → 柵 → ステージ
+// 7面「ライブハウス」(v2)。エリア制: 客席から見たステージ → ステージ裏の機材部屋 → ふり返ると バーと物販。
+//   エリア1: 立ち飲みテーブル → ミラーボール → 柵 → ステージ
 //   ステージ: 積み上げた大きなスピーカー・ドラムセット・グランドピアノ・アンプ・マイク・鉄骨のトラスと色つきのライト・LED の壁
 //   見せ場: 前のトラス(ライト5つ)は 左右のスピーカーの山の てっぺんに 乗っている。山を くずすと トラスが ライトごと 落ちる
 //   物の名前は lv_ で始める(ほかの面の物と ぶつからないように)。人は出さない。
@@ -39,17 +39,14 @@ function spk(K, P, rails) {
 export default {
   id: 'v2-live', no: 7,
   title: 'ライブハウス', sub: 'ステージを 鳴らしてこわす',
-  color: '#5a2a6a', time: 60, minLight: 0.62, hp: 1.36, backdrop: 'dark',
+  color: '#5a2a6a', minLight: 0.62, hp: 1.36, backdrop: 'dark',
+  starTime: 15,
   camera: { pos: [0, 1.75, -2.4], look: [0, 1.85, -11], fov: 68 },
   light: { sky: '#8a7ac0', ground: '#3a2c44', skyPower: 1.45, sunPower: 0.0, bg: '#050407',
     points: [{ pos: [0, 3.2, -8.2], color: '#ffd0e8', power: 30, distance: 10 }, { pos: [0, 3.4, -4.4], color: '#b0a4ff', power: 16, distance: 10 }] },
   spot: { pos: [0, 4.3, -4.6], target: [0, 0.8, -10.8], power: 100, angle: 0.95 },
   blast: 0.52,
   bgm: { tempo: 128, key: 'E', mood: 'drive' },
-  room: { x0: -3.6, x1: 3.6, zf: -0.6, zb: -13.4, h: 4.6, wall: 0x2e2c36, baseColor: 0x0c0c0e,
-    floor: { mat: 'concrete', colors: [0x3a3a40, 0x44444a], tile: 1.0 },
-    pillarX: [-2.3, 2.3], pillarZ: [-3.4, -7.0], pillarColor: 0x3c3c42, pillarSize: 0.6,
-    beamColor: 0x1e1e22, ceilColor: 0x18181b, lamps: 'none' },
   props: {
     // ステージの台(黒い木)+ 前の幕 + 光る縁
     lv_stage(K, P, o) {
@@ -259,32 +256,302 @@ export default {
       P.b(S, 0, 0.32, 0.0125, 0.34, 0.22, 0.005, 'paper', pal[1], [0.17, 0.22, 0.005]);
       P.b(S, -0.08, 0.08, 0.0125, 0.18, 0.16, 0.005, 'paper', pal[2], 1);
     },
+    // ===== ステージ裏の機材部屋(エリア2) =====
+    // 機材ケースの山(黒い箱+銀のふち+角の金具。いちばん下は車つき)。o.s = [[w,h,d,色], …] 下から
+    lv_fstack(K, P, o) {
+      let y = 0;
+      (o.s || [[1.0, 0.7, 0.6, 0x1a1a1c], [0.9, 0.55, 0.55, 0x22242a], [0.7, 0.45, 0.5, 0x1a1a1c]]).forEach(([w, h, d, col], i) => {
+        const B = K.body('flightcase', { snd: 'wood', landSnd: 'heavy_land' }), f = d / 2 + 0.0075;
+        if (i === 0) { for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.b(B, sx * (w / 2 - 0.07), 0, sz * (d / 2 - 0.07), 0.09, 0.1, 0.09, 'rubber', 0x0e0e10, 1); y = 0.1; }
+        P.b(B, 0, y, 0, w, h, d, 'wood', col, [w / 3, h / 2, d / 2]);
+        P.b(B, 0, y + 0.005, f, w, 0.04, 0.015, 'chrome', 0xb8bcc2, [w / 3, 0.04, 0.015]);
+        P.b(B, 0, y + h - 0.045, f, w, 0.04, 0.015, 'chrome', 0xb8bcc2, [w / 3, 0.04, 0.015]);
+        for (const sx of [-1, 1]) {
+          P.b(B, sx * (w / 2 - 0.02), y + 0.045, f, 0.04, h - 0.09, 0.015, 'chrome', 0xb8bcc2, [0.04, h / 2, 0.015]);
+          for (const yy of [y, y + h - 0.07]) P.b(B, sx * (w / 2 - 0.035), yy, d / 2 + 0.015, 0.07, 0.07, 0.03, 'chrome', 0xd0d4da, 1);
+          P.b(B, sx * w * 0.24, y + h / 2 - 0.04, d / 2 + 0.01, 0.1, 0.08, 0.02, 'metal', 0x2a2a2e, 1);
+        }
+        P.b(B, -w * 0.1, y + h * 0.62, f, 0.26, 0.07, 0.015, 'paper', pickc([0xffd040, 0xff3fa0, 0x3fb8ff], i + (o.c || 0)), 1);   // 色テープ
+        y += h;
+      });
+    },
+    // ギターのスタンド(4本)。ギターは 台に立ち、首を 上の棒に かける
+    lv_guitars(K, P, o) {
+      const R = K.body('guitar-rack', { snd: 'metal' }), m = 'metal', c = 0x2a2b30, w = 1.3;
+      P.b(R, 0, 0, 0, w, 0.06, 0.5, m, c, [0.33, 0.06, 0.25]);
+      for (const sx of [-1, 1]) P.b(R, sx * (w / 2 - 0.03), 0.06, -0.18, 0.05, 0.86, 0.05, m, c, [0.05, 0.29, 0.05]);
+      P.b(R, 0, 0.92, -0.18, w, 0.05, 0.06, m, c, [0.33, 0.05, 0.06]);
+      [[0xb8302a, 0xf0ece2], [0x111114, 0xe8e6e0], [0xe8e2d4, 0x1a1a1a], [0x2a5ab0, 0xf0ece2]].forEach(([bc, pg], i) => {
+        const G = K.body('guitar', { snd: 'wood' }), x = -0.45 + i * 0.3;
+        P.b(G, x, 0.06, -0.02, 0.27, 0.26, 0.07, 'paint', bc, [0.135, 0.13, 0.07]);    // 下のふくらみ
+        P.b(G, x, 0.32, -0.02, 0.2, 0.08, 0.07, 'paint', bc, 1);                       // くびれ
+        P.b(G, x, 0.4, -0.02, 0.23, 0.14, 0.07, 'paint', bc, [0.23, 0.14, 0.07]);      // 上のふくらみ
+        P.b(G, x - 0.03, 0.16, 0.0225, 0.1, 0.24, 0.015, 'plastic', pg, 1);            // ピックガード
+        P.b(G, x + 0.07, 0.12, 0.0225, 0.03, 0.03, 0.015, 'chrome', 0xc0c3c8, 1);
+        P.b(G, x, 0.54, -0.035, 0.055, 0.42, 0.04, 'wood', 0x5a3a1e, [0.055, 0.21, 0.04]);   // 首(上の棒に かかる)
+        P.b(G, x, 0.96, -0.035, 0.08, 0.14, 0.035, 'wood', 0x2a1a10, 1);               // 頭
+      });
+    },
+    // 鏡の台(楽屋)。電球の わくつき の大きな鏡(壁に 貼りつく)。鏡は 1発で こなごなに 割れる
+    lv_dresser(K, P, o) {
+      const w = o.w || 2.4, C = K.body('dresser', { snd: 'wood' });
+      P.b(C, 0, 0, 0, w, 0.76, 0.5, 'wood', 0xe8e4dc, [w / 6, 0.38, 0.5]);
+      P.b(C, 0, 0.76, 0.02, w + 0.04, 0.04, 0.54, 'wood', 0x3a2a20, [w / 6, 0.04, 0.27]);
+      for (let i = 0; i < 4; i++) P.b(C, -w / 2 + (i + 0.5) * w / 4, 0.32, 0.2575, 0.14, 0.03, 0.015, 'chrome', 0xc0c3c8, 1);   // 引き出しの取っ手
+      const F = K.body('mirror-frame', { stick: true, snd: 'wood' });
+      P.b(F, 0, 0.8, -0.235, w - 0.1, 1.3, 0.03, 'wood', 0x222024, [0.4, 0.43, 0.03]);
+      const M = K.body('mirror', { stick: true, shatter: true, snd: 'glass_big' });
+      P.b(M, 0, 0.95, -0.205, w - 0.4, 1.0, 0.03, 'chrome', 0xaab6c2, 9);
+      const L = K.body('bulbs', { stick: true, lamp: true, snd: 'glass_small' });
+      for (let i = 0; i < 9; i++) P.b(L, -(w - 0.3) / 2 + i * (w - 0.3) / 8, 2.0, -0.2, 0.08, 0.08, 0.04, 'lamp', 0xfff0c8, 1);
+      for (const sx of [-1, 1]) for (let j = 0; j < 4; j++) P.b(L, sx * (w / 2 - 0.12), 1.0 + j * 0.27, -0.2, 0.08, 0.08, 0.04, 'lamp', 0xfff0c8, 1);
+      [[-0.8, 0x2a2a2e, 0.18], [-0.65, 0xd83a6a, 0.12], [-0.5, 0xe8e4dc, 0.22], [0.4, 0x8a5cff, 0.14], [0.55, 0x111114, 0.1], [0.75, 0xffc040, 0.16]].forEach(([x, col, h]) => {
+        const B = K.body('cosme', { snd: 'bottle_break' }); P.b(B, x, 0.8, 0.0, 0.07, h, 0.07, 'bottle', col, 1);
+      });
+      const T = K.body('towel', { snd: 'soft' }); P.b(T, 0.05, 0.8, 0.05, 0.4, 0.06, 0.3, 'fabric', 0xf0ece2, [0.2, 0.06, 0.3]);
+    },
+    // 衣装のハンガーラック(銀の棒+色の衣装)
+    lv_costume(K, P, o) {
+      const R = K.body('rack', { snd: 'metal' }), w = o.w || 1.4, m = 'chrome', c = 0xc0c3c8;
+      for (const sx of [-1, 1]) { P.b(R, sx * w / 2, 0, 0, 0.06, 0.05, 0.5, m, c, [0.06, 0.05, 0.25]); P.b(R, sx * w / 2, 0.05, 0, 0.04, 1.55, 0.04, m, c, [0.04, 0.31, 0.04]); }
+      P.b(R, 0, 1.6, 0, w + 0.04, 0.04, 0.04, m, c, [0.35, 0.04, 0.04]);
+      const cols = [0xff3fa0, 0x111114, 0xe8c040, 0x3fb8ff, 0xb8302a, 0xe8e4dc, 0x8a5cff];
+      const n = Math.floor((w - 0.1) / 0.17);
+      for (let i = 0; i < n; i++) {
+        const C = K.body('costume', { stick: true, snd: 'soft', landSnd: 'soft' }), x = -w / 2 + 0.12 + i * 0.17, col = cols[(i + (o.c || 0)) % cols.length], len = 0.75 + ((i * 37) % 5) * 0.08;
+        P.b(C, x, 1.52, 0, 0.02, 0.1, 0.04, 'metal', 0x8a8c90, 1);   // ハンガーの かぎ
+        P.b(C, x, 1.47, 0, 0.12, 0.05, 0.4, 'plastic', 0x2a2a2e, 1);  // ハンガー
+        P.b(C, x, 1.47 - len, 0, 0.1, len, 0.44, 'fabric', col, [0.1, len / 3, 0.22]);
+        if (i % 2) P.b(C, x, 1.12, 0, 0.12, 0.05, 0.46, 'gold', 0xd0a640, [0.12, 0.05, 0.23]);   // ひかる帯
+      }
+    },
+    // ケーブルの巻き取り(オレンジ)
+    lv_reel(K, P, o) {
+      const B = K.body('reel', { snd: 'plastic' }), col = o.col || 0xe87a20;
+      discV(K, P, B, 0, 0.3, 0.17, 0.3, 0.04, 'plastic', 0x1a1a1c);
+      discV(K, P, B, 0, 0.3, -0.17, 0.3, 0.04, 'plastic', 0x1a1a1c);
+      discV(K, P, B, 0, 0.3, 0, 0.24, 0.3, 'rubber', col);
+      P.b(B, 0, 0.27, 0.19, 0.06, 0.06, 0.03, 'chrome', 0xc0c3c8, 1);
+    },
+    // 鉄の棚(アンプの頭・箱・ケーブルの束)
+    lv_shelf(K, P, o) {
+      const S = K.body('metal-shelf', { snd: 'metal' }), w = o.w || 1.6, d = 0.5, m = 'metal', c = 0x5a5e66;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.b(S, sx * (w / 2 - 0.025), 0, sz * (d / 2 - 0.025), 0.05, 2.1, 0.05, m, c, [0.05, 0.35, 0.05]);
+      for (const y of [0.1, 0.75, 1.4, 2.05]) P.b(S, 0, y, 0, w, 0.04, d, m, 0x6a6e76, [w / 4, 0.04, d / 2]);
+      const things = [[0.14, -0.4, 0.6, 0.24, 0x26272b], [0.14, 0.35, 0.5, 0.3, 0xd8c8a0], [0.79, -0.35, 0.6, 0.28, 0x1a1a1c], [0.79, 0.4, 0.4, 0.22, 0xe87a20], [1.44, -0.3, 0.7, 0.3, 0x2a2a2e], [1.44, 0.45, 0.4, 0.35, 0xc8a070]];
+      things.forEach(([y, x, ww, hh, col]) => { const B = K.body('box', { snd: 'wood' }); P.b(B, x * w / 1.6, y, 0, ww, hh, 0.4, 'wood', col, [ww / 2, hh, 0.4]); if (col === 0x26272b || col === 0x1a1a1c) P.b(B, x * w / 1.6 + ww * 0.3, y + hh * 0.5, 0.2075, 0.04, 0.04, 0.015, 'led', 0x40ff80, 1); });
+    },
+    // ビールケースの山(色つきのプラスチック)
+    lv_crates(K, P, o) {
+      (o.c || [0xd83a3a, 0xffc040, 0xd83a3a, 0x3a8a3a]).forEach((col, i) => {
+        const B = K.body('crate', { snd: 'plastic' }), y = i * 0.3;
+        P.b(B, 0, y, 0, 0.6, 0.04, 0.4, 'plastic', col, [0.3, 0.04, 0.4]);
+        for (const sz of [-1, 1]) P.b(B, 0, y + 0.04, sz * 0.18, 0.6, 0.26, 0.04, 'plastic', col, [0.3, 0.13, 0.04]);
+        for (const sx of [-1, 1]) P.b(B, sx * 0.28, y + 0.04, 0, 0.04, 0.26, 0.32, 'plastic', col, [0.04, 0.13, 0.32]);
+        for (const x of [-0.18, 0, 0.18]) P.b(B, x, y + 0.04, 0, 0.08, 0.2, 0.08, 'bottle', 0x6a3a12, 1);
+      });
+    },
+    // ===== バーと物販(エリア3) =====
+    // 酒だなの棚(壁に つく)。木の箱+鏡+3段の棚に 光るびん
+    lv_backbar(K, P, o) {
+      const w = o.w || 2.6, C = K.body('backbar-low', { snd: 'wood' });
+      P.b(C, 0, 0, 0, w, 0.9, 0.5, 'wood', 0x2a1a12, [w / 6, 0.45, 0.5]);
+      P.b(C, 0, 0.9, 0, w, 0.04, 0.5, 'wood', 0x4a2e1c, [w / 6, 0.04, 0.25]);
+      const Bk = K.body('backbar', { stick: true, snd: 'wood' });
+      P.b(Bk, 0, 0.94, -0.22, w, 1.7, 0.06, 'wood', 0x1a1410, [w / 6, 0.42, 0.06]);
+      const M = K.body('bar-mirror', { stick: true, shatter: true, snd: 'glass_big' });
+      P.b(M, 0, 1.02, -0.175, w - 0.2, 1.5, 0.03, 'chrome', 0x7a8a9a, 9);
+      [1.12, 1.6, 2.08].forEach((y, k) => {
+        const S = K.body('bar-shelf', { stick: true, snd: 'wood' });
+        P.b(S, 0, y, -0.06, w - 0.2, 0.03, 0.24, 'wood', 0x3a2418, [w / 6, 0.03, 0.24]);
+        P.b(S, 0, y - 0.015, 0.04, w - 0.2, 0.015, 0.02, 'led', k === 1 ? 0xff3fa0 : 0xffa040, [w / 6, 0.015, 0.02]);
+        const n = Math.floor((w - 0.3) / 0.13);
+        for (let i = 0; i < n; i++) {
+          const B = K.body('bottle', { snd: 'bottle_break' }), x = -(w - 0.3) / 2 + (i + 0.5) * (w - 0.3) / n, hh = 0.2 + ((i * 7 + k * 3) % 4) * 0.03;
+          const col = pickc([0x2a6a3a, 0x8a4a12, 0xd8c070, 0x9ac8e0, 0x6a1a2a, 0xc8a040, 0x3a3a8a], i * 3 + k);
+          P.b(B, x, y + 0.03, -0.06, 0.08, hh, 0.08, 'bottle', col, 1);
+          P.b(B, x, y + 0.03 + hh, -0.06, 0.035, 0.09, 0.035, 'bottle', col, 1);
+          P.b(B, x, y + 0.12 + hh, -0.06, 0.04, 0.025, 0.04, 'metal', i % 2 ? 0xd0a640 : 0x1a1a1a, 1);
+          P.b(B, x, y + 0.03 + hh * 0.3, -0.0125, 0.06, hh * 0.4, 0.015, 'paper', pickc([0xf0ece2, 0x1a1a1a, 0xe8c040, 0xd83a3a], i + k), 1);
+        }
+      });
+    },
+    // バーのカウンター(前に ピンクの光の線・上に ビールの注ぎ口と グラス)
+    lv_counter(K, P, o) {
+      const w = o.w || 2.6, C = K.body('counter', { snd: 'wood' });
+      P.b(C, 0, 0, 0, w, 1.0, 0.55, 'wood', 0x221410, [w / 8, 0.5, 0.55]);
+      for (let i = 0; i < Math.round(w / 0.3); i++) P.b(C, -w / 2 + 0.15 + i * 0.3, 0.08, 0.2825, 0.03, 0.84, 0.015, 'wood', 0x3a2418, [0.03, 0.42, 0.015]);
+      const T = K.body('counter-top', { snd: 'wood' });
+      P.b(T, 0, 1.0, 0.03, w + 0.1, 0.06, 0.65, 'wood', 0x6a4228, [w / 8, 0.06, 0.33]);
+      P.b(T, 0, 0.985, 0.33, w, 0.015, 0.03, 'led', 0xff3fa0, [w / 6, 0.015, 0.03]);
+      const R = K.body('foot-rail', { stick: true, snd: 'metal' });
+      P.b(R, 0, 0.22, 0.39, w - 0.2, 0.05, 0.05, 'chrome', 0xc0c3c8, [w / 6, 0.05, 0.05]);
+      for (const sx of [-1, 1]) P.b(R, sx * (w / 2 - 0.3), 0.2, 0.32, 0.04, 0.09, 0.09, 'chrome', 0xc0c3c8, 1);
+      const tx = o.tap || -w * 0.2, Tp = K.body('beer-tap', { snd: 'metal' });
+      P.b(Tp, tx, 1.06, -0.05, 0.36, 0.06, 0.14, 'chrome', 0xc8cbd0, [0.18, 0.06, 0.14]);
+      P.b(Tp, tx, 1.12, -0.05, 0.08, 0.3, 0.08, 'chrome', 0xc8cbd0, [0.08, 0.15, 0.08]);
+      P.b(Tp, tx, 1.42, -0.05, 0.5, 0.07, 0.1, 'chrome', 0xc8cbd0, [0.25, 0.07, 0.1]);
+      [[-0.17, 0xd83a3a], [0, 0xffc040], [0.17, 0x111114]].forEach(([dx, col]) => P.b(Tp, tx + dx, 1.49, -0.05, 0.045, 0.16, 0.045, 'plastic', col, 1));
+      (o.glasses || [[0.3, 0.05], [0.42, -0.1], [0.75, 0.08], [-0.75, 0.02]]).forEach(([x, z], i) => {
+        const G = K.body('glass', { snd: 'bottle_break' });
+        P.b(G, x * w / 2.6, 1.06, z, 0.08, 0.14, 0.08, 'bottle', i % 2 ? 0xe8b040 : 0xd8e8f0, 1);
+        if (!(i % 2)) P.b(G, x * w / 2.6, 1.2, z, 0.08, 0.03, 0.08, 'plastic', 0xf6f2e8, 1);
+      });
+    },
+    // バーのいす(銀の脚+赤い座面)
+    lv_stool(K, P, o) {
+      const S = K.body('stool', { snd: 'metal' });
+      P.b(S, 0, 0, 0, 0.36, 0.03, 0.36, 'chrome', 0xc0c3c8, [0.18, 0.03, 0.18]);
+      P.b(S, 0, 0.03, 0, 0.05, 0.66, 0.05, 'chrome', 0xc0c3c8, [0.05, 0.22, 0.05]);
+      P.b(S, 0, 0.3, 0, 0.3, 0.03, 0.03, 'chrome', 0xc0c3c8, 1);
+      disk(K, P, S, 0, 0.69, 0, 0.19, 0.08, 'fabric', o.c || 0xb8202a);
+    },
+    // 飲み物の冷蔵庫(ガラスの戸・中に かんと びん・上に 光る看板)
+    lv_fridge(K, P, o) {
+      const w = 0.9, h = 1.95, d = 0.7, F = K.body('fridge', { snd: 'metal' }), m = 'metal', c = 0x2a2b30;
+      P.b(F, 0, 0, 0, w, 0.12, d, m, c, [0.3, 0.12, 0.35]);
+      P.b(F, 0, h - 0.2, 0, w, 0.2, d, m, c, [0.3, 0.2, 0.35]);
+      for (const sx of [-1, 1]) P.b(F, sx * (w / 2 - 0.03), 0.12, 0, 0.06, h - 0.32, d, m, c, [0.06, 0.4, 0.35]);
+      P.b(F, 0, 0.12, -d / 2 + 0.02, w - 0.12, h - 0.32, 0.04, m, 0x16161a, [0.26, 0.4, 0.04]);
+      P.b(F, 0, h - 0.22, 0, w - 0.12, 0.02, d - 0.2, 'lamp', 0xe8f4ff, [0.26, 0.02, 0.25]);
+      P.b(F, 0, h - 0.17, d / 2 + 0.0075, w - 0.1, 0.14, 0.015, 'lamp', o.sign || 0xff4050, [0.4, 0.14, 0.015]);
+      const ys = [0.12, 0.52, 0.92, 1.32];
+      ys.forEach((y, k) => {
+        if (k) P.b(F, 0, y - 0.02, 0, w - 0.12, 0.02, d - 0.1, 'chrome', 0xb8bcc2, [0.26, 0.02, 0.3]);
+        for (let i = 0; i < 6; i++) {
+          const B = K.body('can', { snd: 'plastic' }), x = -0.3 + i * 0.12, col = pickc([0xd83a3a, 0x3fb8ff, 0xe8c040, 0x3a8a3a, 0xe8e4dc, 0x8a5cff], i + k * 2);
+          if (k === 3) { P.b(B, x, y, 0.12, 0.08, 0.22, 0.08, 'bottle', col, 1); P.b(B, x, y + 0.22, 0.12, 0.035, 0.08, 0.035, 'bottle', col, 1); }
+          else { P.b(B, x, y, 0.12, 0.09, 0.16, 0.09, 'metal', col, 1); P.b(B, x, y + 0.16, 0.12, 0.07, 0.015, 0.07, 'chrome', 0xd0d4da, 1); }
+        }
+      });
+      const G = K.body('fridge-glass', { shatter: true, stick: true, snd: 'glass_big' });
+      P.b(G, 0, 0.12, d / 2 + 0.011, w - 0.02, h - 0.32, 0.022, 'glass', 0xd8ecf4, [0.11, 0.11, 0.022]);
+      const H = K.body('fridge-handle', { stick: true, snd: 'metal' });
+      P.b(H, w / 2 - 0.12, 0.6, d / 2 + 0.04, 0.04, 0.5, 0.035, 'chrome', 0xc0c3c8, [0.04, 0.25, 0.035]);
+    },
+    // ネオンの絵(壁に つく。字なし)。o.k = 'heart' | 'bolt' | 'star'
+    lv_neon(K, P, o) {
+      const pats = {
+        heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'],
+        bolt: ['...###', '..###.', '.####.', '######', '..###.', '.###..', '.##...', '##....'],
+        star: ['...#...', '..###..', '#######', '.#####.', '.##.##.', '##...##'],
+      };
+      const pt = pats[o.k || 'heart'], px = o.px || 0.09, rows = pt.length, cols = pt[0].length, col = o.col || 0xff3fa0;
+      const B = K.body('neon-board', { stick: true, snd: 'plastic' });
+      P.b(B, 0, 0, 0.01, cols * px + 0.12, rows * px + 0.12, 0.02, 'plastic', 0x101014, [0.3, 0.3, 0.02]);
+      const N = K.body('neon', { stick: true, lamp: true, snd: 'neon' });
+      pt.forEach((r, j) => { for (let i = 0; i < cols; i++) if (r[i] === '#') P.b(N, -cols * px / 2 + (i + 0.5) * px, 0.06 + (rows - 1 - j) * px, 0.035, px, px, 0.03, 'neon', col, 1); });
+    },
+    // Tシャツを かけた 穴あきの板(壁につく)。シャツに 字は なし(星・丸・しまの もよう)
+    lv_merchwall(K, P, o) {
+      const w = o.w || 1.8, h = 1.5, B = K.body('pegboard', { stick: true, snd: 'wood' });
+      P.b(B, 0, 0, 0.01, w, h, 0.02, 'wood', 0x3a3530, [0.3, 0.3, 0.02]);
+      const cols = [[0x111114, 0xff3fa0], [0xe8e4dc, 0x2a5ab0], [0xff3fa0, 0x111114], [0xe8c040, 0x111114], [0x3a8a3a, 0xf0ece2], [0x2a2a6a, 0xffc040]];
+      const n = Math.floor(w / 0.6), m = 2;
+      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+        const S = K.body('tshirt', { stick: true, snd: 'soft', landSnd: 'soft' }), x = -w / 2 + (i + 0.5) * w / n, y = 0.08 + j * 0.72, [c1, c2] = cols[(i + j * n) % cols.length], z = 0.0325;
+        P.b(S, x, y, z, 0.36, 0.44, 0.025, 'fabric', c1, [0.18, 0.22, 0.025]);
+        for (const sx of [-1, 1]) P.b(S, x + sx * 0.24, y + 0.3, z, 0.12, 0.14, 0.025, 'fabric', c1, 1);
+        P.b(S, x, y + 0.44, z, 0.14, 0.03, 0.025, 'fabric', 0x2a2a2e, 1);
+        const pz = z + 0.02;
+        if ((i + j) % 3 === 0) { P.b(S, x, y + 0.16, pz, 0.16, 0.16, 0.015, 'paper', c2, 1); P.b(S, x, y + 0.2, pz + 0.004, 0.08, 0.08, 0.023, 'paper', c1, 1); }
+        else if ((i + j) % 3 === 1) for (const dy of [0.1, 0.2, 0.3]) P.b(S, x, y + dy, pz, 0.3, 0.035, 0.015, 'paper', c2, 1);
+        else { P.b(S, x, y + 0.2, pz, 0.18, 0.06, 0.015, 'paper', c2, 1); P.b(S, x, y + 0.14, pz, 0.06, 0.18, 0.015, 'paper', c2, 1); }
+      }
+    },
+    // 物販の台(黒い布・たたんだシャツの山・CD の箱・トートバッグ)
+    lv_merchtable(K, P, o) {
+      const w = o.w || 1.4, T = K.body('merch-table', { snd: 'wood' });
+      P.b(T, 0, 0, 0, w, 0.74, 0.6, 'fabric', 0x111114, [w / 4, 0.37, 0.3]);
+      P.b(T, 0, 0.74, 0, w, 0.03, 0.6, 'wood', 0x2a2420, [w / 4, 0.03, 0.3]);
+      [[-0.45, 0xff3fa0], [-0.12, 0x111114], [0.2, 0xe8e4dc]].forEach(([x, col], i) => {
+        const S = K.body('shirts', { snd: 'soft' });
+        for (let k = 0; k < 5; k++) P.b(S, x * w / 1.4, 0.77 + k * 0.04, 0.05, 0.28, 0.04, 0.24, 'fabric', k % 2 ? col : (col === 0x111114 ? 0x2a2a2e : col), 1);
+      });
+      const D = K.body('cds', { snd: 'plastic' });
+      for (let k = 0; k < 4; k++) P.b(D, 0.5 * w / 1.4, 0.77, -0.15 + k * 0.1, 0.14, 0.03 + (k % 2) * 0.03, 0.09, 'plastic', pickc([0x2a5ab0, 0xd83a3a, 0x111114, 0xe8c040], k), 1);
+      const B = K.body('tote', { snd: 'soft' });
+      P.b(B, 0.5 * w / 1.4, 0.77, 0.2, 0.3, 0.32, 0.03, 'fabric', 0xe8dcc0, [0.15, 0.16, 0.03]);
+      P.b(B, 0.5 * w / 1.4, 0.95, 0.2225, 0.12, 0.12, 0.015, 'paper', 0xff3fa0, 1);
+    },
+    // 天井からの ペンダントの明かり
+    lv_pendant(K, P, o) {
+      const L = K.body('pendant', { stick: true, lamp: true, snd: 'glass_small' }), top = o.top || 3.5, len = o.len || 1.0;
+      P.b(L, 0, top - len, 0, 0.02, len, 0.02, 'metal', 0x1a1a1a, [0.02, 0.5, 0.02]);
+      P.b(L, 0, top - len - 0.16, 0, 0.3, 0.16, 0.3, 'metal', o.c || 0x1a1a1c, 1);
+      P.b(L, 0, top - len - 0.2, 0, 0.14, 0.04, 0.14, 'lamp', 0xffd890, 1);
+    },
   },
-  items: [
-    // ステージ
-    ['lv_stage', 0, -10.9, 0],
-    ['lv_curtain', -2.8, -13.4, 0, { y: ST, w: 1.6, h: 3.35 }], ['lv_curtain', 2.8, -13.4, 0, { y: ST, w: 1.6, h: 3.35 }],
-    ['lv_led', 0, -13.36, 0, { y: 1.55, w: 4.0, h: 2.25 }],
-    // 左右のスピーカーの山(この上に 前のトラスが 乗る)
-    ['lv_stack', -1.95, -8.95, 0, { y: ST }], ['lv_stack', 1.95, -8.95, 0, { y: ST }],
-    ['lv_drums', 0.5, -11.6, 0, { y: ST }],
-    ['lv_piano', -1.75, -10.45, 1, { y: ST }],
-    ['lv_amp', 0.95, -9.85, 0, { y: ST }],
-    ['lv_bass', 2.6, -9.95, 0, { y: ST }],
-    ['lv_mic', -0.3, -8.78, 0, { y: ST }], ['lv_mic', 0.35, -8.72, 0, { y: ST }],
-    ['lv_wedge', -0.95, -8.7, 0, { y: ST }], ['lv_wedge', 0.95, -8.7, 0, { y: ST }],
-    // 鉄骨: 奥は塔の上に、前は スピーカーの山の上に(山の高さ = ステージ+ 0.88×3 + 0.34)
-    ['lv_ttower', -3.3, -12.95, 0, { y: ST, h: 3.0 }], ['lv_ttower', 3.3, -12.95, 0, { y: ST, h: 3.0 }],
-    ['lv_truss', 0, -12.95, 0, { w: 6.9, y0: ST + 3.0, lights: [[-2.6, 0.13, 1], [-1.3, 0.13, 1], [0, 0.13, 1], [1.3, 0.13, 1], [2.6, 0.13, 1]], ci: 1 }],
-    ['lv_truss', 0, -8.95, 0, { w: 5.1, y0: ST + 2.99, lights: [[-1.1, 0.13, 1], [-0.55, -0.13, 1], [0, 0.13, 1], [0.55, -0.13, 1], [1.1, 0.13, 1]] }],
-    // 客席
-    ['lv_barr', -1.8, -7.95, 0], ['lv_barr', -0.6, -7.95, 0], ['lv_barr', 0.6, -7.95, 0], ['lv_barr', 1.8, -7.95, 0],
-    ['lv_ball', 0, -6.9, 0, { cy: 3.5 }],
-    ['lv_htable', -1.35, -5.6, 0], ['lv_htable', 1.2, -6.3, 0, { cups: [[0.0, 0.1, 1], [-0.12, -0.06, 2], [0.13, -0.05, 0]] }],
-    ['lv_htable', -0.2, -6.9, 0, { cups: [[0.08, 0.05, 2], [-0.1, -0.08, 1]] }],
-    ['lv_poster', -2.3, -6.69, 0, { y: 1.2, k: 0 }], ['lv_poster', 2.3, -6.69, 0, { y: 1.2, k: 1 }],
-    ['lv_poster', -2.3, -3.09, 0, { y: 1.1, k: 2 }], ['lv_poster', 2.3, -3.09, 0, { y: 1.1, k: 0 }],
-    // カメラの うしろの 足もとの明かり(壊れない)
-    ['lv_house', 0, -0.9, 0],
+  areas: [
+    // ---- エリア1: 客席から見たステージ ----
+    { time: 38,
+      goal: { text: 'ステージを こわせ', target: 'スピーカーの山' },
+      room: { x0: -3.6, x1: 3.6, zf: -0.6, zb: -13.4, h: 4.6, wall: 0x2e2c36, baseColor: 0x0c0c0e, skip: ['B'],
+        floor: { mat: 'concrete', colors: [0x3a3a40, 0x44444a], tile: 1.0 },
+        pillarX: [-2.3, 2.3], pillarZ: [-3.4, -7.0], pillarColor: 0x3c3c42, pillarSize: 0.6,
+        beamColor: 0x1e1e22, ceilColor: 0x18181b, lamps: 'none' },
+      items: [
+        ['lv_stage', 0, -10.9, 0, { free: true }],
+        ['lv_curtain', -2.8, -13.4, 0, { y: ST, w: 1.6, h: 3.35, free: true }], ['lv_curtain', 2.8, -13.4, 0, { y: ST, w: 1.6, h: 3.35, free: true }],
+        ['lv_led', 0, -13.36, 0, { y: 1.55, w: 4.0, h: 2.25, free: true }],
+        ['lv_stack', -1.95, -8.95, 0, { y: ST, target: 0.25 }], ['lv_stack', 1.95, -8.95, 0, { y: ST, target: 0.25 }],
+        ['lv_drums', 0.5, -11.6, 0, { y: ST }],
+        ['lv_piano', -1.75, -10.45, 1, { y: ST }],
+        ['lv_amp', 0.95, -9.85, 0, { y: ST }],
+        ['lv_bass', 2.6, -9.95, 0, { y: ST, free: true }],
+        ['lv_mic', -0.3, -8.78, 0, { y: ST, free: true }], ['lv_mic', 0.35, -8.72, 0, { y: ST, free: true }],
+        ['lv_wedge', -0.95, -8.7, 0, { y: ST }], ['lv_wedge', 0.95, -8.7, 0, { y: ST }],
+        ['lv_ttower', -3.3, -12.95, 0, { y: ST, h: 3.0, free: true }], ['lv_ttower', 3.3, -12.95, 0, { y: ST, h: 3.0, free: true }],
+        ['lv_truss', 0, -12.95, 0, { free: true, w: 6.9, y0: ST + 3.0, lights: [[-2.6, 0.13, 1], [-1.3, 0.13, 1], [0, 0.13, 1], [1.3, 0.13, 1], [2.6, 0.13, 1]], ci: 1 }],
+        ['lv_truss', 0, -8.95, 0, { w: 5.1, y0: ST + 2.99, lights: [[-1.1, 0.13, 1], [-0.55, -0.13, 1], [0, 0.13, 1], [0.55, -0.13, 1], [1.1, 0.13, 1]] }],
+        ['lv_barr', -1.8, -7.95, 0, { free: true }], ['lv_barr', -0.6, -7.95, 0], ['lv_barr', 0.6, -7.95, 0], ['lv_barr', 1.8, -7.95, 0, { free: true }],
+        ['lv_ball', 0, -6.9, 0, { cy: 3.5 }],
+        ['lv_htable', -1.35, -5.6, 0, { free: true }], ['lv_htable', 1.2, -6.3, 0, { cups: [[0.0, 0.1, 1], [-0.12, -0.06, 2], [0.13, -0.05, 0]] }],
+        ['lv_htable', -0.2, -6.9, 0, { cups: [[0.08, 0.05, 2], [-0.1, -0.08, 1]] }],
+        ['lv_poster', -2.3, -6.69, 0, { y: 1.2, k: 0, free: true }], ['lv_poster', 2.3, -6.69, 0, { y: 1.2, k: 1, free: true }],
+        ['lv_poster', -2.3, -3.09, 0, { y: 1.1, k: 2, free: true }], ['lv_poster', 2.3, -3.09, 0, { y: 1.1, k: 0, free: true }],
+        ['lv_house', 0, -0.9, 0],
+      ] },
+    // ---- エリア2: ステージ裏の機材部屋(奥の壁が はじける) ----
+    { time: 16, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
+      spot: { pos: [0, 3.2, -14.0], target: [0, 0.6, -19.0], power: 70, angle: 0.95 },
+      hint: 'ステージの裏だ! 楽屋の鏡と 機材を こわせ',
+      goal: { text: '機材部屋を こわせ', target: '楽屋の鏡と 機材ケース' },
+      wall: { x: 0, z: -13.55, w: 7.2, h: 4.85, color: 0x2e2c36 },
+      room: { x0: -3.6, x1: 3.6, zf: -13.4, zb: -21, h: 3.4, wall: 0x4a4a50, wallMat: 'concrete', baseColor: 0x1a1a1c,
+        floor: { mat: 'concrete', colors: [0x5a5a60, 0x525258], tile: 1.0 },
+        pillarX: [-3.0, 3.0], pillarZ: [-14.0, -20.4], pillarColor: 0x5a5a60, pillarSize: 0.5,
+        beamColor: 0x3a3a40, ceilColor: 0x404046, lamps: 'panel', lampX: [0], lampZ: [-15.6, -18.6], lampColor: 0xeef4ff },
+      items: [
+        ['lv_dresser', 0, -20.75, 0, { w: 2.4, target: 0.3 }],
+        ['lv_fstack', -1.35, -17.0, 0, { target: 0.3 }],
+        ['lv_guitars', 1.3, -16.5, 0],
+        ['lv_costume', 1.85, -18.5, 0, { w: 1.3 }],
+        ['lv_reel', 0.35, -15.0, 1],
+        ['lv_crates', -2.35, -19.7, 0, { free: true }],
+        ['lv_fstack', 2.7, -14.6, 3, { s: [[0.8, 0.6, 0.5, 0x22242a], [0.6, 0.4, 0.45, 0x1a1a1c]], c: 1, free: true }],
+        ['lv_shelf', -3.3, -15.6, 1, { w: 1.6, free: true }],
+      ] },
+    // ---- エリア3: ふり返ると バーと物販(手前の壁が はじける) ----
+    { time: 14, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 2.4,
+      spot: { pos: [0, 3.3, 0.4], target: [0, 1.0, 4.2], power: 95, angle: 1.0 },
+      hint: 'うしろに バーだ! 酒だなと 冷蔵庫を こわせ',
+      goal: { text: 'バーと物販を こわせ', target: '酒だなと 冷蔵庫' },
+      wall: { x: 0, z: -0.45, w: 7.2, h: 4.85, color: 0x2e2c36 },
+      room: { x0: -3.6, x1: 3.6, zf: 5.5, zb: -0.6, h: 3.6, wall: 0x2a2228, baseColor: 0x0c0a0c, skip: ['B'], front: true,
+        floor: { mat: 'wood', colors: [0x3a2418, 0x32200f], tile: 0.5 },
+        pillarX: [-3.0, 3.0], pillarZ: [0.0, 4.9], pillarColor: 0x2a2228, pillarSize: 0.5,
+        beamColor: 0x1a1416, ceilColor: 0x141012, ceilMat: 'wood', lamps: 'panel', lampX: [-0.4], lampZ: [2.2], lampColor: 0xffe0b0 },
+      items: [
+        ['lv_backbar', -0.35, 5.25, 2, { w: 2.2, target: 0.3 }],
+        ['lv_fridge', -1.95, 5.15, 2, { target: 0.3 }],
+        ['lv_merchwall', 1.65, 5.5, 2, { y: 0.9, w: 1.5 }],
+        ['lv_neon', -0.35, 5.5, 2, { y: 2.72, k: 'heart', col: 0xff3fa0 }],
+        ['lv_neon', 1.65, 5.5, 2, { y: 2.55, k: 'bolt', col: 0xffd040, px: 0.08 }],
+        ['lv_counter', -0.35, 3.4, 2, { w: 2.4 }],
+        ['lv_stool', -1.2, 2.65, 0], ['lv_stool', -0.35, 2.65, 0, { c: 0x2a2a6a }], ['lv_stool', 0.5, 2.65, 0],
+        ['lv_merchtable', 1.75, 3.4, 2, { w: 1.1 }],
+        ['lv_pendant', -1.15, 3.7, 0, { top: 3.5, free: true }], ['lv_pendant', -0.35, 3.7, 0, { top: 3.5, c: 0x8a1c22, free: true }], ['lv_pendant', 0.45, 3.7, 0, { top: 3.5, free: true }],
+      ] },
   ],
 };
