@@ -64,7 +64,7 @@ button:active { transform: translateY(calc(var(--s) * 3px)); box-shadow: 0 calc(
 .big.gold { color: var(--gold); animation: bigGold .5s ease-out; }
 @keyframes bigIn { 0% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 @keyframes bigGold { 0% { transform: translate(-50%, -50%) scale(2) rotate(-6deg); opacity: 0; } 60% { transform: translate(-50%, -50%) scale(1) rotate(2deg); } 100% { transform: translate(-50%, -50%) rotate(0); opacity: 1; } }
-#hint { position: fixed; left: 50%; top: calc(var(--s) * 400px); transform: translateX(-50%); font-size: calc(var(--s) * 22px); font-weight: 800; text-shadow: 0 2px 0 #000; pointer-events: none; z-index: 11; white-space: nowrap; background: rgba(0,0,0,.4); padding: calc(var(--s) * 8px) calc(var(--s) * 16px); border-radius: 99px; }
+#hint { position: fixed; left: 50%; top: calc(var(--s) * 118px); transform: translateX(-50%); font-size: calc(var(--s) * 22px); font-weight: 800; text-shadow: 0 2px 0 #000; pointer-events: none; z-index: 11; white-space: nowrap; background: rgba(0,0,0,.4); padding: calc(var(--s) * 8px) calc(var(--s) * 16px); border-radius: 99px; }
 #countdown { position: fixed; left: 50%; top: calc(var(--s) * 340px); transform: translate(-50%, -50%); font-size: calc(var(--s) * 96px); font-weight: 900; color: var(--y); text-shadow: 0 6px 0 #000; pointer-events: none; z-index: 11; white-space: nowrap; }
 #countdown.go { animation: count .7s ease-out; }
 @keyframes count { 0% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { transform: translate(-50%, -50%) scale(.9); opacity: .9; } }

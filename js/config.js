@@ -13,7 +13,7 @@ export const CONFIG = {
   COMBO_WINDOW: 1.2, COMBO_STEP: 0.1, COMBO_MAX: 3.0, CHAIN_MUL: 1.5,
   SIZE_K: [[0.4, 1], [1.2, 2], [2.5, 4]], PERFECT_PER_SEC: 100,
   BONUS: { strike: 500, wreck: 1000, chandelier: 1000, shakudama: 2000, collapse: 200, explode: 100, multi10: 300 },
-  STARS: [0.25, 0.40, 0.55],   // v2: 1分で 3割・4割5分・6割(全部かたまりで壊すので 100% は届かない)
+  STARS: [0.20, 0.38, 0.55],   // v2: 1分で 20%・38%・55%(全部かたまりで壊すので 100% は届かない)
   // 固さの上乗せ(2発以上かかる物だけ。1発で壊れる小物はそのまま)。素材ごと
   // かたさの上限(2026-12-19 2回目: かたさの上乗せ HP_MUL・tough はやめた。時間は「おかわり」(stage.waves)で延ばす)
   //   ふつうの物は 3発まで、大物(最長辺 HP_BIG_DIM 以上)でも 4発まで。尺玉など ステージで hp を書いた物は そのまま

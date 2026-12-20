@@ -131,7 +131,7 @@ export const UI = {
       card.className = 'card' + (open ? '' : ' locked') + (open && !best ? ' new' : '');
       card.style.setProperty('--c', st.color || '#334');
       card.innerHTML = open
-        ? `<span class="no">${no}</span><span class="ico">${ICONS[st.id] || '💥'}</span><span class="name${st.title.length > 8 ? ' long' : ''}">${st.title}</span>` +
+        ? `<span class="no">${no}</span><span class="ico">${ICONS[st.id] || '💥'}</span><span class="name${st.title.length > 9 ? ' long' : ''}">${st.title}</span>` +
           (best ? `<span class="rec"><span class="stars">${STAR(s)}</span> ${fmt(best)}</span>` : `<span class="rec newtag">NEW</span>`)
         : `<span class="no">${no}</span><span class="ico">🔒</span><span class="name">${st.title}</span><span class="rec"></span>`;
       card.addEventListener('click', () => {
@@ -141,7 +141,7 @@ export const UI = {
       });
       wrap.appendChild(card);
     });
-    $('selectTotal').textContent = '★ ' + starSum + ' / ' + stages.length * 3 + '   ★3つの面 ' + perfect;
+    $('selectTotal').textContent = 'あつめた★ ' + starSum + '/' + stages.length * 3 + '  ・  ★3つ ' + perfect + '面';
   },
   toast(text) { const el = $('toast'); el.textContent = text; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); },
 
