@@ -23,6 +23,7 @@ Object.assign(QUALITY.high, { bevel: true, shadows: true, shadowSize: 1024, frag
 Object.assign(QUALITY.mid, { bevel: true, shadows: true, shadowSize: 512, frags: 800, shards: 240, dyn: 450, dust: 360 });
 Object.assign(QUALITY.low, { bevel: false, shadows: false, shadowSize: 256, frags: 450, shards: 140, dyn: 300, dust: 220 });
 
+const BASE_PREFABS = Object.assign({}, PREFABS);   // 共通の物(面の物で上書きされても戻せるように)
 const UP = new THREE.Vector3(0, 1, 0);
 const _v = new THREE.Vector3(), _ro = new THREE.Vector3(), _rd = new THREE.Vector3(), _ndc = new THREE.Vector2();
 const hit = { i: -1, t: 0, point: new THREE.Vector3(), normal: new THREE.Vector3() };
@@ -112,7 +113,8 @@ export const Game = {
 
   // ---------- 面を作る ----------
   buildStage(st) {
-    if (st.props) Object.assign(PREFABS, st.props);   // その面だけの物(面のファイルに書く)
+    for (const k in PREFABS) if (!(k in BASE_PREFABS)) delete PREFABS[k];   // 前の面の物を消す
+    Object.assign(PREFABS, BASE_PREFABS, st.props || {});   // その面だけの物(面のファイルに書く)
     World.hpMul = st.hp || 1;   // 面ごとの固さ(1面 = 1)
     const bk = st.backdrop || 'night';
     if (bk !== this._bk) { this._bk = bk; Engine.scene.remove(this.backdrop); this.backdrop = makeBackdrop(bk); Engine.scene.add(this.backdrop); }
