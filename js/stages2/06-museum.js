@@ -11,13 +11,6 @@ function disk(K, P, B, cx, y0, cz, r, h, mat, col) {
     P.b(B, cx, y0, cz + zc * r, w, h, bw * r + 0.002, mat, col, [w > 0.8 ? w / 2 : w, h, bw * r + 0.002]);
   }
 }
-// 立てた円(x-y の面)= 八角形の板。上下 3本の帯。cy = まん中の高さ、d = 厚さ
-function discV(K, P, B, cx, cy, cz, r, d, mat, col) {
-  for (const [yc, bh, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) {
-    const w = 2 * r * hw;
-    P.b(B, cx, cy + yc * r - bh * r / 2, cz, w, bh * r + 0.002, d, mat, col, [w, bh * r + 0.002, d]);
-  }
-}
 // つぼ・器: 下から [半径, 高さ, 色?] を積む(ろくろで回した形)。y0 = 置く高さ。1つの器は 24かたまり以下(倒れても大くずれにしない)
 function vase(K, P, cx, y0, cz, prof, color, band, big) {
   const V = K.body('vase', big ? { snd: 'ceramic_break' } : {});
@@ -43,12 +36,12 @@ export default {
   light: { sky: '#fbfaf6', ground: '#c9b79a', skyPower: 0.95, sunPower: 0.35, sunColor: '#fff6e6', sun: [-0.3, 1, 0.2], bg: '#cfd6de',
     points: [{ pos: [0, 4.4, -3.5], color: '#fffaf0', power: 7, distance: 13 }, { pos: [0, 4.4, -11.0], color: '#f4f7ff', power: 7, distance: 13 }] },
   spot: { pos: [0, 5.0, -2.0], target: [0, 0.5, -5.5], power: 75, angle: 1.0 },
-  blast: 0.52,
+  blast: 0.62,   // 割合が 38〜48% になるように 少し大きめ
   bgm: { tempo: 92, key: 'F', mood: 'elegant' },
   room: { x0: -3.3, x1: 3.3, zf: 1.2, zb: -14.6, h: 5.2, wall: 0xf3f1ec, baseColor: 0xbdb7ac,
     windowsB: [[-3.05, -1.9], [1.9, 3.05]], winY: [0.7, 4.6], glass: 0xe6f2fa,
     floor: { mat: 'wood', colors: [0xc6a47a, 0xb89566], tile: 0.8 },
-    pillarX: [-1.95, 1.95], pillarZ: [-2.2, -7.0, -11.8], pillarMat: 'plaster', pillarColor: 0xf1eee8, pillarSize: 0.6,
+    pillarX: [-1.95, 1.95], pillarZ: [-2.2, -7.0, -11.8], pillarMat: 'plaster', pillarColor: 0xf1eee8, pillarSize: 0.46,
     beamColor: 0xe4e1da, ceilColor: 0xf2f0ea, lamps: 'none' },
   props: {
     // 天窓: 小梁と小梁の間の、天井の板に貼りついた 光る板(壊すと暗くなる)
@@ -90,21 +83,21 @@ export default {
       P.b(B, 0, h, 0, 0.6, 0.04, 0.6, 'wood', WHITE, [0.3, 0.04, 0.3]);
       vase(K, P, 0, h + 0.04, 0, PROF[o.v || 'tall'], o.color || 0x2f5d6a, { rows: [3], color: o.band || 0xd9c27a }, true);
     },
-    // 鉄の彫刻: 2つの大きな四角い わくが 鎖の輪のように 組み合わさる(赤い わく と 白い わく)。黒い大理石の台の上
+    // 抽象の彫刻: 大きな平らな板の組み合わせ(後ろに 大きな赤い鉄の板・前に 黒い柱で支えた 白い長い板・横に 黒い細長い板)
+    //   どれも 大きな1枚の面に見えるように 継ぎ目なく。板は 大きめに切るので 撃つと ごっそり欠け、下を削ると 上が倒れる
     mu_frames(K, P, o) {
       const S = K.body('plinth'); P.b(S, 0, 0, 0, 1.9, 0.45, 1.9, 'marble', 0x34343a, [0.32, 0.225, 0.32]);
       P.b(S, 0, 0.45, 0, 1.96, 0.04, 1.96, 'marble', 0x4a4a50, [0.49, 0.04, 0.49]);
-      const y = 0.49, L = 1.7, t = 0.22, c = [0.25, 0.22, 0.22];
-      // 赤い わく(x-y の面に立つ)
+      const y = 0.49;
       const A = K.body('sculpt-red', { snd: 'gold_clang', landSnd: 'heavy_land' });
-      P.b(A, 0, y, 0, L, t, t, 'metal', 0xb8302a, c);
-      P.b(A, 0, y + L - t, 0, L, t, t, 'metal', 0xb8302a, c);
-      for (const sx of [-1, 1]) P.b(A, sx * (L - t) / 2, y + t, 0, t, L - 2 * t, t, 'metal', 0xb8302a, [0.22, 0.25, 0.22]);
-      // 白い わく(z-y の面に立つ)。下の棒は 赤の下の棒の上に、上の棒は 赤の上の棒の上に 乗る(赤い わくの中を通る)
-      const Bw = K.body('sculpt-white', { snd: 'gold_clang', landSnd: 'heavy_land' }), xo = 0.3, yb = y + t;
-      P.b(Bw, xo, yb, 0, t, t, L, 'metal', 0xeceae4, [0.22, 0.22, 0.25]);
-      P.b(Bw, xo, yb + L - t, 0, t, t, L, 'metal', 0xeceae4, [0.22, 0.22, 0.25]);
-      for (const sz of [-1, 1]) P.b(Bw, xo, yb + t, sz * (L - t) / 2, t, L - 2 * t, t, 'metal', 0xeceae4, [0.22, 0.25, 0.22]);
+      P.b(A, -0.2, y, -0.5, 1.5, 2.0, 0.12, 'metal', 0xb8302a, [0.3, 0.33, 0.12]);          // 大きな赤い板
+      P.b(A, -0.2, y + 2.0, -0.5, 1.5, 0.05, 0.16, 'metal', 0x8e2420, [0.5, 0.05, 0.16]);  // 上のふち(少し暗い)
+      const G = K.body('sculpt-gold', { snd: 'gold_clang', landSnd: 'heavy_land' });
+      P.b(G, 0.72, y, -0.2, 0.34, 2.5, 0.1, 'metal', 0x232428, [0.34, 0.42, 0.1]);          // 黒い細長い板
+      const C = K.body('sculpt-post', { snd: 'marble_crack' });
+      P.b(C, 0.42, y, 0.32, 0.3, 0.9, 0.3, 'marble', 0x1e1e22, [0.3, 0.3, 0.3]);           // 黒い柱
+      const W = K.body('sculpt-white', { snd: 'gold_clang', landSnd: 'heavy_land' });
+      P.b(W, 0.15, y + 0.9, 0.32, 1.5, 0.1, 0.62, 'metal', 0xeceae4, [0.3, 0.1, 0.62]);   // 白い長い板(柱の上で 左へ のびる)
     },
     // 大理石の積み木の塔(白黒の立方体を ずらして積む)
     mu_tower(K, P, o) {
@@ -116,21 +109,31 @@ export default {
         y += s;
       });
     },
-    // 吊り下げの抽象オブジェ(天井の小梁から棒でつるす。棒を折ると落ちる)
+    // 吊り下げの抽象オブジェ: 天井から1本の棒 → 横の腕 → 大きな色の板4枚(赤い正方形・黄色の縦長・青の横長・黒の水平の板)
+    //   板は 1枚の大きな面。天井の棒を折ると 全部まとめて 落ちる(くずれた!)
     mu_mobile(K, P, o) {
       const M = K.body('mobile', { stick: true, landSnd: 'heavy_land' }), top = 5.1, m = 'metal', mc = 0x26272a;
-      P.b(M, 0, 4.55, 0, 0.05, top - 4.55, 0.05, m, mc, [0.05, 0.28, 0.05]);          // 天井からの棒
-      P.b(M, 0, 4.51, 0, 3.4, 0.04, 0.05, m, mc, [0.34, 0.04, 0.05]);                 // 横の腕
-      P.b(M, -1.6, 4.0, 0, 0.03, 0.51, 0.03, m, mc, [0.03, 0.26, 0.03]);              // 左の糸
-      discV(K, P, M, -1.6, 4.0 - 0.45, 0, 0.45, 0.06, 'paint', 0xc0332a);    // 赤い円(上が糸に着く)
-      P.b(M, 1.4, 4.11, 0, 0.03, 0.4, 0.03, m, mc, [0.03, 0.2, 0.03]);
-      P.b(M, 1.4, 4.07, 0, 1.8, 0.04, 0.05, m, mc, [0.3, 0.04, 0.05]);                // 右の小さい腕
-      P.b(M, 0.62, 3.7, 0, 0.03, 0.37, 0.03, m, mc, [0.03, 0.19, 0.03]);
-      discV(K, P, M, 0.62, 3.7 - 0.3, 0, 0.3, 0.06, 'paint', 0xe2b02a);     // 黄色い円
-      P.b(M, 2.2, 3.75, 0, 0.03, 0.32, 0.03, m, mc, [0.03, 0.16, 0.03]);
-      P.b(M, 2.2, 3.15, 0, 0.6, 0.6, 0.06, 'paint', 0x24478a, [0.3, 0.3, 0.06]);   // 青い四角
-      P.b(M, 0, 4.2, 0, 0.03, 0.31, 0.03, m, mc, [0.03, 0.155, 0.03]);
-      P.b(M, 0, 3.9, 0, 0.9, 0.3, 0.06, 'paint', 0x1d1d20, [0.3, 0.3, 0.06]);    // 黒い横長の板
+      P.b(M, 0, 4.55, 0, 0.06, top - 4.55, 0.06, m, mc, [0.06, 0.28, 0.06]);          // 天井からの棒
+      P.b(M, 0.1, 4.51, 0, 3.6, 0.04, 0.05, m, mc, [0.3, 0.04, 0.05]);                // 横の腕
+      P.b(M, -1.5, 4.03, 0, 0.03, 0.49, 0.03, m, mc, [0.03, 0.25, 0.03]);             // 左の糸
+      P.b(M, -1.5, 3.03, 0, 1.0, 1.01, 0.05, 'paint', 0xc0332a, [0.2, 0.2, 0.05]);  // 赤い正方形
+      P.b(M, 1.35, 4.11, 0, 0.03, 0.41, 0.03, m, mc, [0.03, 0.2, 0.03]);
+      P.b(M, 1.35, 4.07, 0, 1.7, 0.04, 0.05, m, mc, [0.3, 0.04, 0.05]);               // 右の小さい腕
+      P.b(M, 0.6, 3.72, 0, 0.03, 0.36, 0.03, m, mc, [0.03, 0.18, 0.03]);
+      P.b(M, 0.6, 2.52, 0, 0.5, 1.21, 0.05, 'paint', 0xe2b02a, [0.25, 0.2, 0.05]);    // 黄色の縦長
+      P.b(M, 2.1, 3.77, 0, 0.03, 0.31, 0.03, m, mc, [0.03, 0.16, 0.03]);
+      P.b(M, 2.1, 3.3, 0, 0.6, 0.48, 0.05, 'paint', 0x24478a, [0.2, 0.24, 0.05]);    // 青の板
+      P.b(M, -0.35, 4.25, 0, 0.03, 0.27, 0.03, m, mc, [0.03, 0.14, 0.03]);
+      P.b(M, -0.35, 4.2, 0, 1.0, 0.05, 0.7, 'paint', 0x1d1d20, [0.25, 0.05, 0.25]);   // 黒い水平の板(下から 見上げる)
+    },
+    // 天井から さげた 展覧会の幕(大きな色の面2つ)。上の金属の棒が 天井に つく。下を撃つと ちぎれて落ちる
+    mu_banner(K, P, o) {
+      const B = K.body('banner', { stick: true, snd: 'soft', landSnd: 'soft' }), w = o.w || 1.1, h = o.h || 2.4, top = 5.2;
+      P.b(B, 0, top - 0.07, 0, w + 0.1, 0.07, 0.07, 'metal', 0x2a2b2e, [(w + 0.1) / 2, 0.07, 0.07]);
+      const c = o.c || [0xb8302a, 0xf0ece2];
+      P.b(B, 0, top - 0.07 - h * 0.62 + 0.012, 0, w, h * 0.62, 0.03, 'fabric', c[0], [w / 4, h * 0.62 / 7, 0.03]);
+      P.b(B, 0, top - 0.07 - h + 0.012, 0, w, h * 0.38, 0.03, 'fabric', c[1], [w / 4, h * 0.38 / 4, 0.03]);
+      P.b(B, 0, top - 0.07 - h - 0.04 + 0.012, 0, w + 0.06, 0.05, 0.05, 'metal', 0x2a2b2e, [(w + 0.06) / 2, 0.05, 0.05]);
     },
     // 額(色の面の抽象模様)。壁に貼りつく。o.w o.h、o.k で模様をかえる
     mu_frame(K, P, o) {
@@ -200,6 +203,8 @@ export default {
     // まん中: ベンチと 吊りオブジェ
     ['mu_bench', 0, -6.95, 0, { w: 1.9 }],
     ['mu_mobile', 0, -6.6, 0],
+    // 天井から さげた 幕(左右)
+    ['mu_banner', -2.45, -9.4, 0, { c: [0x24478a, 0xe9e4d8] }], ['mu_banner', 2.45, -9.4, 0, { c: [0xb8302a, 0xe9e4d8] }],
     ['mu_tower', -1.95, -8.7, 0],
     ['mu_case', 1.7, -8.4, 0, { w: 1.1, v: ['bowl', 'jar', 'bottle'], c: 2 }],
     ['mu_ped', 1.75, -6.05, 0, { color: 0x2f5d6a, band: 0xd9c27a, h: 0.8 }],

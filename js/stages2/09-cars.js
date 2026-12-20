@@ -1,244 +1,245 @@
-// 9面「高級車のショールーム」(v2)。夕方の大きなガラス窓・つやのある大理石の床・オリジナルの形の高級スポーツカー4台。
-//   少し高い所から見下ろす: 手前に赤いクーペ(正面を こちらに・右の横腹が見える)→ まん中の回転台に黄色いウェッジ(横向き)
-//   → 奥の 2階の台に 白と黒の2台(正面を こちらに)→ いちばん奥に 夕焼けの光る壁
-//   車は実在の車種に似せない。物の名前は cr_ で始める
-//   車体の作り: 細かい升目ではなく、うすく長い板(高さ 7cm)を 下から少しずつ ずらして重ねる(等高線の模型のように)。
-//     1枚1枚が長く大きいので、つやのある1枚の車体に見える。板は大きく切るので 1発で ごっそり欠ける。
-//     窓は 前・左・右・後ろが 別々に 一度に割れる。割れると 中の座席が見え、支えを失った屋根が 中へ落ちる。
+// 9面「高級車のショールーム」(v2)。夕方の大きなガラス窓・つやのある大理石の床。
+//   まん中の回転台に オリジナルの高級スポーツカー 1台(実在の車種に似せない)。まわりに 受付・パンフレットの台・タイヤの展示・ガラスの壁・2階のラウンジ。
+//   物の名前は cr_ で始める。車は props の cr_car 1つ(ほかの場所にも置ける)
+//
+// 車の作り: 上から見た 細かい升目(横 0.1m × 前後 0.08m)ごとに、なめらかな式で 高さを決めた 縦の柱を立てる。
+//   となりの柱との 高さの差は 数cm なので、継ぎ目のない 1枚の曲面に見える(レゴのような段にならない)。
+//   車体は 部品ごとに 別の物: 骨組み(芯)・ボンネット・トランク・ドア左右・前後のバンパー・ミラー・ホイールのふた・タイヤ・ガラス5枚・ライト。
+//   当てるたびに 部品が 1つずつ 外れて落ち、ガラスは 細かく 割れて飛び、最後に 骨組みが 崩れる。車体は つやのある塗装(paint・いちばん かたい)。
 const lerp = (pts, t) => {
   if (t <= pts[0][0]) return pts[0][1];
   for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) { const [a, ya] = pts[i - 1], [b, yb] = pts[i]; return ya + (yb - ya) * (t - a) / (b - a); }
   return pts[pts.length - 1][1];
 };
-// 車の形(t = 0 が後ろ、1 が前。数字は 高さ m)
-//   hood: 車体の上の線(ボンネット・トランク)/ roof: 屋根の線 / fo, ro: 前・後ろのはみ出し(車軸まで)
-//   cpil: ここより後ろの 横の窓は 車体の色(太い後ろの柱)/ intake: 後ろのタイヤの前に 黒い空気の取り入れ口 / wing: 後ろの羽
-const STYLE = {
-  // ボンネットと トランクは ほぼ平ら(大きな1枚に見せる)。前と後ろの はしだけ 板を少しずつ ずらして 丸く下げる
-  gt: { hood: [[0, 0.5], [0.02, 0.62], [0.05, 0.71], [0.09, 0.77], [0.14, 0.8], [0.86, 0.8], [0.91, 0.76], [0.95, 0.69], [0.98, 0.6], [1, 0.48]],
-    roof: [[0.14, 0.8], [0.22, 0.93], [0.31, 1.06], [0.4, 1.14], [0.5, 1.15], [0.57, 1.07], [0.66, 0.8]],
-    cpil: 0.29, fo: 0.98, ro: 0.86, clear: 0.12, wing: false, fender: [[0.55, 0.42], [0.48, 0.48]] },
-  // くさび形: 前へ向かって まっすぐ低くなる。後ろは 高く平ら
-  wedge: { hood: [[0, 0.56], [0.03, 0.68], [0.07, 0.76], [0.12, 0.8], [0.5, 0.8], [0.6, 0.73], [0.8, 0.63], [0.95, 0.54], [1, 0.42]],
-    roof: [[0.18, 0.8], [0.27, 0.96], [0.35, 1.06], [0.45, 1.08], [0.51, 1.01], [0.6, 0.79]],
-    cpil: 0.3, fo: 1.0, ro: 0.92, clear: 0.1, wing: true, intake: true, fender: [[0.45], [0.6, 0.42]] },
-};
-const DARK = 0x0d0e10, CHROME = 0xd8dce2;
-const BODY = 'ceramic';   // 車体の板: つやのある 陶器の材料(色がそのまま出る・1〜2発で割れる)。音は 車の つぶれる音を重ねる
-const TH = 0.07;          // 板1枚の高さ
-const SW = 0.3;           // 横の板(ドア・フェンダー)のはば
+const sstep = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const DARK = 0x0d0e10, TRIM = 0x1a1b1e, CHROME = 0xd8dce2;
 
-// 丸い板(八角形に近い形)を 横向き(y-z の面)に置く。x0〜x1 の厚み
-function disc(P, B, x0, x1, yc, zc, r, mat, col) {
-  const q = r * 0.72, t = r - q, w = x1 - x0, xc = (x0 + x1) / 2;
-  P.b(B, xc, yc - q, zc, w, q * 2, q * 2, mat, col, [w, q, q]);
-  for (const s of [-1, 1]) {
-    P.b(B, xc, yc - r * 0.55, zc + s * (q + t / 2), w, r * 1.1, t, mat, col, [w, r * 1.1, t]);
-    P.b(B, xc, s > 0 ? yc + q : yc - r, zc, w, t, r * 1.1, mat, col, [w, t, r * 1.1]);
-  }
-}
-// タイヤ1本: 太い黒いゴム + 銀の円盤のホイール(2段・まん中も銀)。sx = 外側の向き
-function wheel(K, P, xc, az, sx, R, rim) {
-  const T = K.body('cr_tire', { snd: 'car_crush' }), hw = 0.13, xo = xc + sx * hw;
-  disc(P, T, xc - hw, xc + hw, R, az, R, 'rubber', 0x141416);
-  // ホイール(タイヤの外の面に 貼りつける・少しだけ 出す)
-  const a = sx > 0 ? xo - 0.012 : xo - 0.018, b = sx > 0 ? xo + 0.018 : xo + 0.012;
-  disc(P, T, a, b, R, az, R * 0.66, 'paint', rim);
-  const a2 = sx > 0 ? b - 0.012 : a - 0.012, b2 = sx > 0 ? b + 0.012 : a + 0.012;
-  disc(P, T, a2, b2, R, az, R * 0.3, 'paint', 0xd6dae0);
-}
-
-// 車1台。正面が +z。o: { L, W, style, color, roof(屋根の色), glass, rim, leather, wingColor }
-function car(K, P, o) {
-  const S = STYLE[o.style || 'gt'], L = o.L || 4.6, W = o.W || 2.0, col = o.color, roofCol = o.roof || col;
-  const R = 0.34, yb = S.clear, Z = (t) => -L / 2 + t * L, T = (z) => (z + L / 2) / L;
-  const zf = L / 2 - S.fo, zr = -L / 2 + S.ro, ra = R + 0.07;
-  const rf = S.roof[0][0], rb = S.roof[S.roof.length - 1][0];
-  const top = (t) => Math.max(lerp(S.hood, t), t >= rf && t <= rb ? lerp(S.roof, t) : 0);
-  const C = K.body('cr_car', { once: 'car_alarm', snd: 'car_crush' });
-  const RF = K.body('cr_roof', { snd: 'car_crush' });
-  const GL = { f: K.body('cr_windshield', { shatter: true, snd: 'glass_big' }), b: K.body('cr_rearglass', { shatter: true, snd: 'glass_big' }),
-    l: K.body('cr_sideglass', { shatter: true, snd: 'glass_big' }), r: K.body('cr_sideglass', { shatter: true, snd: 'glass_big' }) };
-  const tint = o.glass || 0x16202a;
-  // 1) 板の一覧を作る(高さごとに: どこからどこまで・車体か窓か)
-  const NS = 400, layers = [];
-  for (let y = yb; ; y += TH) {
-    const ym = y + TH / 2; let segs = [], cur = null;
-    for (let i = 0; i <= NS; i++) {
-      const t = i / NS, on = top(t) >= ym, kind = lerp(S.hood, t) >= ym ? 'B' : 'G';
-      if (on && cur && cur.k === kind) cur.t1 = t;
-      else if (on) { cur = { k: kind, t0: t, t1: t }; segs.push(cur); }
-      else cur = null;
-    }
-    segs = segs.filter((s) => (s.t1 - s.t0) * L > 0.05);
-    if (!segs.length) break;
-    layers.push({ y, ym, segs, a: Z(segs[0].t0), b: Z(segs[segs.length - 1].t1) });
-  }
-  const nL = layers.length;
-  // 車体のはば(上ほど 細く・丸く)と 窓のはば(上ほど 内へ)
-  const wAt = (ym) => W - Math.max(0, ym - 0.6) * 1.4 - (ym < yb + TH ? 0.08 : 0);
-  const gw0 = layers.find((l) => l.segs.some((s) => s.k === 'G'));
-  const yBelt = gw0 ? gw0.y : 0.85, wgAt = (ym) => W - 0.5 - (ym - yBelt) * 0.95;
-  // 中の部屋(座席のある所): いちばん下の窓の板の 前後から 少し内側
-  const gs = gw0 ? gw0.segs.filter((s) => s.k === 'G') : [];
-  const zc0 = gs.length ? Z(gs[0].t0) + 0.28 : 0, zc1 = gs.length ? Z(gs[gs.length - 1].t1) - 0.3 : 0, floorY = yb + TH * 4;
-  // 2) 足(車軸の所の 黒い台。タイヤの内側で 床まで)
-  for (const az of [zf, zr]) P.b(C, 0, 0, az, W - 0.8, yb, 0.4, 'metal', DARK, [(W - 0.8) / 2, yb, 0.4]);
-  // 3) 車体の板
-  const ce = 0.13;   // 角を丸く: 横の板は 前後の はしから 少し内側で止める
-  layers.forEach((Ly, k) => {
-    const { y, ym } = Ly, w = wAt(ym), wi = w - 2 * SW, dark = k === 0;
-    const colB = dark ? DARK : col, matB = dark ? 'plastic' : BODY;
-    for (let si = 0; si < Ly.segs.length; si++) {
-      const sg = Ly.segs[si]; if (sg.k !== 'B') continue;
-      let z0 = Z(sg.t0), z1 = Z(sg.t1);
-      if (k === 0) { z0 += 0.06; z1 -= 0.06; }
-      // 板は 大きく切る(升目の線が 目立たないように: 横は 半分ずつ、前後は 約0.9m)
-      const cuts = [];
-      for (const az of [zf, zr]) {
-        const dy = ym - R; if (dy > ra) continue;
-        const hl = dy < 0 ? ra : Math.sqrt(ra * ra - dy * dy); cuts.push([az - hl, az + hl]);
-      }
-      const hollow = ym > floorY && zc1 > zc0 && z0 < zc0 && z1 > zc1;
-      const air = S.intake && ym > 0.36 && ym < 0.64 && !dark;
-      const isFirst = si === 0 || Ly.segs[si - 1].k !== 'B', isLast = si === Ly.segs.length - 1 || Ly.segs[si + 1].k !== 'B';
-      if (!cuts.length && !hollow && !air) {   // 上の方の板: はば いっぱいの 1枚(前後の はしだけ 少し細く)
-        const e0 = isFirst ? ce : 0, e1 = isLast ? ce : 0;
-        if (z1 - z0 > e0 + e1 + 0.1) {
-          P.b(C, 0, y, (z0 + e0 + z1 - e1) / 2, w, TH, z1 - e1 - z0 - e0, matB, colB, [w / 2, TH, 1.6]);
-          if (e0) P.b(C, 0, y, z0 + e0 / 2, wi, TH, e0, matB, colB, [wi / 2, TH, e0]);
-          if (e1) P.b(C, 0, y, z1 - e1 / 2, wi, TH, e1, matB, colB, [wi / 2, TH, e1]);
-        } else P.b(C, 0, y, (z0 + z1) / 2, wi, TH, z1 - z0, matB, colB, [wi / 2, TH, 0.9]);
-        continue;
-      }
-      // 下の方の板: まん中の板 + 横の板(タイヤの所は 丸くあける・座席の所は まん中を くりぬく)
-      const parts = hollow ? [[z0, zc0], [zc1, z1]] : [[z0, z1]];
-      for (const [a, b] of parts) if (b - a > 0.04) P.b(C, 0, y, (a + b) / 2, wi, TH, b - a, matB, colB, [wi / 2, TH, 0.9]);
-      let pieces = [[z0 + (isFirst ? ce : 0), z1 - (isLast ? ce : 0)]];
-      for (const [c0, c1] of cuts) pieces = pieces.flatMap(([a, b]) => (c1 <= a || c0 >= b) ? [[a, b]] : [[a, c0], [c1, b]].filter(([p, q]) => q - p > 0.05));
-      for (const [a, b] of pieces) for (const sx of [-1, 1]) {
-        const xc = sx * (w / 2 - SW / 2);
-        if (air) {   // 後ろのタイヤの前を 黒く(空気の取り入れ口)
-          const i0 = zr + ra + 0.1, i1 = zr + ra + 0.75;
-          const seg = [[a, Math.min(b, i0), colB, matB], [Math.max(a, i0), Math.min(b, i1), DARK, 'plastic'], [Math.max(a, i1), b, colB, matB]];
-          for (const [p, q, cc, mm] of seg) if (q - p > 0.04) P.b(C, xc, y, (p + q) / 2, SW, TH, q - p, mm, cc, [SW, TH, 0.9]);
-        } else P.b(C, xc, y, (a + b) / 2, SW, TH, b - a, matB, colB, [SW, TH, 0.9]);
-      }
-      // 角を丸くした所の 内側(まん中の板のはば だけ 前後へ出る)は まん中の板が 受け持つ
-    }
-  });
-  // 4) 窓(4枚のガラスの殻)と 屋根
-  const glassL = layers.map((l) => l.segs.filter((s) => s.k === 'G').map((s) => [Z(s.t0), Z(s.t1)])).map((g) => g.length ? [g[0][0], g[g.length - 1][1]] : null);
-  let lastG = -1; glassL.forEach((g, k) => { if (g) lastG = k; });
-  for (let k = 0; k < nL; k++) {
-    const g = glassL[k]; if (!g) continue;
-    const Ly = layers[k], { y, ym } = Ly, wg = wgAt(ym), [a, b] = g;
-    if (k === lastG) {   // 屋根(いちばん上の板)
-      P.b(RF, 0, y, (a + b) / 2, wg, TH, b - a, 'paint', roofCol, [wg / 2, TH, 0.7]);
+// タイヤ1本(横から見て 丸い: 細かい升目で 円を作る)+ ホイール(銀の5本スポーク・奥は暗い)+ まん中のふた
+//   xc = タイヤのまん中の x、az = 車軸の z、sx = 外側の向き、R = 半径、y0 = 下の高さ
+function tire(K, P, xc, az, sx, R, o) {
+  const T = K.body('cr_tire', { snd: 'car_crush' }), RIM = K.body('cr_rim', { stick: true, snd: 'metal' }), CAP = K.body('cr_cap', { stick: true, snd: 'gold_clang' });
+  const hw = o.tw || 0.13, n = 14, c = 2 * R / n, y0 = o.y0 || 0, xo = xc + sx * hw, xi = xc - sx * hw;
+  const span = (a, b) => [Math.min(a, b), Math.max(a, b)];
+  for (let jy = 0; jy < n; jy++) for (let jz = 0; jz < n; jz++) {
+    const yc = (jy + 0.5) * c, zc = az - R + (jz + 0.5) * c, dy = yc - R, dz = zc - az, r = Math.hypot(dy, dz);
+    if (r > R - c * 0.25) continue;
+    if (r > R * 0.69) {   // ゴム(外のふちは 少し内へ丸める)
+      const bulge = r > R * 0.9 ? 0.015 : 0;
+      P.b(T, xc, y0 + jy * c, zc, 2 * hw - bulge * 2, c, c, 'rubber', r > R * 0.82 ? 0x121214 : 0x1c1c1f, 1);
       continue;
     }
-    const up = glassL[k + 1] || [a + 0.3, b - 0.3];
-    const df = Math.max(0.14, b - up[1] + 0.09), dbk = Math.max(0.14, up[0] - a + 0.09);
-    const dF = k === 0 || !glassL[k - 1] ? Math.max(df, 0.36) : df, dB = k === 0 || !glassL[k - 1] ? Math.max(dbk, 0.36) : dbk;
-    // 前のガラス(はば いっぱい)・後ろのガラス(はば いっぱい)
-    const bodyFront = Ly.segs.some((s) => s.k === 'B' && Z(s.t0) >= b - 0.02), bodyBack = Ly.segs.some((s) => s.k === 'B' && Z(s.t1) <= a + 0.02);
-    P.b(GL.f, 0, y, b - dF / 2, wg, TH, dF, 'paint', tint, [wg / 2, TH, dF]);
-    P.b(GL.b, 0, y, a + dB / 2, wg, TH, dB, 'paint', tint, [wg / 2, TH, dB]);
-    // 横: 後ろの柱(車体の色)+ 横のガラス
-    const zp = Z(S.cpil);
-    for (const sx of [-1, 1]) {
-      const xc = sx * (wg / 2 - 0.03), s0 = a + dB, s1 = b - dF;
-      if (s1 - s0 < 0.05) continue;
-      if (zp > s0 + 0.05) P.b(RF, xc, y, (s0 + Math.min(zp, s1)) / 2, 0.06, TH, Math.min(zp, s1) - s0, 'paint', roofCol, [0.06, TH, 0.8]);
-      if (s1 > Math.max(zp, s0) + 0.05) { const q0 = Math.max(zp, s0); P.b(sx < 0 ? GL.l : GL.r, xc, y, (q0 + s1) / 2, 0.06, TH, s1 - q0, 'paint', tint, [0.06, TH, 0.8]); }
-    }
-    void bodyFront; void bodyBack;
+    // ホイール: リム(外の輪)・スポーク5本・まん中 は 銀、ほかは 奥の暗い所
+    const ang = Math.atan2(dy, dz), f = (((ang / (2 * Math.PI)) * 5 + 10.08) % 1);
+    const silver = r > R * 0.58 || r < R * 0.2 || f < 0.2;
+    if (silver) { const [a, b] = span(xi + sx * 0.02, xo + sx * (r > R * 0.58 ? 0.006 : 0.012)); P.b(RIM, (a + b) / 2, y0 + jy * c, zc, b - a, c, c, 'chrome', r > R * 0.58 ? 0xc4c8ce : (o.rim || 0xdde1e6), 1); }
+    else { const [a, b] = span(xi, xo - sx * 0.05); P.b(T, (a + b) / 2, y0 + jy * c, zc, b - a, c, c, 'rubber', 0x222326, 1); }
   }
-  // 5) 中: 床の黒いじゅうたん・2つの座席・ダッシュボード・ハンドル(窓が割れると見える)
-  if (zc1 > zc0) {
-    const IN = K.body('cr_seat', { snd: 'soft' }), lth = o.leather || 0x6a3a22, wi = wAt(floorY + 0.1) - 2 * SW;
-    for (const sx of [-1, 1]) {
-      const xs = sx * wi * 0.24, zs = zc0 + (zc1 - zc0) * 0.38;
-      P.b(IN, xs, floorY, zs, 0.44, 0.14, 0.48, 'fabric', lth, [0.22, 0.14, 0.24]);
-      P.b(IN, xs, floorY, zs - 0.3, 0.44, 0.5, 0.12, 'fabric', lth, [0.22, 0.25, 0.12]);
-      P.b(IN, xs, floorY + 0.5, zs - 0.3, 0.26, 0.14, 0.1, 'fabric', lth, 1);
+  // ブレーキ(スポークの奥に 色つきの はさみ)
+  { const [a, b] = span(xo - sx * 0.07, xo - sx * 0.045); P.b(T, (a + b) / 2, y0 + R + R * 0.22, az - R * 0.38, b - a, R * 0.28, R * 0.2, 'paint', o.caliper || 0xd4a640, 1); }
+  // まん中の ふた(金色の小さな丸)
+  { const [a, b] = span(xo, xo + sx * 0.022); P.b(CAP, (a + b) / 2, y0 + R - 0.045, az, b - a, 0.09, 0.09, 'gold', o.cap || 0xd4a640, 1);
+    const [a2, b2] = span(xo + sx * 0.018, xo + sx * 0.03); P.b(CAP, (a2 + b2) / 2, y0 + R - 0.025, az, b2 - a2, 0.05, 0.05, 'paint', 0x111214, 1); }
+}
+
+// 車1台。正面が +z。o: { color, glass, leather, rim, caliper, roof }
+function car(K, P, o) {
+  const L = 4.7, W = 2.0, R = 0.35, yb = 0.12, zf = 1.43, zr = -1.45, ra = R + 0.08;
+  const dx = 0.1, dz = 0.08, nx = Math.round(W / dx), nz = Math.round(L / dz);
+  const col = o.color || 0xb3101c, tint = o.glass || 0x1c2833;
+  const T = (z) => (z + L / 2) / L, gss = (d) => Math.exp(-(d / 0.6) * (d / 0.6));
+  const bump = (z) => Math.max(gss(z - zf), gss(z - zr));
+  // 形は「平らな面+くっきりした角」で作る(箱で 曲面を まねると 段々の しま模様に なるため)。
+  //   ボンネット・トランク・屋根は 平ら、横は まっすぐ立つ。角だけ 2〜3段 落として 丸く見せる
+  // 上から見た 車のはば(前後の 角は 段で 落とす・タイヤの所は 少し ふくらむ)
+  const inF = (z) => Math.max(...[zf, zr].map((az) => (Math.abs(z - az) < 0.62 ? 1 : 0)));
+  const hwAt = (z) => lerp([[0, 0.84], [0.02, 0.9], [0.05, 0.94], [0.9, 0.94], [0.955, 0.9], [0.985, 0.82], [1, 0.74]], T(z)) + 0.04 * inF(z);
+  // まん中の 車体の上の線(後ろ→前): 平らな トランク → 平らで 長い ボンネット → 前の はしだけ 落とす
+  const hcAt = (z) => lerp([[0, 0.66], [0.025, 0.72], [0.06, 0.76], [0.62, 0.76], [0.66, 0.74], [0.95, 0.72], [0.975, 0.68], [1, 0.64]], T(z));
+  // 車体の上の高さ: 横の はしで 2段 落とす(肩)。タイヤの上は 1段 高い(くっきりした フェンダー)
+  const hbAt = (ax, z) => { const hw = hwAt(z), u = ax / hw; let h = hcAt(z); if (u > 0.9) h -= 0.04; if (u > 0.97) h -= 0.04; return h; };
+  // ガラスの屋根の線: 前のガラスは 寝かせ、屋根は 低く 平ら、後ろへ なだらかに 下がる(ファストバック)
+  const ROOF = [[0.08, 0.76], [0.16, 0.82], [0.24, 0.89], [0.32, 0.97], [0.4, 1.04], [0.44, 1.08], [0.54, 1.08], [0.58, 1.02], [0.62, 0.94], [0.655, 0.84], [0.67, 0.78]];
+  const CW = 0.72;   // 屋根の はば(半分)
+  const htAt = (ax, z) => { const t = T(z); if (t < 0.08 || t > 0.67) return 0; return lerp(ROOF, t) - (ax > CW - 0.12 ? 0.04 : 0); };
+  const floorY = 0.3, cab = (ax, t) => ax < 0.6 && t > 0.3 && t < 0.6;
+  const archTop = (ax, z) => { const hw = hwAt(z); if (ax < hw - 0.4) return 0; let y = 0; for (const az of [zf, zr]) { const d = z - az; if (Math.abs(d) < ra) y = Math.max(y, R + Math.sqrt(ra * ra - d * d)); } return y; };
+
+  const C = K.body('cr_car', { once: 'car_alarm', snd: 'car_crush' });            // 骨組み(芯)
+  const HOOD = K.body('cr_hood', { snd: 'car_crush' }), TRUNK = K.body('cr_trunk', { snd: 'car_crush' });
+  const DOOR = { '-1': K.body('cr_door', { snd: 'car_crush' }), '1': K.body('cr_door', { snd: 'car_crush' }) };
+  const BF = K.body('cr_bumper', { stick: true, snd: 'car_crush' }), BR = K.body('cr_bumper', { stick: true, snd: 'car_crush' });
+  const gl = (nm) => K.body(nm, { shatter: true, stick: true, snd: 'glass_big' });
+  const GW = gl('cr_windshield'), GR = gl('cr_roofglass'), GB = gl('cr_rearglass'), GS = { '-1': gl('cr_sideglass'), '1': gl('cr_sideglass') };
+  const gcell = [0.1, 0.08, 0.08];   // ガラスは 小さく切る(割れると 細かい破片が たくさん)
+  const SEAM = K.body('cr_seam', { stick: true, snd: 'plastic' }), RAIL = K.body('cr_roofrail', { stick: true, snd: 'car_crush' }), FEN = K.body('cr_fender', { stick: true, snd: 'car_crush' });
+  // 床下(前の車軸から 後ろの車軸まで 続く 黒い台)。片方の足が欠けても 車ぜんぶが すぐ倒れないように 長く支える
+  P.b(C, 0, 0, (zf + zr) / 2, W - 0.84, yb, zf - zr + 0.4, 'metal', DARK, [0.58, yb, 0.5]);
+
+  // 柱は いったん 集めて、同じ物・同じ高さ・同じ色の となり同士を 大きな1つの箱に まとめる
+  //   (高さは 2cm きざみ → 広い面は 継ぎ目のない 1枚になり、曲面は 2cm の 細い等高線だけになる)
+  const Q = 0.02, q = (v) => Math.round(v / Q) * Q, qg = (v) => Math.round(v / 0.01) * 0.01, segs = new Map(), bid = new Map();
+  const seg = (B, i, j, y0, y1, mat, cc, cell) => {
+    y0 = qg(y0); y1 = qg(y1); if (y1 - y0 < 0.008) return;
+    if (!bid.has(B)) bid.set(B, bid.size);
+    const key = bid.get(B) + '|' + y0.toFixed(2) + '|' + y1.toFixed(2) + '|' + mat + '|' + cc;
+    let g = segs.get(key); if (!g) segs.set(key, g = { B, y0, y1, mat, cc, cell, set: new Set() });
+    g.set.add(i * 1000 + j);
+  };
+  const edgeZ = {};   // x ごとの いちばん前・後ろ(ライト・グリルを貼る)
+  const topAt = {};   // (i, j) → 車体の上の高さ
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const x = -W / 2 + (i + 0.5) * dx, z = -L / 2 + (j + 0.5) * dz, ax = Math.abs(x), t = T(z), sx = x < 0 ? -1 : 1;
+    const hw = hwAt(z); if (ax > hw) continue;
+    const at = archTop(ax, z), ybot = q(Math.max(yb, at));
+    let h = q(hbAt(ax, z)); if (at) h = Math.max(h, q(ybot + 0.06));   // タイヤの上は 輪に そって ふくらむ(フェンダー)
+    topAt[i + ',' + j] = q(h);
+    const e = edgeZ[i] || (edgeZ[i] = { f: -9, b: 9 }); e.f = Math.max(e.f, z + dz / 2); e.b = Math.min(e.b, z - dz / 2);
+    const outer = ax > hw - 0.1;
+    const put = (B, y0, y1, mat, cc) => seg(B, i, j, y0, y1, mat, cc, null);
+    // 前後のバンパー(はしの 3列): 下は 黒いあご、上は 車体の色
+    if (t > 0.945 || t < 0.04) {
+      const B = t > 0.5 ? BF : BR, lip = Math.min(h, ybot + 0.09);
+      put(B, ybot, lip, 'plastic', TRIM); put(B, lip, h, 'paint', col); continue;
     }
-    const zd = zc1 - 0.12, hd = Math.max(0.1, yBelt - floorY - 0.04);
-    P.b(IN, 0, floorY, zd, wi - 0.04, hd, 0.22, 'plastic', 0x1a1b1e, [wi / 3, hd, 0.22]);
-    P.b(IN, -wi * 0.24, floorY + hd - 0.2, zd - 0.13, 0.3, 0.2, 0.04, 'plastic', 0x2a2b2e, 1);   // ハンドル
+    // 下のすき間の 黒い帯(横の はし・タイヤの間)
+    const skirtTop = outer && !at ? 0.27 : ybot;
+    if (skirtTop > ybot) put(C, ybot, skirtTop, 'plastic', TRIM);
+    const y0 = Math.max(ybot, skirtTop);
+    // ドア(横の はしの列・前後の タイヤの間)
+    if (outer && t > 0.33 && t < 0.62 && !at) {
+      put(DOOR[sx], y0, h - 0.025, 'paint', col);
+      put(DOOR[sx], h - 0.025, h, 'chrome', CHROME);   // 窓の下の 銀の線
+      continue;
+    }
+    if (at) { put(FEN, y0, h, 'paint', col); continue; }   // タイヤの上の フェンダー(輪に そった 弧。別の部品)
+    if (cab(ax, t)) { put(C, y0, floorY, 'fabric', 0x16171a); continue; }   // 中の床(黒い じゅうたん)
+    // ボンネット・トランク(上の 6cm の板)・残りは 骨組み
+    const skin = !outer && t > 0.64 ? HOOD : !outer && t < 0.17 && t > 0.04 ? TRUNK : null;
+    if (skin) { put(C, y0, h - 0.06, 'paint', col); put(skin, h - 0.06, h, 'paint', col); }
+    else put(C, y0, h, 'paint', col);
   }
-  // 6) 前: 細くするどいライト(左右 別々に一度に割れる)・光る線・黒いグリル / 後ろ: 横いっぱいの赤いライト
-  const yN = yb + TH;   // グリルの高さ
-  const front = (k) => layers[k] ? Math.max(...layers[k].segs.filter((s) => s.k === 'B').map((s) => Z(s.t1))) : 0;
-  const back = (k) => layers[k] ? Math.min(...layers[k].segs.filter((s) => s.k === 'B').map((s) => Z(s.t0))) : 0;
-  const kh = layers.findIndex((l) => l.segs.length && l.b < L / 2 - 0.15) - 1;   // ライトの高さ(前の はしが 下がりはじめる 少し下)
-  const kL = Math.max(2, Math.min(nL - 3, kh > 0 ? kh : 4));
+  // ガラスの屋根(柱の上に 屋根の線まで)。横の 1列は 横の窓(前後の はしは 車体の色の 細い柱)
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const x = -W / 2 + (i + 0.5) * dx, z = -L / 2 + (j + 0.5) * dz, ax = Math.abs(x), t = T(z), sx = x < 0 ? -1 : 1;
+    if (ax > CW) continue;
+    const h = topAt[i + ',' + j]; if (h == null) continue;
+    const ht = qg(htAt(ax, z)); if (ht < h + 0.03) continue;
+    const g = (B, y0, y1, mat, cc, cl) => seg(B, i, j, y0, y1, mat, cc, cl);
+    if (ax > CW - 0.12) {   // 横の列
+      if (t > 0.31 && t < 0.585) { g(C, h, h + 0.04, 'plastic', TRIM, null); g(GS[sx], h + 0.04, ht - 0.04, 'paint', tint, gcell); g(RAIL, ht - 0.04, ht, 'paint', o.roof || TRIM, null); }
+      else g(C, h, ht, 'paint', t < 0.31 ? col : o.roof || TRIM, null);   // 後ろの太い柱(車体の色)・前の細い柱(黒)
+      continue;
+    }
+    const sk = 0.085;
+    if (t >= 0.545) g(GW, ht - sk, ht, 'paint', tint, gcell);
+    else if (t >= 0.39) g(GR, ht - sk, ht, 'paint', tint, gcell);
+    else if (t >= 0.16) g(GB, ht - sk, ht, 'paint', tint, gcell);
+    else g(C, h, ht, 'paint', col, null);
+  }
+  // まとめて 置く: 前後に のばし、そのあと 横に のばす(長方形)
+  for (const g of segs.values()) {
+    const left = new Set(g.set), cl = g.cell || [0.22, Math.max(0.06, Math.min(0.3, g.y1 - g.y0)), 0.26];
+    const keys = [...left].sort((a, b) => a - b);
+    for (const k0 of keys) {
+      if (!left.has(k0)) continue;
+      const i0 = Math.floor(k0 / 1000), j0 = k0 % 1000; let j1 = j0;
+      while (left.has(i0 * 1000 + j1 + 1)) j1++;
+      let i1 = i0;
+      for (;;) { let ok = true; for (let j = j0; j <= j1; j++) if (!left.has((i1 + 1) * 1000 + j)) { ok = false; break; } if (!ok) break; i1++; }
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) left.delete(i * 1000 + j);
+      const x0 = -W / 2 + i0 * dx, x1 = -W / 2 + (i1 + 1) * dx, z0 = -L / 2 + j0 * dz, z1 = -L / 2 + (j1 + 1) * dz;
+      P.b(g.B, (x0 + x1) / 2, g.y0, (z0 + z1) / 2, x1 - x0, g.y1 - g.y0, z1 - z0, g.mat, g.cc, cl);
+    }
+  }
+  // 継ぎ目の線(ドアの前後・ボンネットの後ろ)
+  const zAt = (t) => -L / 2 + t * L;
+  for (const sx of [-1, 1]) for (const t of [0.33, 0.62]) {
+    const z = zAt(t), hw = hwAt(z), ax = Math.floor(hw / dx - 0.5) * dx + dx / 2 + dx / 2, h = hbAt(hw - 0.05, z);
+    P.b(SEAM, sx * (ax - 0.006), 0.28, z, 0.018, h - 0.31, 0.012, 'plastic', 0x050506, [0.018, 0.15, 0.012]);
+  }
+  for (let i = 0; i < nx; i++) {
+    const x = -W / 2 + (i + 0.5) * dx, ax = Math.abs(x), z = zAt(0.64) + 0.002; if (ax > 0.86) continue;
+    const h = hbAt(ax, z); P.b(SEAM, x, h - 0.012, z, dx, 0.016, 0.012, 'plastic', 0x050506, 1);
+  }
+  // ドアの取っ手(銀)
+  const DH = K.body('cr_handle', { stick: true, snd: 'metal' });
+  for (const sx of [-1, 1]) { const z = zAt(0.4), hw = hwAt(z), xe = Math.floor(hw / dx - 0.5) * dx + dx; P.b(DH, sx * (xe + 0.002), hbAt(hw - 0.05, z) - 0.12, z, 0.02, 0.025, 0.16, 'chrome', CHROME, 1); }
+
+  // 前: 細長い ライト(左右 別々に割れる)・まん中の グリル(黒い あみ+銀の枠)
+  const front = (i) => edgeZ[i] ? edgeZ[i].f : null, back = (i) => edgeZ[i] ? edgeZ[i].b : null;
   for (const sx of [-1, 1]) {
     const HL = K.body('cr_headlight', { shatter: true, stick: true, snd: 'glass_small' });
-    for (const [kk, inset, len] of [[kL, 0.2, 0.42], [kL - 1, 0.12, 0.34]]) {
-      const wv = wAt(layers[kk].ym), fz = front(kk);
-      P.b(HL, sx * (wv / 2 - inset - len / 2), layers[kk].y + 0.01, fz + 0.012, len, TH - 0.02, 0.025, 'lamp', 0xf4f8ff, 1);
+    for (let i = 0; i < nx; i++) {
+      const x = -W / 2 + (i + 0.5) * dx, ax = Math.abs(x); if (Math.sign(x) !== sx || ax < 0.42 || ax > 0.88) continue;
+      const zf0 = front(i); if (zf0 == null) continue;
+      const h = topAt[i + ',' + Math.round((zf0 - dz / 2 + L / 2) / dz - 0.5)] || 0.5;
+      const yL = h - 0.075 + (ax - 0.42) * 0.06;   // 外へ 少し上がる 細い線
+      P.b(HL, x, yL, zf0 + 0.002, dx, 0.035, 0.026, 'lamp', 0xf4f8ff, 1);
+      if (ax > 0.6) P.b(HL, x, yL - 0.045, zf0 + 0.001, dx, 0.014, 0.024, 'led', 0xffd27a, 1);   // 下の 細い 黄色の線
     }
-    const fz2 = front(kL - 2), wv2 = wAt(layers[kL - 2].ym);
-    P.b(HL, sx * (wv2 / 2 - 0.2 - 0.17), layers[kL - 2].y + 0.025, fz2 + 0.012, 0.34, 0.02, 0.02, 'led', 0xffd27a, 1);
   }
-  const F = K.body('cr_grille', { stick: true, snd: 'plastic' });
-  for (const kk of [1, 2]) { const fz = front(kk); P.b(F, 0, layers[kk].y + 0.005, fz + 0.012, 0.9, TH - 0.01, 0.025, 'plastic', DARK, [0.45, TH, 0.025]); }
-  P.b(F, 0, layers[2].y + TH * 0.45, front(2) + 0.03, 0.86, 0.012, 0.012, 'chrome', CHROME, [0.43, 0.012, 0.012]);
-  const kt = Math.max(2, nL > 6 ? layers.findIndex((l) => l.a > -L / 2 + 0.1) - 1 : 4);
+  const GRL = K.body('cr_grille', { stick: true, snd: 'plastic' });
+  for (let i = 0; i < nx; i++) {
+    const x = -W / 2 + (i + 0.5) * dx, ax = Math.abs(x); if (ax > 0.4) continue;
+    const zf0 = front(i);
+    P.b(GRL, x, 0.2, zf0, dx, 0.16, 0.03, 'plastic', 0x0a0a0c, 1);
+    for (const y of [0.24, 0.29]) P.b(GRL, x, y, zf0 + 0.012, dx, 0.01, 0.02, 'chrome', 0x9aa0a8, 1);   // あみの 横の線
+    P.b(GRL, x, 0.34, zf0 + 0.012, dx, 0.016, 0.02, 'chrome', CHROME, 1);   // 上の 銀の枠
+  }
+  // 後ろ: 横いっぱいの 赤い帯のライト・黒い ディフューザー・マフラー4本
   const TL = K.body('cr_taillight', { shatter: true, stick: true, snd: 'glass_small' });
-  { const kk = Math.max(2, kt), wv = wAt(layers[kk].ym), bz = back(kk); P.b(TL, 0, layers[kk].y + 0.015, bz - 0.012, wv - 0.3, TH - 0.03, 0.025, 'lamp', 0xff1a28, [(wv - 0.3) / 4, TH, 0.025]); }
+  for (let i = 0; i < nx; i++) {
+    const x = -W / 2 + (i + 0.5) * dx, ax = Math.abs(x), zb0 = back(i); if (zb0 == null || ax > 0.86) continue;
+    const h = topAt[i + ',' + Math.round((zb0 + dz / 2 + L / 2) / dz - 0.5)] || 0.5;
+    P.b(TL, x, h - 0.1, zb0 - 0.004, dx, 0.04, 0.036, 'lamp', ax > 0.7 ? 0xff2030 : 0xd0101c, 1);
+  }
   const EX = K.body('cr_exhaust', { stick: true, snd: 'metal' });
-  for (const x of [-0.42, -0.28, 0.28, 0.42]) P.b(EX, x, layers[1].y + 0.01, back(1) - 0.03, 0.1, 0.06, 0.06, 'chrome', CHROME, 1);
-  const topAt = (z) => { let h = yb; for (const l of layers) if (l.segs.some((s) => s.k === 'B' && Z(s.t0) <= z && Z(s.t1) >= z)) h = l.y + TH; return h; };
-  // 7) タイヤ4本
-  for (const az of [zf, zr]) for (const sx of [-1, 1]) wheel(K, P, sx * (W / 2 - 0.17), az, sx, R, o.rim || 0xbcc2ca);
-  // フェンダーの ふくらみ(タイヤの上の 横の板を 1〜2枚 重ねる)
-  if (S.fender) for (const [az, f] of [[zf, S.fender[0]], [zr, S.fender[1] || S.fender[0]]]) for (const sx of [-1, 1]) {
-    const B = K.body('cr_fender', { snd: 'car_crush' }); let h = topAt(az);
-    for (let i = 0; i < f.length; i++) {
-      const len = f[i] * 2, wv = wAt(h - TH / 2) - 0.02, sw = SW - i * 0.07;
-      P.b(B, sx * (wv / 2 - sw / 2 - i * 0.03), h, az, sw, TH * 0.8, len, BODY, col, [sw, TH, len / 2]); h += TH * 0.8;
-    }
+  for (const x of [-0.5, -0.36, 0.36, 0.5]) { const i = Math.floor((x + W / 2) / dx); P.b(EX, x, 0.19, back(i) - 0.018, 0.09, 0.07, 0.06, 'chrome', CHROME, 1); }
+  // ミラー(ドアの上の 前のはし。黒い足+車体の色の かさ)
+  for (const sx of [-1, 1]) {
+    const M = K.body('cr_mirror', { snd: 'car_crush' }), z = zAt(0.6) - 0.06, hw = hwAt(z), xe = Math.floor(hw / dx - 0.5) * dx + dx / 2, h = hbAt(xe, z);
+    P.b(M, sx * xe, h, z, 0.05, 0.08, 0.07, 'plastic', TRIM, 1);
+    P.b(M, sx * (xe + 0.09), h + 0.06, z - 0.01, 0.2, 0.1, 0.12, 'paint', col, 1);
+    P.b(M, sx * (xe + 0.09), h + 0.075, z - 0.075, 0.16, 0.07, 0.012, 'chrome', 0x9aa6b4, 1);   // 鏡
   }
-  // 8) ミラー・取っ手・後ろの羽
-  if (gs.length) {
-    const zm = Z(gs[gs.length - 1].t1) - 0.12, ym = topAt(zm), wm = wAt(ym - TH / 2);
-    for (const sx of [-1, 1]) {
-      const M = K.body('cr_mirror', { snd: 'car_crush' });
-      P.b(M, sx * (wm / 2 - 0.06), ym, zm, 0.08, 0.07, 0.1, 'plastic', DARK, 1);
-      P.b(M, sx * (wm / 2 + 0.04), ym + 0.05, zm, 0.16, 0.09, 0.12, BODY, col, 1);
-    }
-    const kd = layers.findIndex((l) => l.ym > 0.62);
-    const bs = kd > 0 ? layers[kd].segs.find((s) => s.k === 'B' && Z(s.t0) < zc0 + 0.2 && Z(s.t1) > zc0 + 0.6) : null, zh = zc0 + 0.4;
-    if (bs) { const H = K.body('cr_handle', { stick: true }); for (const sx of [-1, 1]) P.b(H, sx * (wAt(layers[kd].ym) / 2 + 0.008), layers[kd].y + 0.02, zh, 0.016, 0.03, 0.2, 'chrome', CHROME, 1); }
+  // 中: 2つの座席・ダッシュボード・ハンドル(窓から見える)
+  const IN = K.body('cr_seat', { snd: 'soft' }), lth = o.leather || 0x8a4a26;
+  for (const sx of [-1, 1]) {
+    const xs = sx * 0.3, zs = zAt(0.42);
+    P.b(IN, xs, floorY, zs, 0.46, 0.12, 0.5, 'fabric', lth, [0.23, 0.12, 0.25]);
+    P.b(IN, xs, floorY + 0.12, zs + 0.02, 0.36, 0.03, 0.42, 'fabric', 0x6a361a, 1);   // 座面の みぞ
+    P.b(IN, xs, floorY, zs - 0.31, 0.46, 0.52, 0.12, 'fabric', lth, [0.23, 0.26, 0.12]);
+    P.b(IN, xs, floorY + 0.52, zs - 0.31, 0.26, 0.14, 0.1, 'fabric', lth, 1);
   }
-  if (S.wing) {
-    const Wg = K.body('cr_wing', { snd: 'car_crush' }), zw = -L / 2 + 0.32, hw = topAt(zw);
-    for (const sx of [-1, 1]) P.b(Wg, sx * 0.5, hw, zw, 0.06, 0.2, 0.12, 'plastic', DARK, 1);
-    P.b(Wg, 0, hw + 0.2, zw, W - 0.3, 0.04, 0.3, 'paint', o.wingColor || DARK, [(W - 0.3) / 3, 0.04, 0.3]);
-    for (const sx of [-1, 1]) P.b(Wg, sx * (W / 2 - 0.17), hw + 0.12, zw, 0.03, 0.12, 0.3, 'paint', o.wingColor || DARK, 1);
-  }
-  void T;
+  P.b(IN, 0, floorY, zAt(0.44), 0.16, 0.2, 0.7, 'plastic', TRIM, [0.16, 0.2, 0.35]);   // まん中の ひじかけ
+  const zd = zAt(0.57);
+  P.b(IN, 0, floorY, zd, 1.16, 0.42, 0.2, 'plastic', 0x1a1b1e, [0.29, 0.21, 0.2]);   // ダッシュボード
+  P.b(IN, 0, floorY + 0.42, zd + 0.02, 1.16, 0.02, 0.16, 'fabric', lth, [0.29, 0.02, 0.16]);
+  P.b(IN, -0.3, floorY + 0.28, zd - 0.115, 0.05, 0.05, 0.055, 'plastic', 0x2a2b2e, 1);   // ハンドルの軸
+  for (const [cx, cy, w, h] of [[0, 0.17, 0.32, 0.04], [0, -0.17, 0.32, 0.04], [-0.14, 0, 0.04, 0.3], [0.14, 0, 0.04, 0.3], [0, 0, 0.1, 0.1], [0, 0, 0.26, 0.03]])
+    P.b(IN, -0.3 + cx, floorY + 0.3 + cy - h / 2, zd - 0.145, w, h, 0.04, 'plastic', cx === 0 && cy === 0 ? 0x3a3b3e : 0x222326, 1);   // ハンドル(輪)
+  P.b(IN, 0.15, floorY + 0.36, zd - 0.105, 0.24, 0.1, 0.012, 'screen', 0x4a8ad0, 1);   // 画面
+  // タイヤ4本
+  for (const az of [zf, zr]) for (const sx of [-1, 1]) tire(K, P, sx * (W / 2 - 0.16), az, sx, R, o);
 }
 
 export default {
   id: 'v2-cars', no: 9,
   title: '高級車ショールーム', sub: 'ピカピカの 車を',
   color: '#6a2a2a', time: 60, hp: 1.45, backdrop: 'dusk',
-  camera: { pos: [0.7, 2.6, 3.4], look: [-0.2, 0.6, -7.5], fov: 64 },
+  camera: { pos: [1.15, 1.8, -1.0], look: [-0.3, 0.5, -5.7], fov: 56 },
   light: { sky: '#ffe8d6', ground: '#5a4a44', skyPower: 0.8, sunPower: 0.6, sunColor: '#ffb070', sun: [-1, 0.45, -0.6], bg: '#2a1c22',
-    points: [{ pos: [0, 3.4, -3.4], color: '#fff4e8', power: 11, distance: 8 }, { pos: [0, 3.1, -9.8], color: '#ffe8d4', power: 13, distance: 8 }] },
-  spot: { pos: [0.6, 4.3, -3.0], target: [0, 0.4, -7.2], power: 90, angle: 0.95 },
-  blast: 0.68,   // 1発で 車の板が ごっそり欠けるように 大きめ
+    points: [{ pos: [0.8, 3.2, -3.6], color: '#fff4e8', power: 12, distance: 8 }, { pos: [0, 3.1, -10.4], color: '#ffe8d4', power: 13, distance: 8 }] },
+  spot: { pos: [1.2, 4.3, -2.6], target: [0, 0.4, -5.5], power: 90, angle: 0.95 },
+  blast: 0.74,   // 1発で 車の板が ごっそり欠けるように 大きめ
   bgm: { tempo: 104, key: 'A', mood: 'elegant' },
   room: { x0: -2.75, x1: 2.75, zf: 0.9, zb: -15.2, h: 4.6, wall: 0xe8e6e2, baseColor: 0x3a3a3e,
     windowsL: [[-14.4, -11.0], [-10.3, -6.9], [-6.2, -2.8]], windowsR: [[-14.4, -11.0]], winY: [0.15, 4.0], glass: 0xd8e8f2,
     floor: { mat: 'marble', colors: [0xe2e2e4, 0xc9cace], tile: 1.0 },
-    pillarX: [-2.45, 2.45], pillarZ: [-8.6, -13.6], pillarColor: 0xf0efec, pillarMat: 'plaster', pillarSize: 0.5,
+    pillarX: [-2.45, 2.45], pillarZ: [-8.6, -13.6], pillarColor: 0xf0efec, pillarMat: 'plaster', pillarSize: 0.42,
     beamColor: 0xdedcd8, ceilColor: 0xf2f1ee, lampX: [-1.5, 1.5], lampZ: [-3.0, -5.6], lampColor: 0xfff8ec },
   props: {
-    cr_car(K, P, o) { car(K, P, o); },
+    cr_car(K, P, o) { car(K, P, o); },   // 車1台(ほかの場所にも置ける。o.y で台の高さ)
     // 展示台(黒い つやのある低い台・前のふちに 光る線)。手前の床を うめる
     cr_stage(K, P, o) {
       const B = K.body('cr_stage', { snd: 'ceramic_break' }), w = o.w, d = o.d, h = 0.15, c = 0.3;
@@ -261,9 +262,9 @@ export default {
     },
     // 奥の 2階の台(白い柱3本の上に 黒い床・前は ガラスの手すり)。前の柱を壊すと 台ごと2台が 落ちる
     cr_gallery(K, P, o) {
-      const w = o.w, d = o.d, y0 = o.y0, th = 0.3, cs = 0.46;
+      const w = o.w, d = o.d, y0 = o.y0, th = 0.3, cs = 0.4;
       // 柱: うしろに2本・前は まん中に太い1本(前の1本を壊すと 台ごと前へ落ちる)
-      for (const [x, z, sz] of [[-w / 2 + 0.45, -d / 2 + 0.4, cs], [w / 2 - 0.45, -d / 2 + 0.4, cs], [0, d / 2 - 0.45, 0.72]]) {
+      for (const [x, z, sz] of [[-w / 2 + 0.45, -d / 2 + 0.4, cs], [w / 2 - 0.45, -d / 2 + 0.4, cs], [0, d / 2 - 0.45, 0.52]]) {
         const C = K.body('pillar');   // 名前を pillar にすると 柱の割れる音。白い つやのある柱(こわれやすい)
         P.b(C, x, 0, z, sz, y0, sz, 'ceramic', 0xf2f1ee, [sz / 2, y0 / 4, sz / 2]);
         P.b(C, x, y0 - 0.08, z, sz + 0.08, 0.08, sz + 0.08, 'chrome', 0xd8dce2, [(sz + 0.08) / 2, 0.08, (sz + 0.08) / 2]);
@@ -281,16 +282,68 @@ export default {
       for (let i = 0; i <= 3; i++) P.b(R, -w / 2 + i * pw + (i === 0 ? 0.02 : i === 3 ? -0.02 : 0), gy, d / 2 - 0.05, 0.04, gh, 0.05, 'chrome', CHROME, [0.04, gh / 2, 0.05]);
       P.b(R, 0, gy + gh, d / 2 - 0.05, w, 0.04, 0.06, 'chrome', CHROME, [w / 6, 0.04, 0.06]);
     },
-    // ホイールの見本(白い台の上に タイヤ1本を立てる・横から見える向き)
+    // タイヤの見本(白い台の上に 1本を立てる。ホイールの面が x の向き)
     cr_wheel(K, P, o) {
       const B = K.body('cr_wplinth'); P.b(B, 0, 0, 0, 0.5, 0.5, 0.9, 'marble', 0xf0f0ee, [0.25, 0.25, 0.3]);
-      const T = K.body('cr_wheel', { snd: 'car_crush' }), c = 0.16, y0 = 0.5;
-      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
-        if (Math.hypot(i, j) > 2.5) continue;
-        const hub = Math.abs(i) <= 1 && Math.abs(j) <= 1;
-        P.b(T, 0, y0 + (j + 2) * c, i * c, 0.28, c, c, hub ? 'paint' : 'rubber', hub ? (i === 0 && j === 0 ? 0xd4a640 : 0xdfe2e6) : 0x141416, 1);
+      P.b(B, 0, 0.5, 0, 0.54, 0.02, 0.94, 'chrome', CHROME, [0.27, 0.02, 0.47]);
+      tire(K, P, 0, 0, 1, 0.34, { y0: 0.52, rim: o.rim || 0xdde1e6, caliper: o.caliper || 0xc0202a });
+    },
+    // 受付(白い つやのある カウンター+木の帯+光る線・上に 画面と 花びん・うしろに いす)。長い向きが z
+    cr_desk(K, P, o) {
+      const B = K.body('cr_desk', { snd: 'wood' }), l = o.l || 2.0, d = 0.7, h = 1.0;
+      P.b(B, 0, 0, 0, d - 0.1, 0.08, l - 0.1, 'plastic', 0x2a2a2e, [0.3, 0.08, 0.5]);
+      P.b(B, 0, 0.08, 0, d, h - 0.12, l, 'paint', 0xf2f2f0, [0.35, 0.3, 0.4]);
+      P.b(B, d / 2 + 0.01 - 0.012, 0.5, 0, 0.032, 0.16, l, 'wood', 0x8a5a34, [0.032, 0.16, 0.5]);   // 木の帯
+      P.b(B, 0, h - 0.04, 0, d + 0.1, 0.04, l + 0.06, 'marble', 0x1e1e22, [0.4, 0.04, 0.5]);       // 黒い天板
+      const L = K.body('cr_deskled', { stick: true }); P.b(L, d / 2 + 0.05 - 0.012, h - 0.06, 0, 0.024, 0.02, l, 'led', 0xffe2b0, [0.024, 0.02, 0.5]);
+      const S = K.body('cr_monitor', { snd: 'tv_break' });
+      P.b(S, -0.15, h, -0.45, 0.16, 0.02, 0.2, 'metal', 0x2a2b2e, 1); P.b(S, -0.15, h + 0.02, -0.45, 0.04, 0.2, 0.04, 'metal', 0x2a2b2e, 1);
+      P.b(S, -0.15, h + 0.17, -0.45, 0.03, 0.3, 0.5, 'plastic', 0x111214, [0.03, 0.15, 0.25]);
+      P.b(S, -0.15 + 0.027, h + 0.19, -0.45, 0.006, 0.26, 0.46, 'screen', 0x3a6ab0, 1);
+      const V = K.body('cr_vase', { snd: 'ceramic_break' });
+      P.b(V, -0.05, h, 0.6, 0.14, 0.26, 0.14, 'ceramic', 0xf4f2ee, 1);
+      for (const [x, y, z, sz] of [[-0.05, h + 0.26, 0.6, 0.18], [-0.02, h + 0.4, 0.64, 0.1]]) P.b(V, x, y, z, sz, sz * 0.8, sz, 'fabric', 0x2f6a3a, 1);
+      const C = K.body('cr_chair', { snd: 'plastic' }), cx = -d / 2 - 0.45;
+      P.b(C, cx, 0, 0, 0.5, 0.04, 0.5, 'chrome', CHROME, [0.25, 0.04, 0.25]); P.b(C, cx, 0.04, 0, 0.06, 0.4, 0.06, 'chrome', CHROME, 1);
+      P.b(C, cx, 0.44, 0, 0.5, 0.1, 0.5, 'fabric', 0x1a1b1e, [0.25, 0.1, 0.25]); P.b(C, cx - 0.22, 0.54, 0, 0.08, 0.5, 0.46, 'fabric', 0x1a1b1e, [0.08, 0.25, 0.23]);
+    },
+    // パンフレットの台(銀の わく+3段の 斜めの棚+色の パンフレット)
+    cr_brochure(K, P, o) {
+      const F = K.body('cr_bstand', { snd: 'metal' });
+      P.b(F, 0, 0, 0, 0.6, 0.03, 0.4, 'chrome', CHROME, [0.3, 0.03, 0.4]);
+      for (const x of [-0.27, 0.27]) P.b(F, x, 0.03, -0.12, 0.03, 1.3, 0.03, 'chrome', CHROME, [0.03, 0.33, 0.03]);
+      P.b(F, 0, 1.33, -0.12, 0.6, 0.03, 0.03, 'chrome', CHROME, [0.3, 0.03, 0.03]);
+      const cols = [[0xb3101c, 0xf2f2f0, 0x111214], [0xd4a640, 0x24323e, 0xb3101c], [0xf2f2f0, 0x111214, 0xd4a640]];
+      for (let k = 0; k < 3; k++) {
+        const y = 0.35 + k * 0.36, S = K.body('cr_shelf', { stick: true, snd: 'metal' });
+        P.b(S, 0, y, -0.02, 0.51, 0.02, 0.2, 'chrome', 0xbfc3c8, [0.26, 0.02, 0.2]);
+        P.b(S, 0, y + 0.02, 0.07, 0.51, 0.05, 0.015, 'chrome', 0xbfc3c8, [0.26, 0.05, 0.015]);
+        P.b(S, 0, y, -0.11, 0.51, 0.25, 0.02, 'chrome', 0xbfc3c8, [0.26, 0.25, 0.02]);
+        for (let m = 0; m < 3; m++) {
+          const Bk = K.body('cr_book', { snd: 'paper' }), x = -0.17 + m * 0.17;
+          P.b(Bk, x, y + 0.02, -0.04, 0.14, 0.2, 0.05, 'paper', cols[k][m], 1);
+          P.b(Bk, x, y + 0.14, -0.04 + 0.025 + 0.004 - 0.012, 0.1, 0.03, 0.012, 'paper', cols[k][m] === 0xf2f2f0 ? 0x111214 : 0xf2f2f0, 1);
+        }
       }
-      for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) P.b(T, 0.155, y0 + (j + 2) * c, i * c, 0.03, 0.05, 0.05, 'gold', 0xd4a640, 1);   // ブレーキの金色
+    },
+    // ガラスの壁(銀の わく+大きなガラス 3枚)。x のはば w、高さ h
+    cr_glasswall(K, P, o) {
+      const w = o.w, h = o.h || 2.6, n = o.n || 3, pw = w / n;
+      const F = K.body('cr_gwframe', { snd: 'metal' });
+      P.b(F, 0, 0, 0, w, 0.05, 0.08, 'chrome', CHROME, [w / 6, 0.05, 0.08]);
+      for (let i = 0; i <= n; i++) P.b(F, -w / 2 + i * pw + (i === 0 ? 0.025 : i === n ? -0.025 : 0), 0.05, 0, 0.05, h - 0.1, 0.08, 'chrome', CHROME, [0.05, (h - 0.1) / 4, 0.08]);
+      P.b(F, 0, h - 0.05, 0, w, 0.05, 0.08, 'chrome', CHROME, [w / 6, 0.05, 0.08]);
+      for (let i = 0; i < n; i++) { const G = K.body('cr_gwall', { shatter: true, stick: true, snd: 'glass_big' }); P.b(G, -w / 2 + (i + 0.5) * pw, 0.05, 0, pw - 0.05, h - 0.1, 0.024, 'glass', 0xd8eaf4, [0.25, 0.25, 0.024]); }
+    },
+    // 2階の ラウンジの ソファ(白い革)と 低いテーブル
+    cr_sofa(K, P, o) {
+      const S = K.body('cr_sofa', { snd: 'soft' }), w = o.w || 1.8;
+      P.b(S, 0, 0, 0, w, 0.36, 0.8, 'fabric', 0xeeeae4, [w / 6, 0.18, 0.4]);
+      P.b(S, 0, 0.36, -0.3, w, 0.4, 0.2, 'fabric', 0xe2ddd6, [w / 6, 0.2, 0.2]);
+      for (const s of [-1, 1]) P.b(S, s * (w / 2 - 0.1), 0.36, 0.08, 0.2, 0.2, 0.56, 'fabric', 0xe2ddd6, [0.2, 0.2, 0.28]);
+      const T = K.body('cr_table', { snd: 'glass_small' });
+      P.b(T, 0, 0, 0.85, 0.5, 0.3, 0.5, 'marble', 0x1e1e22, [0.25, 0.3, 0.25]);
+      P.b(T, 0, 0.3, 0.85, 0.7, 0.03, 0.6, 'marble', 0x2a2a30, [0.35, 0.03, 0.3]);
     },
     // 天井からつるした 照明のわく(白い枠+光る板)。rods の x に 棒
     cr_rig(K, P, o) {
@@ -304,6 +357,15 @@ export default {
         P.b(R, (x0 + x1) / 2, y0 - 0.04, 0, x1 - x0 - 0.1, 0.04, d - 0.44, 'lamp', 0xfff6e6, [0.4, 0.04, 0.4]);
       }
       for (const x of o.rods) P.b(R, x, y0 + 0.04, o.rz || 0, 0.06, 4.5 - y0 - 0.04, 0.06, m, 0x9a9da2, [0.06, 0.25, 0.06]);   // まん中の板から 天井へ
+    },
+    // 天井から 1本の棒で さげた 大きな照明(白い枠+光る板)。枠を撃つと ちぎれて 落ちる
+    cr_pendant(K, P, o) {
+      const R = K.body('cr_pendant', { stick: true, lamp: true, landSnd: 'ceiling_fall' }), w = o.w || 1.8, d = o.d || 0.9, y0 = o.y0 || 3.2, top = 4.6, c = 0xf2f2f0;
+      for (const z of [-d / 2 + 0.05, d / 2 - 0.05]) P.b(R, 0, y0, z, w, 0.1, 0.1, 'metal', c, [0.18, 0.1, 0.1]);
+      for (const x of [-w / 2 + 0.05, w / 2 - 0.05]) P.b(R, x, y0, 0, 0.1, 0.1, d - 0.2, 'metal', c, [0.1, 0.1, 0.18]);
+      P.b(R, 0, y0 + 0.02, 0, w - 0.2, 0.05, d - 0.2, 'lamp', 0xfff6e6, [0.2, 0.05, 0.2]);
+      P.b(R, 0, y0 + 0.07, 0, 0.12, 0.04, d - 0.2, 'metal', 0xbfc2c6, [0.12, 0.04, 0.2]);
+      P.b(R, 0, y0 + 0.11, 0, 0.04, top - y0 - 0.11, 0.04, 'metal', 0x9a9da2, [0.04, 0.3, 0.04]);
     },
     // 奥の壁の 光る画面(夕焼けの色の帯)
     cr_led(K, P, o) {
@@ -331,20 +393,24 @@ export default {
     },
   },
   items: [
-    // 手前: 赤いグランドツアラー(正面をこちらに・少し左。右の横腹も見える)
-    ['cr_stage', -0.35, -2.0, 0, { w: 3.4, d: 4.9 }],
-    ['cr_car', -0.35, -2.1, 0, { y: 0.15, L: 4.6, W: 2.0, style: 'gt', color: 0xb3101c, roof: 0x141518, rim: 0xdfe3e8, cap: 0xd4a640, vis: 1 }],
-    ['cr_wheel', 1.65, -4.0, 0], ['cr_rope', 1.75, -1.2, 1, { n: 3, sp: 1.1 }],
-    // まん中: 回転台の 黄色いウェッジ(横向き・前が右)
-    ['cr_turn', 0, -6.9, 0, { r: 2.3 }],
-    ['cr_car', 0, -6.9, 1, { y: 0.12, L: 4.5, W: 1.98, style: 'wedge', color: 0xf2b60c, roof: 0x16171a, rim: 0xd8dce2, cap: 0xd4a640, vis: -1 }],
-    ['cr_rig', 0, -6.9, 0, { w: 4.4, d: 2.4, y0: 3.4, rods: [-0.3, 0.3] }],
-    // 奥: 2階の台に 白と黒の2台(正面をこちらに)
+    // まん中: 回転台の上の 赤いスポーツカー(正面を こちらに)と 上の照明のわく
+    ['cr_turn', 0, -5.5, 0, { r: 2.2 }],
+    ['cr_car', 0, -5.5, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640 }],
+    ['cr_rig', 0, -5.5, 0, { w: 4.4, d: 2.6, y0: 3.4, rods: [-0.3, 0.3] }],
+    ['cr_rope', 0, -2.95, 0, { n: 3, sp: 1.05 }],
+    ['cr_pendant', -0.2, -3.5, 0, { w: 2.0, y0: 3.0 }], ['cr_pendant', 0, -9.9, 0, { w: 2.2, y0: 3.6 }],
+    // 手前: 左に 受付、右に パンフレットの台と タイヤの見本
+    ['cr_desk', -1.55, -1.9, 0, { l: 1.8 }],
+    ['cr_brochure', 2.05, -1.0, 0],
+    ['cr_wheel', 1.95, -2.4, 2, { caliper: 0xc0202a }],
+    ['cr_wheel', -1.95, -7.9, 0, { rim: 0x2a2b2e, caliper: 0xd4a640 }],
+    ['cr_plant', 2.4, -4.3, 0], ['cr_plant', 2.4, -7.6, 0],
+    // 奥: ガラスの壁 → 2階の ラウンジ(ソファ)→ いちばん奥に 夕焼けの 光る壁
+    ['cr_glasswall', 0, -9.3, 0, { w: 5.46, h: 2.7, n: 3 }],
     ['cr_gallery', 0, -12.4, 0, { w: 4.4, d: 5.6, y0: 1.4 }],
-    ['cr_car', -1.07, -12.6, 0, { y: 1.73, L: 4.4, W: 1.95, style: 'gt', color: 0xeef0f2, roof: 0x16171a, glass: 0x1c2a36, rim: 0x1c1d20, cap: 0xd4a640 }],
-    ['cr_car', 1.07, -12.6, 0, { y: 1.73, L: 4.4, W: 1.95, style: 'wedge', color: 0x121316, rim: 0xd4a640, cap: 0x121316, wingColor: 0x121316 }],
+    ['cr_sofa', 0, -13.3, 0, { y: 1.73, w: 2.2 }],
+    ['cr_plant', -1.7, -11.2, 0, { y: 1.73 }], ['cr_plant', 1.7, -11.2, 0, { y: 1.73 }],
     ['cr_rig', 0, -12.2, 0, { w: 4.4, d: 2.0, y0: 3.6, rods: [-0.3, 0.3], rz: -0.7 }],
     ['cr_led', 0, -15.2, 0, { y: 1.75, w: 4.4, h: 2.5 }],
-    ['cr_plant', -2.4, -4.6, 0], ['cr_plant', 2.4, -5.0, 0],
   ],
 };
