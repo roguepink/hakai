@@ -370,7 +370,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 現代美術の部屋 ----
-    { time: 24,
+    { time: 27,
       goal: { text: '展示室を こわせ', target: 'ガラスのケースと 吊りオブジェ' },
       room: { x0: -3.3, x1: 3.3, zf: 1.2, zb: -9.2, h: 5.2, wall: 0xf3f1ec, baseColor: 0xbdb7ac, skip: ['B'],
         floor: { mat: 'wood', colors: [0xc6a47a, 0xb89566], tile: 0.8 },
