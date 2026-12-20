@@ -132,19 +132,30 @@ export function makeEnvironment(renderer) {
 }
 
 // ---------- 外の夜景(壁に穴があくと見える。壊れない) ----------
-export function makeBackdrop() {
+// kind: 'night'(夜の町)・'dusk'(夕方の町)・'day'(昼の町)・'dark'(窓の外は暗いだけ)
+const SKY = {
+  night: [['#05070f', 0], ['#0e1630', 0.55], ['#2a2340', 0.75], ['#0a0a12', 1]],
+  dusk:  [['#1b1d3a', 0], ['#5a3a5e', 0.45], ['#e0825a', 0.72], ['#3a2a2a', 1]],
+  day:   [['#5d8fd0', 0], ['#9cc3ea', 0.55], ['#dfe9f2', 0.76], ['#8a8f96', 1]],
+  dark:  [['#030305', 0], ['#08080c', 1]],
+};
+export function makeBackdrop(kind) {
+  kind = SKY[kind] ? kind : 'night';
   const W = 1024, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
-  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#05070f'); g.addColorStop(0.55, '#0e1630'); g.addColorStop(0.75, '#2a2340'); g.addColorStop(1, '#0a0a12');
+  const g = c.createLinearGradient(0, 0, 0, H); for (const [col, t] of SKY[kind]) g.addColorStop(t, col);
   c.fillStyle = g; c.fillRect(0, 0, W, H);
+  if (kind === 'dark') { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 40, 24, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false })); m.position.set(0, 8, -6); return m; }
+  const lit = kind !== 'day';
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let layer = 0; layer < 3; layer++) {
     let x = 0;
     while (x < W) {
       const w = 20 + rnd() * 60, h = (60 + rnd() * 200) * (1 - layer * 0.25), base = H * (0.78 + layer * 0.04);
-      const sh = 12 + layer * 10; c.fillStyle = `rgb(${sh},${sh + 2},${sh + 10})`; c.fillRect(x, base - h, w, h + 200);
+      const sh = kind === 'day' ? 150 - layer * 25 : kind === 'dusk' ? 30 + layer * 12 : 12 + layer * 10; c.fillStyle = kind === 'day' ? `rgb(${sh},${sh + 6},${sh + 16})` : `rgb(${sh},${sh + 2},${sh + 10})`; c.fillRect(x, base - h, w, h + 200);
       for (let wy = base - h + 6; wy < base - 4; wy += 7) for (let wx = x + 3; wx < x + w - 3; wx += 6) {
-        if (rnd() < 0.32 - layer * 0.08) { const k = 150 + rnd() * 100; c.fillStyle = rnd() < 0.7 ? `rgba(255,${k | 0},${(k * 0.55) | 0},0.9)` : `rgba(${(k * 0.7) | 0},${k | 0},255,0.85)`; c.fillRect(wx, wy, 3, 3); }
+        if (kind === 'day') { if (rnd() < 0.5) { c.fillStyle = `rgba(200,220,240,${0.35 + rnd() * 0.3})`; c.fillRect(wx, wy, 3, 4); } continue; }
+        if (lit && rnd() < (kind === 'dusk' ? 0.18 : 0.32) - layer * 0.08) { const k = 150 + rnd() * 100; c.fillStyle = rnd() < 0.7 ? `rgba(255,${k | 0},${(k * 0.55) | 0},0.9)` : `rgba(${(k * 0.7) | 0},${k | 0},255,0.85)`; c.fillRect(wx, wy, 3, 3); }
       }
       x += w + rnd() * 6;
     }

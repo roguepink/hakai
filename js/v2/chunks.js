@@ -23,8 +23,18 @@ export const MAT = {
   lamp:     { g: 'glow',     snd: 'lamp', dust: 0xffffff, pts: 50, heavy: 0.5, hp: 1 },
   screen:   { g: 'glow',     snd: 'screen', dust: 0x777777, pts: 40, heavy: 0.5, hp: 2 },
   led:      { g: 'glow',     snd: 'zap', dust: 0x777777, pts: 10, heavy: 0.3, hp: 1 },
+  // 2面目から使う材料
+  marble:   { g: 'marble',   snd: 'concrete', dust: 0xeeeae2, pts: 14, jit: 0.03, heavy: 1.5, st: 1, hard: 1.5, hp: 3 },   // 大理石の柱・床・台
+  stone:    { g: 'concrete', snd: 'concrete', dust: 0xc9c2b4, pts: 12, jit: 0.05, heavy: 1.5, st: 1, hard: 1.6, hp: 3 },   // 石・レンガ
+  gold:     { g: 'chrome',   snd: 'metal', dust: 0xd9b860, spark: 0xffd070, pts: 40, jit: 0.03, heavy: 1.3, hard: 1.2, hp: 2 },
+  chrome:   { g: 'chrome',   snd: 'metal', dust: 0xb8bcc2, spark: 0xffe0b0, pts: 25, jit: 0.02, heavy: 1.2, hard: 1.2, hp: 2 },
+  paint:    { g: 'paint',    snd: 'car', dust: 0x9a9a9a, spark: 0xffb066, pts: 35, jit: 0.01, heavy: 1.3, hard: 1.3, hp: 3 },     // 車・機械の つやのある塗装
+  rubber:   { g: 'plastic',  snd: 'soft', dust: 0x333333, pts: 8, jit: 0.04, heavy: 1, hp: 2 },
+  ceramic:  { g: 'marble',   snd: 'glass_small', dust: 0xf2f0ea, pts: 30, jit: 0.02, heavy: 0.6, hp: 1 },                       // 陶器(つぼ・皿・便器でないもの)
+  bottle:   { g: 'glass',    snd: 'glass_small', dust: 0xdff4ff, pts: 30, heavy: 0.4, hp: 1 },                                   // びん(色つきガラス)
+  neon:     { g: 'glow',     snd: 'zap', dust: 0xffffff, pts: 40, heavy: 0.3, hp: 1 },
 };
-const GROUPS = ['plaster', 'concrete', 'ceil', 'wood', 'metal', 'plastic', 'carpet', 'glass', 'glow'];
+const GROUPS = ['plaster', 'concrete', 'ceil', 'wood', 'metal', 'plastic', 'carpet', 'marble', 'chrome', 'paint', 'glass', 'glow'];
 const GSPEC = {
   plaster:  { kind: 'plaster', scale: 1.1, rough: 0.85, env: 0.35, grime: 0.38, bevel: false },
   concrete: { kind: 'concrete', scale: 0.8, rough: 0.92, env: 0.3, grime: 0.3, bevel: false },
@@ -33,6 +43,9 @@ const GSPEC = {
   metal:    { kind: 'metal', scale: 1.2, rough: 0.36, metal: 0.7, env: 1.0, grime: 0.15, bevel: true },
   plastic:  { kind: 'plastic', scale: 3.0, rough: 0.5, env: 0.6, grime: 0.12, bevel: true },
   carpet:   { kind: 'carpet', scale: 1.7, rough: 1.0, env: 0.1, grime: 0, bevel: false },
+  marble:   { kind: 'plaster', scale: 0.55, rough: 0.14, env: 1.3, grime: 0.05, bevel: true },
+  chrome:   { kind: 'metal', scale: 1.6, rough: 0.1, metal: 1.0, env: 1.7, grime: 0, bevel: true },
+  paint:    { kind: 'plastic', scale: 3.0, rough: 0.12, metal: 0.35, env: 1.6, grime: 0, bevel: true },
 };
 // 状態
 const ST_STATIC = 0, ST_DYN = 1, ST_RUBBLE = 2, ST_GONE = 3;
@@ -108,7 +121,8 @@ export const World = {
       this.cx[i] = this.ox[i] = (c.x0 + c.x1) / 2; this.cy[i] = this.oy[i] = (c.y0 + c.y1) / 2; this.cz[i] = this.oz[i] = (c.z0 + c.z1) / 2;
       this.hx[i] = this.ux[i] = (c.x1 - c.x0) / 2; this.hy[i] = this.uy[i] = (c.y1 - c.y0) / 2; this.hz[i] = this.uz[i] = (c.z1 - c.z0) / 2;
       this.body[i] = c.body; this.mat[i] = c.mat; this.grpOf[i] = (MAT[c.mat] || MAT.plaster).g;
-      this.hp[i] = Math.max(1, Math.round(((MAT[c.mat] || MAT.plaster).hp || 1) * (this.hpMul || (parseFloat((location.hash.match(/hp=([0-9.]+)/) || [])[1]) || 1))));   // 何発で こわれるか(#hp=0.5 で試せる)
+      { const hm = parseFloat((location.hash.match(/hp=([0-9.]+)/) || [])[1]) || this.hpMul || 1, hv = ((MAT[c.mat] || MAT.plaster).hp || 1) * (c.mat === 'glass' || c.mat === 'bottle' || c.mat === 'lamp' ? 1 : hm);
+        this.hp[i] = Math.max(1, Math.min(255, Math.floor(hv + rnd()))); }   // 何発で こわれるか(面ごとの倍率 hpMul・#hp=1.5 で試せる)
       this.anchor[i] = c.y0 <= 0.001 ? 1 : 0;
       const b = this.bodies[c.body];
       this.cnt[i] = b.cnt ? 1 : 0; if (b.cnt) this.total++;
@@ -134,7 +148,7 @@ export const World = {
       const plain = !(GSPEC[g] && GSPEC[g].bevel) || !this.prof.bevel;
       const mesh = new THREE.InstancedMesh(plain ? this.geoBox : this.geoBevel, this.mats[g], counts[g]);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false;
-      mesh.castShadow = !!this.prof.shadows && (g === 'wood' || g === 'metal' || g === 'plastic' || g === 'concrete');
+      mesh.castShadow = !!this.prof.shadows && (g === 'wood' || g === 'metal' || g === 'plastic' || g === 'concrete' || g === 'marble' || g === 'chrome' || g === 'paint');
       mesh.receiveShadow = !!this.prof.shadows && g !== 'glow';
       if (g === 'glass') mesh.renderOrder = 1;
       this.groupMesh[g] = mesh; this.root.add(mesh);
@@ -353,6 +367,7 @@ export const World = {
     const mat = this.mat[i], M = MAT[mat] || MAT.plaster;
     res.chip++; res.pts += Math.round(M.pts * 0.3); res.byMat[mat] = (res.byMat[mat] || 0) + 1;
     const bn = this.bodies[this.body[i]].name; if (bn === 'pillar') res.pillar = (res.pillar || 0) + 1;
+    this._bodySnd(i, res);
     for (let c = 0; c < 3; c++) this.col[i * 3 + c] *= 0.8;
     const m = this.groupMesh[this.grpOf[i]]; _c.setRGB(this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]); m.setColorAt(this.slot[i], _c); m.instanceColor.needsUpdate = true;
     if (!chips) return;
@@ -370,6 +385,13 @@ export const World = {
     if (this.state[i] === ST_STATIC && this.cnt[i]) { this.destroyed++; res.cnt++; }
     if (mat === 'lamp' && this.state[i] === ST_STATIC) { this.lampsAlive--; res.lamp++; }
     const bn = this.bodies[this.body[i]].name; if (bn === 'pillar') res.pillar = (res.pillar || 0) + 1; else if (bn === 'rack') res.rack = (res.rack || 0) + 1;
+    this._bodySnd(i, res);
+  },
+  // 物ごとの音: body の snd(当たるたび)・once(最初の1回だけ。車の警報など)
+  _bodySnd(i, res) {
+    const b = this.bodies[this.body[i]];
+    if (b.snd) res.bsnd = b.snd;
+    if (b.once && !b._done) { b._done = true; res.once = b.once; }
   },
   _shatterBody(bid, p, n, res) {
     for (let i = 0; i < this.N; i++) {

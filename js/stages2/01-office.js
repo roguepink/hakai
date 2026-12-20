@@ -3,7 +3,7 @@
 export default {
   id: 'v2-office', no: 1,
   title: '月曜のオフィス', sub: '壁も柱も天井も ぜんぶ壊せる',
-  color: '#2c4a7a', time: 60,
+  color: '#2c4a7a', time: 60, hp: 1, backdrop: 'night',
   camera: { pos: [0, 1.62, 0.35], look: [0, 1.12, -7], fov: 60 },
   // 光: 空の色・床の色・強さ、天井の照明(影を出す)、雰囲気の点光源
   light: { sky: '#e8ecf4', ground: '#4a4640', skyPower: 0.55, sunPower: 0.0, bg: '#07080c',

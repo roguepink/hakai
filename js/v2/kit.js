@@ -40,15 +40,18 @@ let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 
 export const PREFABS = {
   // ---------- 部屋 ----------
-  // opt { x0, x1, zf(手前), zb(奥), h, wall, windowsL:[[z0,z1]…], windowsB:[[x0,x1]…], winY:[y0,y1] }
+  // opt { x0, x1, zf(手前), zb(奥), h, wall, windowsL:[[z0,z1]…], windowsR, windowsB:[[x0,x1]…], winY:[y0,y1],
+  //       floor:{ mat, colors:[色,色], tile }, wallMat, glass(窓の色), pillarMat, pillarColor, pillarSize, beamColor, ceilColor, ceilMat, baseColor, lamps:'panel'|'none', lampColor }
+  //   部屋は x -7.5〜7.5・z -17〜3.5 の中に収める(床の升目の範囲)
   room(K, P, o) {
     const T = 0.3, H = o.h + 0.25, x0 = o.x0, x1 = o.x1, zf = o.zf, zb = o.zb, wy = o.winY || [0.95, 2.45];
     // 床(カーペットのタイル・割合に数えない)
     const F = K.body('floor', { cnt: false }), FS = K.body('floorSlab', { cnt: false });
-    for (let x = x0; x < x1 - 1e-6; x += 0.6) for (let z = zb; z < zf - 1e-6; z += 0.6) {
-      const k = (Math.round((x - x0) / 0.6) + Math.round((z - zb) / 0.6)) % 2;
-      K.box(F, x, -0.05, z, Math.min(x1, x + 0.6), 0, Math.min(zf, z + 0.6), 'carpet', k ? 0x4c5159 : 0x555a62, 0.6);
-      K.box(FS, x, -0.3, z, Math.min(x1, x + 0.6), -0.05, Math.min(zf, z + 0.6), 'concrete', 0x8a8780, 0.6);   // 床の下のコンクリート
+    const fl = o.floor || {}, fm = fl.mat || 'carpet', fc = fl.colors || [0x555a62, 0x4c5159], ft = fl.tile || 0.6;
+    for (let x = x0; x < x1 - 1e-6; x += ft) for (let z = zb; z < zf - 1e-6; z += ft) {
+      const k = (Math.round((x - x0) / ft) + Math.round((z - zb) / ft)) % fc.length;
+      K.box(F, x, -0.05, z, Math.min(x1, x + ft), 0, Math.min(zf, z + ft), fm, fc[k], ft);
+      K.box(FS, x, -0.3, z, Math.min(x1, x + ft), -0.05, Math.min(zf, z + ft), 'concrete', 0x8a8780, ft);   // 床の下のコンクリート
     }
     // 壁(しっくい)。窓の所はあけて、ガラスと窓わくを入れる
     const wall = (name, fixedLo, fixedHi, axis, u0, u1, wins) => {
@@ -63,8 +66,8 @@ export const PREFABS = {
           const uc = (a + e) / 2, ycn = y + cy / 2;
           const k = wins.findIndex((w) => uc > w[0] && uc < w[1] && ycn > wy[0] && ycn < wy[1]);
           if (k >= 0) { const B = wb[k]; B[0] = Math.min(B[0], a); B[1] = Math.max(B[1], e); B[2] = Math.min(B[2], y); B[3] = Math.max(B[3], y + cy); continue; }
-          if (axis === 'x') K.box(W, fixedLo, y, a, fixedHi, y + cy, e, 'plaster', o.wall || 0xc9c5bc, 9);
-          else K.box(W, a, y, fixedLo, e, y + cy, fixedHi, 'plaster', o.wall || 0xc9c5bc, 9);
+          if (axis === 'x') K.box(W, fixedLo, y, a, fixedHi, y + cy, e, o.wallMat || 'plaster', o.wall || 0xc9c5bc, 9);
+          else K.box(W, a, y, fixedLo, e, y + cy, fixedHi, o.wallMat || 'plaster', o.wall || 0xc9c5bc, 9);
         }
       }
       wb.forEach((B) => {   // 窓: 下わく(金属)+ まん中の柱 + ガラス 2枚
@@ -76,14 +79,14 @@ export const PREFABS = {
         bx(mid - 0.03, y0 + 0.05, mid + 0.03, y1, fixedLo, fixedHi, 'metal', 0x9aa0a6, 9);
         for (const [a, b] of [[B[0], mid - 0.03], [mid + 0.03, B[1]]]) {
           const G = K.body('pane', { shatter: true, stick: true });
-          if (axis === 'x') K.box(G, c - 0.01, y0 + 0.05, a, c + 0.01, y1, b, 'glass', 0xcfe6f0, 9);
-          else K.box(G, a, y0 + 0.05, c - 0.01, b, y1, c + 0.01, 'glass', 0xcfe6f0, 9);
+          if (axis === 'x') K.box(G, c - 0.01, y0 + 0.05, a, c + 0.01, y1, b, 'glass', o.glass || 0xcfe6f0, 9);
+          else K.box(G, a, y0 + 0.05, c - 0.01, b, y1, c + 0.01, 'glass', o.glass || 0xcfe6f0, 9);
         }
       });
       // はば木(床ぎわの黒い帯)
       const B = K.body(name + '-base', { stick: true });
-      if (axis === 'x') { const xx = fixedLo < 0 ? fixedHi : fixedLo - 0.02; K.box(B, xx, 0, u0, xx + 0.02, 0.09, u1, 'plastic', 0x2a2b2e, [0.02, 0.09, 0.9]); }
-      else K.box(B, u0, 0, fixedHi, u1, 0.09, fixedHi + 0.02, 'plastic', 0x2a2b2e, [0.9, 0.09, 0.02]);
+      if (axis === 'x') { const xx = fixedLo < 0 ? fixedHi : fixedLo - 0.02; K.box(B, xx, 0, u0, xx + 0.02, 0.09, u1, 'plastic', o.baseColor || 0x2a2b2e, [0.02, 0.09, 0.9]); }
+      else K.box(B, u0, 0, fixedHi, u1, 0.09, fixedHi + 0.02, 'plastic', o.baseColor || 0x2a2b2e, [0.9, 0.09, 0.02]);
     };
     wall('wallL', x0 - T, x0, 'x', zb - T, zf, o.windowsL || []);
     wall('wallR', x1, x1 + T, 'x', zb - T, zf, o.windowsR || []);
@@ -91,23 +94,23 @@ export const PREFABS = {
     // 天井: 柱 → 大梁(奥へ)→ 小梁(横)→ 天井の板。柱を壊すと上が落ちる
     const by0 = o.h - 0.35, by1 = o.h - 0.1;
     for (const px of o.pillarX) {
-      for (const pz of o.pillarZ) { const Pp = K.body('pillar'); K.box(Pp, px - 0.32, 0, pz - 0.32, px + 0.32, by0, pz + 0.32, 'concrete', 0x9b9993, [0.213, by0 / 9, 0.213]); }
-      const Bm = K.body('beam', { span: 2.6 }); K.box(Bm, px - 0.2, by0, zb, px + 0.2, by1, zf, 'concrete', 0x8e8c86, [0.4, 0.25, 0.5]);
+      for (const pz of o.pillarZ) { const Pp = K.body('pillar'), ps = (o.pillarSize || 0.64) / 2; K.box(Pp, px - ps, 0, pz - ps, px + ps, by0, pz + ps, o.pillarMat || 'concrete', o.pillarColor || 0x9b9993, [ps * 2 / 3, by0 / 9, ps * 2 / 3]); }
+      const Bm = K.body('beam', { span: 2.6 }); K.box(Bm, px - 0.2, by0, zb, px + 0.2, by1, zf, 'concrete', o.beamColor || 0x8e8c86, [0.4, 0.25, 0.5]);
     }
     const js = [];
     for (let z = zf - 0.3; z > zb; z -= 1.5) js.push(z);
     js.push(zb + 0.12);
-    for (const jz of js) { const J = K.body('joist', { span: 2.6 }); K.box(J, x0, by1, jz - 0.12, x1, o.h, jz + 0.12, 'concrete', 0x86847e, [0.5, 0.2, 0.24]); }
+    for (const jz of js) { const J = K.body('joist', { span: 2.6 }); K.box(J, x0, by1, jz - 0.12, x1, o.h, jz + 0.12, 'concrete', o.beamColor || 0x86847e, [0.5, 0.2, 0.24]); }
     for (let i = 0; i < js.length - 1; i++) {
       const S = K.body('slab', { span: 1.2 });
-      K.box(S, x0, o.h, js[i + 1], x1, o.h + 0.12, js[i], 'ceil', 0xd4d2cb, [0.5, 0.12, 0.5]);
+      K.box(S, x0, o.h, js[i + 1], x1, o.h + 0.12, js[i], o.ceilMat || 'ceil', o.ceilColor || 0xd4d2cb, [0.5, 0.12, 0.5]);
     }
     // 照明(小梁の下にぶら下がる・stick)
-    for (const lz of o.lampZ) for (const lx of o.lampX) {
+    if (o.lamps !== 'none') for (const lz of (o.lampZ || [])) for (const lx of (o.lampX || [])) {
       const jz = js.reduce((a, b) => (Math.abs(b - lz) < Math.abs(a - lz) ? b : a));
       const L = K.body('lamp', { stick: true, lamp: true });
       K.box(L, lx - 0.62, by1 - 0.05, jz - 0.12, lx + 0.62, by1, jz + 0.12, 'metal', 0xb9bcbf, [0.31, 0.05, 0.24]);
-      K.box(L, lx - 0.58, by1 - 0.08, jz - 0.08, lx + 0.58, by1 - 0.05, jz + 0.08, 'lamp', 0xfff6e0, [0.29, 0.03, 0.16]);
+      K.box(L, lx - 0.58, by1 - 0.08, jz - 0.08, lx + 0.58, by1 - 0.05, jz + 0.08, 'lamp', o.lampColor || 0xfff6e0, [0.29, 0.03, 0.16]);
     }
   },
 

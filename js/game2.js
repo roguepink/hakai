@@ -12,7 +12,7 @@ import { UI } from './ui.js';
 import { Records } from './records.js';
 import { Fallback } from './fallback.js';
 import { World, MAT } from './v2/chunks.js';
-import { makeKit } from './v2/kit.js';
+import { makeKit, PREFABS } from './v2/kit.js';
 import { Dust } from './v2/dust.js';
 import { Sound } from './v2/sound.js';
 import { makeEnvironment, makeBackdrop, triplanarMaterial } from './v2/look.js';
@@ -28,7 +28,8 @@ const _v = new THREE.Vector3(), _ro = new THREE.Vector3(), _rd = new THREE.Vecto
 const hit = { i: -1, t: 0, point: new THREE.Vector3(), normal: new THREE.Vector3() };
 const ray = new THREE.Raycaster();
 const SPARK = { metal: 0xffb066, glass: 0xffffff, lamp: 0xffffff, screen: 0x9fd0ff, led: 0x9fffb0 };
-const SND = { plaster: 'concrete', concrete: 'concrete', ceil: 'concrete', wood: 'wood', metal: 'metal', plastic: 'plastic', fabric: 'soft', paper: 'paper', carpet: 'debris', glass: 'glass_big', lamp: 'glass_small', screen: 'zap', led: 'zap' };
+const SND = { plaster: 'concrete', concrete: 'concrete', ceil: 'concrete', wood: 'wood', metal: 'metal', plastic: 'plastic', fabric: 'soft', paper: 'paper', carpet: 'debris', glass: 'glass_big', lamp: 'glass_small', screen: 'tv_break', led: 'zap',
+  marble: 'marble_crack', stone: 'concrete', gold: 'gold_clang', chrome: 'metal', paint: 'car_crush', rubber: 'soft', ceramic: 'ceramic_break', bottle: 'bottle_break', neon: 'neon' };
 
 export const Game = {
   state: 'boot', stage: null, stageNo: 1, timeLeft: 60, countT: 0, finishT: 0,
@@ -43,7 +44,7 @@ export const Game = {
     r.shadowMap.type = THREE.PCFShadowMap;
     Engine.scene.environment = makeEnvironment(r);
     Engine.scene.environmentIntensity = 0.9;
-    Engine.scene.add(makeBackdrop());
+    this.backdrop = makeBackdrop('night'); Engine.scene.add(this.backdrop);
     Engine.scene.fog = new THREE.Fog(0x07080c, 18, 45);
     // 床の下地(こわれない・床に大穴があいても まっ黒にならない)
     this.base = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), triplanarMaterial({ kind: 'concrete', scale: 0.7, rough: 0.95, env: 0.2, grime: 0 }));
@@ -92,7 +93,7 @@ export const Game = {
     if (window.__fbReason === 'timeout') { const fb = document.getElementById('fallback'); if (fb) fb.classList.add('hidden'); window.__fbReason = ''; }
     window.__stats = {};
     this._applyQuality();
-    if (HASH.has('play')) await this.startStage(1);
+    if (HASH.has('play')) await this.startStage(Math.min(STAGES.length, parseInt(hashValue('stage'), 10) || 1));
     else await this.toTitle();
     requestAnimationFrame((t) => { this.last = t; this.loop(t); });
   },
@@ -111,8 +112,13 @@ export const Game = {
 
   // ---------- 面を作る ----------
   buildStage(st) {
+    if (st.props) Object.assign(PREFABS, st.props);   // その面だけの物(面のファイルに書く)
+    World.hpMul = st.hp || 1;   // 面ごとの固さ(1面 = 1)
+    const bk = st.backdrop || 'night';
+    if (bk !== this._bk) { this._bk = bk; Engine.scene.remove(this.backdrop); this.backdrop = makeBackdrop(bk); Engine.scene.add(this.backdrop); }
+    Engine.scene.fog.color.set((st.light && st.light.bg) || '#07080c');
     const K = makeKit();
-    K.add('room', 0, 0, 0, st.room);
+    K.add(st.roomKind || 'room', 0, 0, 0, st.room);
     for (const it of st.items) K.add(it[0], it[1], it[2], it[3] || 0, it[4] || {});
     World.load(K);
     Engine.setCamera(st.camera); Engine.setLight(st.light);
@@ -177,7 +183,7 @@ export const Game = {
     const { newBest } = Records.save(st.id, Score.score, stars);
     Audio.play('result');
     UI.result({ title: st.title, ratio, score: Score.score, best: Records.best(st.id), newBest, stars, maxCombo: Score.maxCombo, chain: this.collapses,
-      perfect: false, perfectBonus: 0, isLast: true, king: false, onStar: () => Audio.play('star') });
+      perfect: false, perfectBonus: 0, isLast: this.stageNo >= STAGES.length, king: false, onStar: () => Audio.play('star') });
     const sub = document.getElementById('resSub'); if (sub) sub.textContent = 'さいだい ' + Score.maxCombo + 'コンボ ・ 大くずれ ' + this.collapses + '回';
     if (this.auto) console.log('RESULT', JSON.stringify(this._statsLine()));
   },
@@ -224,6 +230,8 @@ export const Game = {
     Sound.play(snd, { vol: 0.9, dist, pan, minGap: 0.04 });
     if (res.lamp) { Sound.play('glass_small', { dist, pan }); Sound.play('zap', { vol: 0.7, dist, pan }); }
     if (res.byMat.screen) Sound.play('zap', { vol: 0.6, dist, pan });
+    if (res.bsnd) Sound.play(res.bsnd, { vol: 0.9, dist, pan, minGap: 0.25 });   // 物ごとの音(ピアノ・ピンなど)
+    if (res.once) Sound.play(res.once, { vol: 0.8, dist, pan, minGap: 1 });
     if (res.pillar) Sound.play('pillar_crack', { vol: 0.9, dist, pan, minGap: 0.2 });
     if (res.rack) Sound.play('electric_big', { vol: 0.7, dist, pan, minGap: 0.3 });
     if (res.n >= 6) Sound.play('debris', { vol: 0.45, dist: dist + 2, pan, minGap: 0.15 });
@@ -257,6 +265,8 @@ export const Game = {
     Dust.puff(p, big ? 8 : 3, { color: M.dust, size: big ? 0.55 : 0.3, alpha: big ? 0.45 : 0.3, life: big ? 2.8 : 1.6, up: 0.25, speed: big ? 1.3 : 0.6 });
     if (this.state === 'play' || this.state === 'finish') {
       const dist = Engine.camera.position.distanceTo(p);
+      const lb = World.bodies[World.body[i]], ls = lb && lb.landSnd;
+      if (ls && speed > 3 && !lb._landed) { lb._landed = true; Sound.play(ls, { vol: 1, dist, minGap: 0.3 }); }   // 落ちたときの音(シャンデリアなど・1回)
       if (big) Sound.play('heavy_land', { vol: Math.min(1, 0.3 + speed * 0.08), dist, minGap: 0.06 });
       else Sound.play(mat === 'glass' || mat === 'lamp' ? 'shards' : 'debris', { vol: 0.35, dist, minGap: 0.08 });
       if (big && speed > 5) Engine.shake(Math.min(0.4, vol * 4));

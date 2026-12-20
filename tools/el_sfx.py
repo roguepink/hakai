@@ -41,6 +41,20 @@ SOUNDS = {
     "soft": ("dull thump hitting an upholstered office chair cushion, fabric tearing" + NV, 0.6, 1),
     "electric_big": ("large electrical arc and sparks bursting from a broken server rack, buzzing crackle" + NV, 1.5, 1),
     "car_alarm":  ("car alarm siren beeping loudly, electronic alarm sound only" + NV, 3.0, 1),
+    # ---- 2面目〜10面目(2026-12-20 追加) ----
+    "bottle_break": ("glass liquor bottle smashed by a bullet, thick glass bottle exploding with liquid splash and shards" + NV, 1.0, 3),
+    "ceramic_break": ("porcelain vase shattering on impact, bright ceramic crack and pieces scattering" + NV, 1.0, 2),
+    "marble_crack": ("polished marble column chunk blasted, hard stone crack and heavy marble pieces falling" + NV, 1.2, 2),
+    "tv_break": ("flat screen television hit and breaking, glass panel crack with electric pop and buzzing" + NV, 1.2, 2),
+    "chandelier": ("huge crystal chandelier falling and crashing onto a floor, hundreds of crystal pieces shattering and tinkling" + NV, 3.0, 2),
+    "neon": ("neon tube sign shot and popping, glass tube burst with electric buzz fading out" + NV, 1.0, 1),
+    "pins": ("bowling pins being smashed and scattering, hollow wooden pins clattering on a lane" + NV, 1.5, 2),
+    "piano": ("grand piano body being smashed, wooden case splintering with piano strings twanging and ringing dissonantly" + NV, 2.0, 1),
+    "drums": ("drum kit being knocked over, cymbals crashing and drums tumbling" + NV, 1.5, 1),
+    "rack_fall": ("tall steel warehouse shelving rack collapsing, metal frames buckling and crashing down with boxes" + NV, 2.5, 1),
+    "barrel": ("empty steel oil drum barrel hit hard, hollow metallic boom and dent" + NV, 1.0, 2),
+    "gold_clang": ("heavy golden ornament hit, bright resonant metallic clang with ringing" + NV, 1.2, 1),
+    "speaker_blow": ("large loudspeaker being smashed, cone ripping with a deep electric thump and crackle" + NV, 1.0, 1),
 }
 
 
