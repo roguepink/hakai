@@ -145,7 +145,7 @@ export const World = {
     for (let i = 0; i < this.N; i++) this.slot[i] = counts[this.grpOf[i]]++;
     for (const g of GROUPS) {
       if (!counts[g]) continue;
-      const plain = !(GSPEC[g] && GSPEC[g].bevel) || !this.prof.bevel;
+      const plain = !/bevel1/.test(location.hash) || !(GSPEC[g] && GSPEC[g].bevel) || !this.prof.bevel;   // 2026-12-20: 角を削らない(継ぎ目の線が出て レゴに見えるため)。#bevel1 で前の見た目
       const mesh = new THREE.InstancedMesh(plain ? this.geoBox : this.geoBevel, this.mats[g], counts[g]);
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false;
       mesh.castShadow = !!this.prof.shadows && (g === 'wood' || g === 'metal' || g === 'plastic' || g === 'concrete' || g === 'marble' || g === 'chrome' || g === 'paint');
