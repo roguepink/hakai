@@ -219,10 +219,10 @@ export const Game = {
     }
     this._updateHelpMarks(dt);
   },
-  // エリアの のこりが 2個以下になったら、▼でない のこりの物にも 小さい印(水色の ●)を出す(最後の1個を 探させない)
+  // エリアの のこりが 3個以下になったら、▼でない のこりの物にも 小さい印(水色の ●)を出す(最後の1個を 探させない)
   _updateHelpMarks(dt) {
     if (!this._help) this._help = [];
-    const H = this._help, on = this.areas && this.state === 'play' && !(this.moveT > 0) && !(this.crumbleT > 0) && this.areaLeftItems(this.areaNo) > 0 && this.areaLeftItems(this.areaNo) <= 2;
+    const H = this._help, on = this.areas && this.state === 'play' && !(this.moveT > 0) && !(this.crumbleT > 0) && this.areaLeftItems(this.areaNo) > 0 && this.areaLeftItems(this.areaNo) <= 3;
     if (!on) { for (const h of H) h.visible = false; this._helpT = 0; return; }
     this._helpT = (this._helpT || 0) - dt;
     if (this._helpT <= 0) {

@@ -174,7 +174,7 @@ export default {
         ['of_plant', -3.3, -9.95, 0], ['of_plant', 3.3, -15.7, 0], ['of_trophy', 3.55, -10.1, 3],
       ] },
     // ---- エリア3: サーバー室(右の壁の向こう)----
-    { time: 17, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
+    { time: 15, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
       spot: { pos: [8, 3.0, -12.8], target: [8.5, 0, -12.8], power: 55 },
       hint: 'サーバー室! 光る棚を こわせ',
       goal: { pct: 0.22, text: 'サーバー室を こわせ', target: 'サーバー' },

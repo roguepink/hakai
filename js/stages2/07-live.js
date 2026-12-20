@@ -484,7 +484,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 客席から見たステージ ----
-    { time: 31,
+    { time: 32,
       goal: { text: 'ステージを こわせ', target: 'スピーカーの山' },
       room: { x0: -3.6, x1: 3.6, zf: -0.6, zb: -13.4, h: 4.6, wall: 0x2e2c36, baseColor: 0x0c0c0e, skip: ['B'],
         floor: { mat: 'concrete', colors: [0x3a3a40, 0x44444a], tile: 1.0 },

@@ -267,7 +267,7 @@ export default {
         ['sk_lamp', 0, -2.8, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', -1.0, -5.8, 0, { top: 5.4, len: 0.6, free: true }],
       ] },
     // ---- エリア2: 通路の奥(まっすぐ前へ) ----
-    { time: 18, camera: { pos: [0, 1.7, -6.4], look: [0, 1.9, -17] }, moveTime: 1.8,
+    { time: 15, camera: { pos: [0, 1.7, -6.4], look: [0, 1.9, -17] }, moveTime: 1.8,
       spot: { pos: [0, 5.2, -9.0], target: [0, 0.5, -15.0], power: 70 },
       hint: '通路の奥だ! コンテナを こわせ',
       goal: { text: '通路の奥を こわせ', target: 'コンテナ' },
@@ -282,13 +282,14 @@ export default {
         ['sk_rackBay', 2.075, -9.4, 3, { w: 2.4 }], ['sk_rackBay', 2.075, -11.85, 3, { w: 2.1 }],
         ['sk_container', -0.15, -16.25, 0, { w: 6.0, c: 0x9a3a2a, target: 0.15 }],
         ['sk_container', 0.65, -16.25, 0, { y: 2.55, w: 5.0, h: 2.45, c: 0x2a5a8a, target: 0.15 }],
-        ['sk_floorLoad', -0.85, -13.6, 0, { h: 1.3, kind: 3 }], ['sk_floorLoad', 0.6, -13.9, 0, { h: 1.0, kind: 2 }],
-        ['sk_floorLoad', 0.75, -10.6, 0, { h: 1.2, kind: 0 }],
+        // 床の荷物: 下のパレットは 荷物の かげで 弾が とどきにくいので 数えない(壊せるのは そのまま)
+        ['sk_floorLoad', -0.85, -13.6, 0, { h: 1.3, kind: 3, free: true }], ['sk_floorLoad', 0.6, -13.9, 0, { h: 1.0, kind: 2, free: true }],
+        ['sk_floorLoad', 0.75, -10.6, 0, { h: 1.2, kind: 0, free: true }],
         ['sk_drum', -0.7, -11.2, 0, { c: 0x3a8a3a }], ['sk_drum', -0.2, -11.5, 0, { c: 0x3a8a3a }],
         ['sk_lamp', 0, -9.6, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', 0, -14.1, 0, { top: 5.4, len: 0.7, free: true }],
       ] },
     // ---- エリア3: 荷さばき場(右を向く) ----
-    { time: 9, camera: { pos: [1.0, 1.75, -12.65], look: [13, 1.5, -12.65] }, moveTime: 2.0,
+    { time: 12, camera: { pos: [1.0, 1.75, -12.65], look: [13, 1.5, -12.65] }, moveTime: 2.0,
       spot: { pos: [4.0, 5.0, -12.65], target: [9.0, 0.8, -12.65], power: 70 },
       hint: '荷さばき場だ! トラックを こわせ',
       goal: { text: '荷さばき場を こわせ', target: 'トラック' },

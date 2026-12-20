@@ -420,7 +420,7 @@ export default {
         ['bw_gacha', 7.5, -18.35, 3],
         ['bw_arcade', 7.4, -13.7, 3, { c: 0x2a2a6a, lc: 0x3fe0ff, free: true }],
         ['bw_hockey', 5.2, -16.3, 1],
-        ['bw_prizes', 11.5, -16.2, 3, { w: 2.6 }],
+        ['bw_prizes', 11.5, -16.2, 3, { w: 2.6, free: true }],   // 奥の景品だなは 機械の かげで 弾が とどきにくいので 数えない
         ['bw_neonStar', 11.5, -16.2, 3, { y: 2.1, col: 0xffd040 }],
       ] },
   ],

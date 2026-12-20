@@ -371,7 +371,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 売り場(つきあたりの壁は 次のエリアへの 間の壁) ----
-    { time: 28,
+    { time: 25,
       goal: { text: '売り場を こわせ', target: 'テレビの壁' },
       room: { x0: -3.8, x1: 3.8, zf: 0.5, zb: -9.5, h: 4.0, wall: 0xdedcd6, baseColor: 0x9a9da2, skip: ['B'],
         floor: { mat: 'marble', colors: [0xd6d6d2, 0xc8c8c4], tile: 0.6 },
