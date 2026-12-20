@@ -4,15 +4,15 @@
 //   body の印: stick = ほかの物に触れていれば支えになる(天井の照明・壁の物)、shatter = 当たると全部いっぺんに割れる(ガラス)、cnt:false = 「壊した割合」に数えない
 
 export function makeKit() {
-  const K = { chunks: [], bodies: [] };
-  K.body = (name, opt) => { const b = Object.assign({ id: K.bodies.length, name, stick: false, shatter: false, cnt: true }, opt || {}); K.bodies.push(b); return b.id; };
+  const K = { chunks: [], bodies: [], area: 0 };   // area = 今 作っているエリアの番号(0から)
+  K.body = (name, opt) => { const b = Object.assign({ id: K.bodies.length, name, stick: false, shatter: false, cnt: true, area: K.area }, opt || {}); K.bodies.push(b); return b.id; };
   // 世界の座標で箱を作り、cell(数字か [x,y,z])の大きさに切り分ける
   K.box = (body, x0, y0, z0, x1, y1, z1, mat, color, cell) => {
     const c = Array.isArray(cell) ? cell : [cell || 0.4, cell || 0.4, cell || 0.4];
     const nx = Math.max(1, Math.round((x1 - x0) / c[0])), ny = Math.max(1, Math.round((y1 - y0) / c[1])), nz = Math.max(1, Math.round((z1 - z0) / c[2]));
     const dx = (x1 - x0) / nx, dy = (y1 - y0) / ny, dz = (z1 - z0) / nz;
     for (let ix = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) for (let iz = 0; iz < nz; iz++) {
-      K.chunks.push({ x0: x0 + ix * dx, y0: y0 + iy * dy, z0: z0 + iz * dz, x1: x0 + (ix + 1) * dx, y1: y0 + (iy + 1) * dy, z1: z0 + (iz + 1) * dz, mat, color, body });
+      K.chunks.push({ x0: x0 + ix * dx, y0: y0 + iy * dy, z0: z0 + iz * dz, x1: x0 + (ix + 1) * dx, y1: y0 + (iy + 1) * dy, z1: z0 + (iz + 1) * dz, mat, color, body, area: K.bodies[body] ? K.bodies[body].area : K.area });
     }
   };
   // 置き場所(x, z)と向き rot で、物の中の座標 → 世界の座標
@@ -30,7 +30,16 @@ export function makeKit() {
       tf,
     };
   };
-  K.add = (kind, x, z, rot, opt) => { const f = PREFABS[kind]; if (!f) { console.warn('知らない物', kind); return; } f(K, K.at(x, z, rot, opt && opt.y), opt || {}, x, z, rot || 0); };
+  K.tgN = 0;
+  K.add = (kind, x, z, rot, opt) => {
+    const f = PREFABS[kind]; if (!f) { console.warn('知らない物', kind); return; }
+    const b0 = K.bodies.length;
+    f(K, K.at(x, z, rot, opt && opt.y), opt || {}, x, z, rot || 0);
+    if (opt && opt.target) {   // ねらう物: この物の かたまり全部を 1つとして数える。target に 0.6 などで「何割こわせば よいか」
+      const tg = ++K.tgN;
+      for (let i = b0; i < K.bodies.length; i++) if (K.bodies[i].cnt) { K.bodies[i].tg = tg; K.bodies[i].tgPct = typeof opt.target === 'number' ? opt.target : 0.6; }
+    }
+  };
   return K;
 }
 
@@ -88,9 +97,11 @@ export const PREFABS = {
       if (axis === 'x') { const xx = fixedLo < 0 ? fixedHi : fixedLo - 0.02; K.box(B, xx, 0, u0, xx + 0.02, 0.09, u1, 'plastic', o.baseColor || 0x2a2b2e, [0.02, 0.09, 0.9]); }
       else K.box(B, u0, 0, fixedHi, u1, 0.09, fixedHi + 0.02, 'plastic', o.baseColor || 0x2a2b2e, [0.9, 0.09, 0.02]);
     };
-    wall('wallL', x0 - T, x0, 'x', zb - T, zf, o.windowsL || []);
-    wall('wallR', x1, x1 + T, 'x', zb - T, zf, o.windowsR || []);
-    wall('wallB', zb - T, zb, 'z', x0, x1, o.windowsB || []);
+    const sk = o.skip || [];   // 作らない壁: 'L' 'R' 'B'(となりのエリアとの間は partition で作る)。'F' = 手前の壁を作る
+    if (!sk.includes('L')) wall('wallL', x0 - T, x0, 'x', zb - T, zf, o.windowsL || []);
+    if (!sk.includes('R')) wall('wallR', x1, x1 + T, 'x', zb - T, zf, o.windowsR || []);
+    if (!sk.includes('B')) wall('wallB', zb - T, zb, 'z', x0, x1, o.windowsB || []);
+    if (o.front) wall('wallF', zf, zf + T, 'z', x0, x1, o.windowsF || []);
     // 天井: 柱 → 大梁(奥へ)→ 小梁(横)→ 天井の板。柱を壊すと上が落ちる
     const by0 = o.h - 0.35, by1 = o.h - 0.1;
     for (const px of o.pillarX) {
@@ -111,6 +122,25 @@ export const PREFABS = {
       const L = K.body('lamp', { stick: true, lamp: true });
       K.box(L, lx - 0.62, by1 - 0.05, jz - 0.12, lx + 0.62, by1, jz + 0.12, 'metal', 0xb9bcbf, [0.31, 0.05, 0.24]);
       K.box(L, lx - 0.58, by1 - 0.08, jz - 0.08, lx + 0.58, by1 - 0.05, jz + 0.08, 'lamp', o.lampColor || 0xfff6e0, [0.29, 0.03, 0.16]);
+    }
+  },
+
+  // ---------- エリアの間の壁 ----------
+  // 次のエリアへ進むときに はじけ飛ぶ壁。x, z = 壁のまん中、向き 0 = 横(x)にのびる・1 = 奥(z)にのびる
+  // o { w(長さ), h(高さ), t(厚さ), opensTo(開くエリアの番号), mat, color, doorW(まん中のあき) }
+  partition(K, P, o) {
+    const W = K.body('partition', { opensTo: o.opensTo, cnt: false }), w = o.w || 8, hh = o.h || 3.3, h = hh - 0.6, t = o.t || 0.3, mat = o.mat || 'plaster', col = o.color || 0xc9c5bc;
+    const Hd = K.body('header', { fixed: true, cnt: false });   // 上の はり(残る)。天井は これが支える
+    P.b(Hd, 0, h, 0, w + 0.3, hh - h, t + 0.1, 'concrete', o.headerColor || 0x8e8c86, [0.5, hh - h, t + 0.1]);
+    const cy = h / 8, cu = 0.45, dw = o.doorW || 0;
+    let row = 0;
+    for (let y = 0; y < h - 1e-6; y += cy, row++) {
+      const off = row % 2 ? cu / 2 : 0;
+      for (let u = -w / 2 - off; u < w / 2 - 1e-6; u += cu) {
+        const a = Math.max(-w / 2, u), e = Math.min(w / 2, u + cu); if (e - a < 0.05) continue;
+        if (dw && (a + e) / 2 > -dw / 2 && (a + e) / 2 < dw / 2 && y < 2.2) continue;
+        P.b(W, (a + e) / 2, y, 0, e - a, Math.min(cy, h - y), t, mat, col, 9);
+      }
     }
   },
 

@@ -54,7 +54,8 @@ export const UI = {
   setQuality(v) { document.querySelectorAll('[data-quality]').forEach((b) => b.classList.toggle('on', b.dataset.quality === v)); },
 
   // 上の帯
-  hud(score, timeLeft, ratio, combo, comboLeft, dt) {
+  hud(score, timeLeft, ratio, combo, comboLeft, dt, goal, timeMax) {
+    const gl = $('goal'); if (gl && goal !== this._goal) { this._goal = goal; gl.textContent = goal || ''; gl.classList.toggle('hidden', !goal); }
     if (score !== this._lastScore) { this._lastScore = score; $('score').innerHTML = fmt(score) + '<small>点</small>'; $('score').classList.toggle('long', score >= 10000); this._scoreBumpT = 0.15; $('score').classList.add('bump'); }
     if (this._scoreBumpT > 0) { this._scoreBumpT -= dt; if (this._scoreBumpT <= 0) $('score').classList.remove('bump'); }
     const sec = Math.max(0, Math.ceil(timeLeft));
@@ -66,7 +67,7 @@ export const UI = {
       if (sec <= 10) { tEl.classList.remove('pop'); void tEl.offsetWidth; tEl.classList.add('pop'); }
     }
     const ring = $('ringFg');
-    if (ring) ring.style.strokeDashoffset = (1 - Math.max(0, timeLeft) / CONFIG.STAGE_TIME) * 138;
+    if (ring) ring.style.strokeDashoffset = (1 - Math.min(1, Math.max(0, timeLeft) / (timeMax || CONFIG.STAGE_TIME))) * 138;
     const pct = Math.round(ratio * 100);
     $('ratioFill').style.width = pct + '%';
     $('ratioFill').className = 'fill ' + (pct >= 100 ? 'gold' : pct >= 60 ? 'yellow' : 'green');
@@ -150,7 +151,8 @@ export const UI = {
     this.show('result');
     $('resTitle').textContent = d.title;
     const pctEl = $('resPct'), starsEl = $('resStars');
-    pctEl.textContent = '0%'; starsEl.innerHTML = '';
+    pctEl.textContent = d.head || '0%'; starsEl.innerHTML = ''; pctEl.classList.toggle('word', !!d.head);
+    document.querySelector('#result .res-label').textContent = d.label != null ? d.label : 'こわした';
     $('resScore').textContent = fmt(d.score) + ' 点';
     const bb = $('resBest');
     if (d.newBest) { bb.textContent = '★ 最高記録!'; bb.className = 'res-best new'; } else { bb.textContent = d.best ? 'ベスト ' + fmt(d.best) : ''; bb.className = 'res-best'; }
@@ -164,9 +166,9 @@ export const UI = {
     if (this._resultTimer) cancelAnimationFrame(this._resultTimer);
     const tick = () => {
       const k = Math.min(1, (performance.now() - t0) / 1000);
-      pctEl.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))) + '%';
+      pctEl.textContent = d.head ? d.head : Math.round(target * (1 - Math.pow(1 - k, 3))) + '%';
       if (k < 1) this._resultTimer = requestAnimationFrame(tick);
-      else { pctEl.classList.toggle('gold', d.ratio >= 1); for (let i = 0; i < 3; i++) setTimeout(() => { const s = document.createElement('span'); s.textContent = i < d.stars ? '★' : '☆'; s.className = i < d.stars ? 'on' : ''; starsEl.appendChild(s); if (i < d.stars && d.onStar) d.onStar(i); }, 200 + i * 300); }
+      else { pctEl.classList.toggle('gold', d.ratio >= 1 || !!d.clear); for (let i = 0; i < 3; i++) setTimeout(() => { const s = document.createElement('span'); s.textContent = i < d.stars ? '★' : '☆'; s.className = i < d.stars ? 'on' : ''; starsEl.appendChild(s); if (i < d.stars && d.onStar) d.onStar(i); }, 200 + i * 300); }
     };
     tick();
   },

@@ -21,6 +21,15 @@ NV = ", no voice, no people, no music"
 
 # 名前: (説明, 秒, 何種類)
 SOUNDS = {
+    # --- 2026-12-20 エリア制・車・細かいガラス ---
+    "wall_burst": ("an interior wall bursting open in a huge explosion of bricks and plaster, deep boom then rubble crashing down" + NV, 2.2, 2),
+    "safe_clang": ("heavy steel bank safe struck hard, deep dull metallic clang with ringing resonance" + NV, 1.0, 3),
+    "server_spark": ("server rack smashed, electrical sparks crackling and buzzing with small metal parts falling" + NV, 1.4, 2),
+    "car_panel": ("car door panel and bumper ripped off a car, sheet metal tearing and plastic cracking then hitting the floor" + NV, 1.3, 3),
+    "car_glass": ("car windshield shattering, laminated safety glass crunching and tempered side window bursting into tiny cubes" + NV, 1.6, 2),
+    "tire_bounce": ("a loose car tire with rim bouncing and rolling on a concrete showroom floor" + NV, 1.6, 1),
+    "glass_fine": ("tempered glass panel exploding into thousands of tiny crystal pieces, long bright sparkling tinkle" + NV, 2.2, 3),
+    "aquarium": ("glass aquarium smashed, glass breaking and a big splash of water pouring onto the floor" + NV, 2.0, 1),
     "shot":       ("single powerful rifle gunshot fired indoors in an office, sharp heavy crack with short room reverb tail" + NV, 1.0, 3),
     "glass_big":  ("large office window pane shattering, big sheet of glass explodes, bright crash with many tinkling shards falling" + NV, 2.0, 3),
     "glass_small":("small glass breaking, a fluorescent tube or monitor glass popping and shattering, short" + NV, 0.8, 2),

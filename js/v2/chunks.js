@@ -49,7 +49,7 @@ const GSPEC = {
 };
 // 状態
 const ST_STATIC = 0, ST_DYN = 1, ST_RUBBLE = 2, ST_GONE = 3;
-const GX0 = -8, GZ0 = -18, GC = 0.5, GW = 32, GD = 44;   // 床の升目(落ちる物の着地を速く探す)
+const GX0 = -26, GZ0 = -46, GC = 0.5, GW = 104, GD = 112;   // x -26〜26・z -46〜10   // 床の升目(落ちる物の着地を速く探す)
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _ax = new THREE.Vector3();
@@ -115,6 +115,9 @@ export const World = {
     this.state = new Uint8Array(N); this.body = new Int32Array(N); this.mat = new Array(N); this.slot = new Int32Array(N);
     this.anchor = new Uint8Array(N); this.cnt = new Uint8Array(N); this.hp = new Uint8Array(N); this.slack = new Float32Array(N); this.col = new Float32Array(N * 3); this.grpOf = new Array(N);
     this.total = 0; this.destroyed = 0; this.lampsTotal = 0; this._rq = [];
+    this.areaOf = new Uint8Array(N); this.atot = new Int32Array(16); this.adest = new Int32Array(16);   // エリアごとの数
+    for (const b of this.bodies) { b.tot = 0; b.gone = 0; }
+    this.tgTot = {}; this.tgGone = {}; this.tgArea = {}; this.tgPct = {};
     let s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < N; i++) {
       const c = C[i];
@@ -123,9 +126,10 @@ export const World = {
       this.body[i] = c.body; this.mat[i] = c.mat; this.grpOf[i] = (MAT[c.mat] || MAT.plaster).g;
       { const hm = parseFloat((location.hash.match(/hp=([0-9.]+)/) || [])[1]) || this.hpMul || 1, hv = ((MAT[c.mat] || MAT.plaster).hp || 1) * (c.mat === 'glass' || c.mat === 'bottle' || c.mat === 'lamp' ? 1 : hm);
         this.hp[i] = Math.max(1, Math.min(255, Math.floor(hv + rnd()))); }   // 何発で こわれるか(面ごとの倍率 hpMul・#hp=1.5 で試せる)
-      this.anchor[i] = c.y0 <= 0.001 ? 1 : 0;
       const b = this.bodies[c.body];
-      this.cnt[i] = b.cnt ? 1 : 0; if (b.cnt) this.total++;
+      this.anchor[i] = (c.y0 <= 0.001 || b.fixed) ? 1 : 0;   // fixed = 天井を支える はり(エリアの間の壁の上)
+      this.cnt[i] = b.cnt ? 1 : 0; if (b.cnt) { this.total++; this.atot[c.area || 0]++; b.tot++; if (b.tg) { this.tgTot[b.tg] = (this.tgTot[b.tg] || 0) + 1; this.tgGone[b.tg] = 0; this.tgArea[b.tg] = c.area || 0; this.tgPct[b.tg] = b.tgPct; } }
+      this.areaOf[i] = c.area || 0;
       if (c.mat === 'lamp') this.lampsTotal++;
       const jit = (MAT[c.mat] || {}).jit || 0, k = 1 + (rnd() - 0.5) * 2 * jit;
       _c.set(c.color); this.col[i * 3] = _c.r * k; this.col[i * 3 + 1] = _c.g * k; this.col[i * 3 + 2] = _c.b * k;
@@ -382,7 +386,7 @@ export const World = {
     const mat = this.mat[i], M = MAT[mat] || MAT.plaster;
     res.n++; res.pts += M.pts; res.byMat[mat] = (res.byMat[mat] || 0) + 1;
     res.maxHeavy = Math.max(res.maxHeavy, M.heavy * this.ux[i] * this.uy[i] * this.uz[i] * 8);
-    if (this.state[i] === ST_STATIC && this.cnt[i]) { this.destroyed++; res.cnt++; }
+    if (this.state[i] === ST_STATIC && this.cnt[i]) { this._gone(i); res.cnt++; }
     if (mat === 'lamp' && this.state[i] === ST_STATIC) { this.lampsAlive--; res.lamp++; }
     const bn = this.bodies[this.body[i]].name; if (bn === 'pillar') res.pillar = (res.pillar || 0) + 1; else if (bn === 'rack') res.rack = (res.rack || 0) + 1;
     this._bodySnd(i, res);
@@ -441,7 +445,7 @@ export const World = {
   // ---------- 落ちる・飛ぶ ----------
   _toDyn(i, vx, vy, vz, spin) {
     const wasStatic = this.state[i] === ST_STATIC;
-    if (wasStatic && this.cnt[i]) this.destroyed++;
+    if (wasStatic && this.cnt[i]) this._gone(i);
     if (wasStatic && this.mat[i] === 'lamp') this.lampsAlive--;
     this.state[i] = ST_DYN;
     if (this.mat[i] === 'lamp' || this.mat[i] === 'screen' || this.mat[i] === 'led') {   // 落ちた照明・画面は 消える(暗い色に)
@@ -552,6 +556,26 @@ export const World = {
 
   // 着地した重い物が 下の物を少し壊す(連鎖)
   ratio() { return this.total ? Math.min(1, this.destroyed / this.total) : 0; },
+  // 1つ壊れた(数える物): 全体・エリア・物ごと
+  _gone(i) { this.destroyed++; this.adest[this.areaOf[i]]++; const b = this.bodies[this.body[i]]; b.gone++; if (b.tg) this.tgGone[b.tg]++; },
+  areaRatio(a) { return this.atot[a] ? Math.min(1, this.adest[a] / this.atot[a]) : 1; },
+  // 目標の物(body の target)。のこりの数
+  targetsLeft(a) { let n = 0; for (const t in this.tgTot) if (this.tgArea[t] === a && this.tgGone[t] < this.tgTot[t] * this.tgPct[t]) n++; return n; },
+  targetsAll(a) { let n = 0; for (const t in this.tgTot) if (this.tgArea[t] === a) n++; return n; },
+  // 次のエリアへの壁(body の opensTo = エリア番号)を はじき飛ばす
+  openTo(a, from) {
+    let n = 0;
+    for (let i = 0; i < this.N; i++) {
+      if (this.state[i] !== ST_STATIC) continue;
+      const b = this.bodies[this.body[i]]; if (b.opensTo !== a) continue;
+      const dx = this.cx[i] - from.x, dz = this.cz[i] - from.z, L = Math.hypot(dx, dz) || 1;
+      if (Math.random() < 0.55) { this.state[i] = ST_GONE; this._hide(i); if (this.events && this.events.onPoof) this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
+      else this._toDyn(i, dx / L * (3 + Math.random() * 4), 1 + Math.random() * 2, dz / L * (3 + Math.random() * 4), 6);
+      n++;
+    }
+    if (n) this.dirty = true;
+    return n;
+  },
   randomAlive() {
     for (let k = 0; k < 30; k++) { const i = (Math.random() * this.N) | 0; if (this.state[i] === ST_STATIC && this.cnt[i]) return i; }
     for (let i = 0; i < this.N; i++) if (this.state[i] === ST_STATIC && this.cnt[i]) return i;

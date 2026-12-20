@@ -157,3 +157,7 @@ button.grey { background: #44445a; color: #fff; box-shadow: 0 calc(var(--s) * 5p
 .float.sum { font-size: calc(var(--s) * 30px); color: var(--orange); -webkit-text-stroke: calc(var(--s) * 1.5px) #000; paint-order: stroke fill; }
 /* はじめの画面(install.js)のボタンには ゲームのボタンの影を つけない */
 #igGate button, #igHelp button { box-shadow: none; }
+
+/* エリアの目標(上の帯の下) */
+#goal { left: calc(var(--s) * 12px); top: calc(var(--s) * 80px + env(safe-area-inset-top)); font-size: calc(max(var(--s), .85) * 15px); font-weight: 800; color: #ffe27a; text-shadow: 0 1px 0 #000, 0 0 6px rgba(0,0,0,.8); white-space: nowrap; }
+#resPct.word { font-size: calc(var(--s) * 60px); }

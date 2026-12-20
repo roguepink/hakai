@@ -5,7 +5,7 @@
 //   ・ファイルがない/読めない音は 前からの合成の音(audio-sfx.js)で代わりに鳴らす
 import { Audio } from '../audio.js';
 
-const LIST = { shot: 3, glass_big: 3, glass_small: 2, shards: 2, wood: 3, metal: 3, concrete: 5, crumble: 4, heavy_land: 3, debris: 3, zap: 2, plastic: 2, ceiling_fall: 2, pillar_crack: 2, rubble_trickle: 2, paper: 1, soft: 1, electric_big: 1,
+const LIST = { wall_burst: 2, safe_clang: 3, server_spark: 2, car_panel: 3, car_glass: 2, tire_bounce: 1, glass_fine: 3, aquarium: 1, shot: 3, glass_big: 3, glass_small: 2, shards: 2, wood: 3, metal: 3, concrete: 5, crumble: 4, heavy_land: 3, debris: 3, zap: 2, plastic: 2, ceiling_fall: 2, pillar_crack: 2, rubble_trickle: 2, paper: 1, soft: 1, electric_big: 1,
   car_crush: 2, car_alarm: 1, bottle_break: 3, ceramic_break: 2, marble_crack: 2, tv_break: 2, chandelier: 2, neon: 1, pins: 2, piano: 1, drums: 1, rack_fall: 1, barrel: 2, gold_clang: 1, speaker_blow: 1 };
 const SYNTH = { shot: 'shot', glass_big: 'glass', glass_small: 'bottle', shards: 'glass', wood: 'wood', metal: 'metal', concrete: 'stone', crumble: 'collapse', heavy_land: 'thud', debris: 'stone', zap: 'zap', plastic: 'crack', paper: 'soft', soft: 'soft', car_crush: 'metal', bottle_break: 'bottle', ceramic_break: 'bottle', marble_crack: 'stone', tv_break: 'zap', chandelier: 'glass', neon: 'zap', pins: 'wood', piano: 'wood', drums: 'metal', rack_fall: 'collapse', barrel: 'metal', gold_clang: 'metal', speaker_blow: 'thud' };
 const MAXV = { shot: 4, crumble: 2, ceiling_fall: 2, rubble_trickle: 1, heavy_land: 3, debris: 3, shards: 3 };
