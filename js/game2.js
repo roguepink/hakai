@@ -164,7 +164,7 @@ export const Game = {
     this.buildStage(st);
     await bgmP;
     Score.reset(World.total);
-    this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false;
+    this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false; this._helpMiss = {};
     { const ja = parseInt(hashValue('area') || '0', 10) - 1;   // 確かめ用: #area=2 で 2つ目のエリアから
       if (ja > 0 && ja < this.areas.length) { this.areaNo = ja; this.areasDone = ja; const c = Object.assign({}, st.camera, this.areas[ja].camera); Engine.basePos.fromArray(c.pos); Engine.baseLook.fromArray(c.look); for (let k = 0; k < ja; k++) { World.collapseArea(k, Engine.basePos); World.openTo(k + 1, Engine.basePos); } World.clearDyn && World.clearDyn(); const sp = this.areas[ja].spot; if (sp) { this.spot.position.fromArray(sp.pos); this.spot.target.position.fromArray(sp.target); } } }
     this.timeLeft = (this.areas[this.areaNo].time || st.time || CONFIG.STAGE_TIME); this.timeMax = this.timeLeft; this.countT = CONFIG.COUNTDOWN; this.shots = 0; this.misses = 0; this.snapped = 0; this.collapses = 0; this.finalSlow = false;
@@ -240,6 +240,20 @@ export const Game = {
         const t = World.bodies[World.body[i]].tg, q = t && acc[t]; if (!q) continue;
         q.x += World.cx[i]; q.z += World.cz[i]; q.n++; q.y1 = Math.max(q.y1, World.cy[i] + World.hy[i]);
       }
+      // のこりの物に 弾が とどくか 確かめる(がれきの うしろに かくれた・画面の外 → 数えない)
+      const cam = Engine.camera, d = new THREE.Vector3(), v = new THREE.Vector3(), out = { i: -1, t: 0, point: new THREE.Vector3(), normal: new THREE.Vector3() }, ids = {};
+      for (let i = 0; i < World.N; i++) { if (World.state[i] !== 0) continue; const t = World.bodies[World.body[i]].tg; if (t && acc[t]) (ids[t] || (ids[t] = [])).push(i); }
+      for (const t in acc) {
+        const L = ids[t]; let ok = false;
+        if (L) for (let k = 0; k < 10 && !ok; k++) {
+          const i = L[(Math.random() * L.length) | 0];
+          v.set(World.cx[i], World.cy[i], World.cz[i]).project(cam); if (!(Math.abs(v.x) < 0.92 && v.y > -0.9 && v.y < 0.8 && v.z < 1)) continue;
+          d.set(World.cx[i], World.cy[i], World.cz[i]).sub(cam.position).normalize();
+          const h = World.raycast(cam.position, d, out); if (h && World.bodies[World.body[h.i]].tg === +t) ok = true;
+        }
+        if (!ok) { this._helpMiss = this._helpMiss || {}; this._helpMiss[t] = (this._helpMiss[t] || 0) + 1; if (this._helpMiss[t] >= 3) { World.tgSkip[t] = true; acc[t].n = 0; } }
+        else if (this._helpMiss) this._helpMiss[t] = 0;
+      }
       let k = 0;
       for (const t in acc) {
         const q = acc[t]; if (!q.n) continue;
@@ -278,15 +292,18 @@ export const Game = {
       World.tgSkip[t] = !ok;
     }
   },
-  _autoTarget() {
-    const a = this.areaNo, c = [];
-    for (let k = 0; k < 60; k++) {
-      const i = (Math.random() * World.N) | 0, b = World.bodies[World.body[i]];
-      if (!b.tg || World.tgArea[b.tg] !== a || World.state[i] !== 0 || World.tgDone(b.tg)) continue;
+  _autoTarget() {   // 確かめ用の 自動の撃ち手: のこりの物(印のある物)の 見えている所を ねらう
+    const a = this.areaNo, L = [];
+    for (let i = 0; i < World.N; i++) { if (World.state[i] !== 0) continue; const t = World.bodies[World.body[i]].tg; if (t && World.tgArea[t] === a && !World.tgDone(t)) L.push(i); }
+    for (let k = 0; k < 12 && L.length; k++) {
+      const i = L[(Math.random() * L.length) | 0], t = World.bodies[World.body[i]].tg;
       const v = new THREE.Vector3(World.cx[i], World.cy[i], World.cz[i]).project(Engine.camera);
-      if (Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95 && v.z < 1) { c.push([(v.x + 1) / 2 * Engine.w, (1 - v.y) / 2 * Engine.h]); if (c.length > 2) break; }
+      if (!(Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95 && v.z < 1)) continue;
+      _rd.set(World.cx[i], World.cy[i], World.cz[i]).sub(Engine.camera.position).normalize();
+      const h = World.raycast(Engine.camera.position, _rd, hit); if (!h || World.bodies[World.body[h.i]].tg !== t) continue;
+      return [(v.x + 1) / 2 * Engine.w, (1 - v.y) / 2 * Engine.h];
     }
-    return c.length ? c[(Math.random() * c.length) | 0] : null;
+    return null;
   },
 
   // ---------- エリア ----------

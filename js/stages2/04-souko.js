@@ -248,7 +248,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 通路の手前 ----
-    { time: 38,
+    { time: 28,
       goal: { text: '倉庫を こわせ', target: 'フォークリフト' },
       room: { x0: -3.2, x1: 3.2, zf: 0.5, zb: -7.8, h: 5.5, wall: 0x8a8e94, wallMat: 'metal', baseColor: 0x3a3c40, skip: ['B'],
         floor: { mat: 'concrete', colors: [0x8a8884, 0x84827e], tile: 1.0 },
@@ -267,7 +267,7 @@ export default {
         ['sk_lamp', 0, -2.8, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', -1.0, -5.8, 0, { top: 5.4, len: 0.6, free: true }],
       ] },
     // ---- エリア2: 通路の奥(まっすぐ前へ) ----
-    { time: 38, camera: { pos: [0, 1.7, -6.4], look: [0, 1.9, -17] }, moveTime: 1.8,
+    { time: 18, camera: { pos: [0, 1.7, -6.4], look: [0, 1.9, -17] }, moveTime: 1.8,
       spot: { pos: [0, 5.2, -9.0], target: [0, 0.5, -15.0], power: 70 },
       hint: '通路の奥だ! コンテナを こわせ',
       goal: { text: '通路の奥を こわせ', target: 'コンテナ' },
@@ -288,7 +288,7 @@ export default {
         ['sk_lamp', 0, -9.6, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', 0, -14.1, 0, { top: 5.4, len: 0.7, free: true }],
       ] },
     // ---- エリア3: 荷さばき場(右を向く) ----
-    { time: 24, camera: { pos: [1.0, 1.75, -12.65], look: [13, 1.5, -12.65] }, moveTime: 2.0,
+    { time: 9, camera: { pos: [1.0, 1.75, -12.65], look: [13, 1.5, -12.65] }, moveTime: 2.0,
       spot: { pos: [4.0, 5.0, -12.65], target: [9.0, 0.8, -12.65], power: 70 },
       hint: '荷さばき場だ! トラックを こわせ',
       goal: { text: '荷さばき場を こわせ', target: 'トラック' },

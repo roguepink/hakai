@@ -127,7 +127,7 @@ export default {
   },
   areas: [
     // ---- エリア1: オフィス(机の島・自動販売機・コピー機)----
-    { time: 48,
+    { time: 22,
       goal: { pct: 0.17, text: 'オフィスを こわせ', target: '自販機とコピー機' },
       room: { x0: -4, x1: 4, zf: 0.8, zb: -9.3, h: 3.3, wall: 0xc9c5bc, skip: ['B'],
         windowsL: [[-8.0, -5.4], [-4.4, -2.0]],
@@ -153,7 +153,7 @@ export default {
         ['cabinet', -3.66, -5.6, 1], ['cabinet', 3.66, -5.4, 3, { color: 0x7f817c }],
       ] },
     // ---- エリア2: 社長室(奥の壁の向こう)----
-    { time: 30, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
+    { time: 12, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
       spot: { pos: [0, 3.0, -11.5], target: [0, 0, -13.5], power: 60 },
       hint: '社長室だ! 金庫を こわせ',
       goal: { pct: 0.18, text: '社長室を こわせ', target: '金庫' },
@@ -174,7 +174,7 @@ export default {
         ['of_plant', -3.3, -9.95, 0], ['of_plant', 3.3, -15.7, 0], ['of_trophy', 3.55, -10.1, 3],
       ] },
     // ---- エリア3: サーバー室(右の壁の向こう)----
-    { time: 30, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
+    { time: 17, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
       spot: { pos: [8, 3.0, -12.8], target: [8.5, 0, -12.8], power: 55 },
       hint: 'サーバー室! 光る棚を こわせ',
       goal: { pct: 0.22, text: 'サーバー室を こわせ', target: 'サーバー' },

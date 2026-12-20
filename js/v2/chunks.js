@@ -581,7 +581,8 @@ export const World = {
   _gone(i) { if (this.counted[i]) return; this.counted[i] = 1; this.destroyed++; this.adest[this.areaOf[i]]++; const b = this.bodies[this.body[i]]; b.gone++; if (b.tg) this.tgGone[b.tg]++; },
   areaRatio(a) { return this.atot[a] ? Math.min(1, this.adest[a] / this.atot[a]) : 1; },
   // 目標の物(body の target)。のこりの数
-  tgDone(t) { return this.tgTot[t] < 4 || this.tgSkip[t] || this.tgGone[t] >= this.tgTot[t] * this.tgPct[t]; },
+  // ▼でない大きな物(棚・壁の板など)は 24個 こわせば こわれた とする(大きな物を 何十発も 撃たせない)
+  tgDone(t) { return this.tgTot[t] < 4 || this.tgSkip[t] || this.tgGone[t] >= (this.tgMark[t] ? this.tgTot[t] * this.tgPct[t] : Math.min(24, this.tgTot[t] * this.tgPct[t])); },
   // ▼の物(mark = true)か、物ぜんぶ(mark = false)の のこりの数
   targetsLeft(a, all) { let n = 0; for (const t in this.tgTot) if (this.tgArea[t] === a && (all || this.tgMark[t]) && !this.tgDone(t)) n++; return n; },
   targetsAll(a, all) { let n = 0; for (const t in this.tgTot) if (this.tgArea[t] === a && (all || this.tgMark[t]) && this.tgTot[t] >= 4 && !this.tgSkip[t]) n++; return n; },

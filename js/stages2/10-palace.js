@@ -306,7 +306,7 @@ export default {
   },
   areas: [
     // エリア1: 黄金の 大広間。▼は まん中の 大シャンデリアと 奥の 金のつぼ
-    { time: 34,
+    { time: 33,
       goal: { pct: 0.26, text: '大広間を こわせ', target: 'シャンデリアと金のつぼ' },
       room: { x0: -2.6, x1: 2.6, zf: -0.7, zb: -12.6, h: H, wall: 0xeee2c8, wallMat: 'marble', baseColor: 0x3a2a1c, skip: ['B'],
         windowsL: [[-11.6, -10.0], [-3.6, -2.0]], windowsR: [[-11.6, -10.0], [-3.6, -2.0]], winY: [1.2, 4.6], glass: 0xffd8a8,
@@ -330,7 +330,7 @@ export default {
         ['pl_chest', -1.1, -3.3, 0], ['pl_bars', 1.0, -3.4, 0, { rows: 3, deep: 2, free: true }],
       ] },
     // エリア2: 奥の壁が はじけて 宝物庫。▼は 金の延べ棒の 大きな山と 宝箱
-    { time: 20, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,
+    { time: 15, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,
       spot: { pos: [0, 5.0, -14.0], target: [0, 0.3, -17.8], power: 150 },
       hint: '宝物庫だ! 金の山を くずせ',
       goal: { pct: 0.28, text: '宝物庫を こわせ', target: '金の山と宝箱' },
@@ -351,7 +351,7 @@ export default {
         ['pl_chandelier', 0, -18.2, 0, { rings: [0.8, 0.5], chain: 1.2 }],
       ] },
     // エリア3: 左を向くと 玉座の間。▼は 金の玉座と 段の上の つぼ
-    { time: 16, camera: { pos: [-1.2, 1.85, -16.8], look: [-13, 2.1, -16.8] }, moveTime: 2.0,
+    { time: 18, camera: { pos: [-1.2, 1.85, -16.8], look: [-13, 2.1, -16.8] }, moveTime: 2.0,
       spot: { pos: [-5.0, 5.2, -16.8], target: [-9.5, 1.0, -16.8], power: 90 },
       hint: '玉座の間だ! さいごの 玉座を こわせ',
       goal: { pct: 0.28, text: '玉座の間を こわせ', target: '玉座とつぼ' },

@@ -496,7 +496,7 @@ export default {
   },
   areas: [
     // ---- エリア1: ロビー ----
-    { time: 54,
+    { time: 36,
       goal: { text: 'ロビーを こわせ', target: 'シャンデリアと噴水' },
       room: { x0: -4, x1: 4, zf: 0.5, zb: -13, h: 5.0, wall: 0xd8ccb8, wallMat: 'marble', baseColor: 0x2a2220, skip: ['L'],
         windowsB: [[-3.5, -0.45], [0.45, 3.5]], winY: [0.2, 4.4], glass: 0xc8dce8,
@@ -528,7 +528,7 @@ export default {
         ['ht_stanchions', -0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4, free: true }], ['ht_stanchions', 0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4, free: true }],
       ] },
     // ---- エリア2: 宴会場(左の壁が はじけて 左を向く) ----
-    { time: 24, camera: { pos: [-4.7, 1.7, -6.25], look: [-15.5, 1.15, -6.25] }, moveTime: 2.0,
+    { time: 8, camera: { pos: [-4.7, 1.7, -6.25], look: [-15.5, 1.15, -6.25] }, moveTime: 2.0,
       spot: { pos: [-5.0, 4.6, -6.25], target: [-12.5, 0.8, -6.25], power: 70 },
       hint: '宴会場だ! ケーキと グラスの塔を こわせ',
       goal: { text: '宴会場を こわせ', target: 'ケーキとグラスの塔' },
@@ -547,7 +547,7 @@ export default {
         ['ht_chandelier', -10.6, -5.8, 0, { top: 4.9, chain: 0.7, rings: [1.0, 0.75, 0.5, 0.3] }],
       ] },
     // ---- エリア3: ホテルのバー(右を向く) ----
-    { time: 25, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
+    { time: 10, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
       spot: { pos: [-9.75, 3.3, 1.0], target: [-9.75, 1.0, 5.0], power: 55 },
       hint: 'バーだ! 光るボトルの塔を こわせ',
       goal: { text: 'バーを こわせ', target: 'ボトルの塔' },
