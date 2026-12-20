@@ -394,7 +394,7 @@ export default {
         ['mu_frame', 3.26, -8.2, 3, { y: 1.5, w: 1.2, h: 1.4, k: 1, gold: true, free: true }],
       ] },
     // ---- エリア2: 古代の部屋(奥の壁が はじける) ----
-    { time: 11, camera: { pos: [0, 1.62, -7.6], look: [0, 1.25, -19] }, moveTime: 2.0,
+    { time: 12, camera: { pos: [0, 1.62, -7.6], look: [0, 1.25, -19] }, moveTime: 2.0,
       spot: { pos: [0, 4.0, -9.8], target: [0, 0.8, -15.5], power: 70, angle: 0.9 },
       hint: '古代の部屋だ! 石の門と つぼを こわせ',
       goal: { text: '古代の部屋を こわせ', target: 'つぼのケースと 石の門' },
@@ -416,7 +416,7 @@ export default {
         ['mu_case', -2.7, -18.0, 1, { w: 1.2, d: 0.6, v: ['bowl', 'amph'], cols: [0x6a4a2a, 0xb0603a], bands: [0xe0c890], cloth: 0x3a2a1e, free: true }],
       ] },
     // ---- エリア3: 恐竜の部屋(右の壁が はじけて、上を見上げる) ----
-    { time: 9, camera: { pos: [2.0, 1.55, -13.6], look: [14, 5.0, -13.6] }, moveTime: 2.2,
+    { time: 11, camera: { pos: [2.0, 1.55, -13.6], look: [14, 5.0, -13.6] }, moveTime: 2.2,
       spot: { pos: [5.0, 7.6, -13.6], target: [11.0, 2.5, -13.6], power: 90, angle: 1.0 },
       hint: '恐竜の骨だ! 上を見て、骨を ぜんぶ 落とせ',
       goal: { text: '恐竜の部屋を こわせ', target: '恐竜の骨' },

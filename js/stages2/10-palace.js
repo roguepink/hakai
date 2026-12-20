@@ -330,7 +330,7 @@ export default {
         ['pl_chest', -0.8, -2.75, 0], ['pl_bars', 0.78, -2.85, 0, { rows: 3, deep: 2, free: true }],
       ] },
     // エリア2: 奥の壁が はじけて 宝物庫。▼は 金の延べ棒の 大きな山と 宝箱
-    { time: 10, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,
+    { time: 15, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,
       spot: { pos: [0, 5.0, -14.0], target: [0, 0.3, -17.8], power: 150 },
       hint: '宝物庫だ! 金の山を くずせ',
       goal: { pct: 0.28, text: '宝物庫を こわせ', target: '金の山と宝箱' },

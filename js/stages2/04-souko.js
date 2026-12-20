@@ -262,7 +262,7 @@ export default {
         ['sk_wallbits', 0, -7.8, 0, { w: 6.2, free: true }],
         ['sk_drum', -1.0, -2.5, 0, { c: 0x2a5aa8 }], ['sk_drum', -0.38, -2.75, 0, { c: 0xc83a2a }], ['sk_drum', -0.95, -3.15, 0, { c: 0x2a5aa8 }],
         ['sk_drum', -1.0, -2.5, 0, { y: 0.88, c: 0xe8b81a }],
-        ['sk_palletStack', 0.85, -2.4, 0, { n: 7 }],
+        ['sk_palletStack', 1.55, -2.2, 0, { n: 4 }],   // 右の はしへ・低く
         ['sk_floorLoad', 0.95, -3.95, 0, { h: 1.2, kind: 0 }],
         ['sk_lamp', 0, -2.8, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', -1.0, -5.8, 0, { top: 5.4, len: 0.6, free: true }],
       ] },

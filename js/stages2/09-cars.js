@@ -249,7 +249,7 @@ export default {
   id: 'v2-cars', no: 9,
   title: '高級車ショールーム', sub: 'ショールーム → 整備工場 → タイヤ倉庫',
   color: '#6a2a2a', hp: 1.45, backdrop: 'dusk', starTime: 12,
-  camera: { pos: [2.25, 1.6, 0.35], look: [-0.45, 0.62, -5.6], fov: 66 },   // 斜め前から 車ぜんぶ(手前に ロープの柱・札・展示台)
+  camera: { pos: [1.84, 1.6, -0.56], look: [-0.45, 0.62, -5.6], fov: 66 },   // 車に 1m 近づく   // 斜め前から 車ぜんぶ(手前に ロープの柱・札・展示台)
   light: { sky: '#ffe8d6', ground: '#5a4a44', skyPower: 0.8, sunPower: 0.6, sunColor: '#ffb070', sun: [-1, 0.45, -0.6], bg: '#2a1c22',
     points: [{ pos: [0.8, 3.2, -3.6], color: '#fff4e8', power: 12, distance: 8 }, { pos: [3.0, 3.6, -14.6], color: '#fff0dc', power: 13, distance: 12 }] },
   spot: { pos: [1.2, 4.3, -2.6], target: [0, 0.4, -5.3], power: 90, angle: 0.95 },
@@ -625,10 +625,10 @@ export default {
         ['cr_turn', 0, -5.3, 0, { r: 2.2, free: true }],
         ['cr_car', 0, -5.3, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640, hpk: 1.0, target: 0.45 }],
         ['cr_rig', 0, -5.3, 0, { w: 4.4, d: 2.6, y0: 3.4, rods: [-0.3, 0.3], free: true }],
-        ['cr_rope', 0.35, -2.85, 0, { n: 3, sp: 1.55 }],
+        ['cr_rope', 0.3, -2.85, 0, { n: 2, sp: 3.8 }],   // 柱は 画面の外(ロープだけ 低く 横切る)
         ['cr_mat', 1.1, -1.75, 0, { w: 2.8, d: 2.3, free: true }],
-        ['cr_wheel', 0.4, -1.5, 0, { y: 0.03, rim: 0xdde1e6, caliper: 0xd4a640 }],
-        ['cr_sign', 2.15, -2.45, 0],
+        ['cr_wheel', 1.75, -3.95, 2, { rim: 0xdde1e6, caliper: 0xd4a640 }],
+        ['cr_sign', -2.75, -2.9, 0],
         ['cr_pendant', -0.2, -3.3, 0, { w: 2.0, y0: 3.0 }], ['cr_pendant', 0, -8.4, 0, { w: 2.2, y0: 3.3, free: true }],
         ['cr_desk', -1.55, -1.7, 0, { l: 1.6 }],
         ['cr_brochure', 2.85, -1.5, 3],

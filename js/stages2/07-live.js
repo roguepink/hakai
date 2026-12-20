@@ -41,7 +41,7 @@ export default {
   title: 'ライブハウス', sub: 'ステージを 鳴らしてこわす',
   color: '#5a2a6a', minLight: 0.62, hp: 1.36, backdrop: 'dark',
   starTime: 15,
-  camera: { pos: [0, 1.85, -4.9], look: [0, 1.4, -11], fov: 68 },   // 前に出て 少し下を向く(床だけの所を へらす)
+  camera: { pos: [0, 1.85, -5.4], look: [0, 1.4, -11], fov: 68 },   // 前に出て 少し下を向く(床だけの所を へらす)
   light: { sky: '#8a7ac0', ground: '#3a2c44', skyPower: 1.45, sunPower: 0.0, bg: '#050407',
     points: [{ pos: [0, 3.2, -8.2], color: '#ffd0e8', power: 30, distance: 10 }, { pos: [0, 3.4, -4.4], color: '#b0a4ff', power: 16, distance: 10 }] },
   spot: { pos: [0, 4.3, -4.6], target: [0, 0.8, -10.8], power: 100, angle: 0.95 },
@@ -225,11 +225,11 @@ export default {
     },
     // 前の柵(1枚)
     lv_barr(K, P, o) {
-      const B = K.body('barrier'), w = o.w || 1.2, m = 'metal', c = 0x9aa0a6;
-      for (const x of [-w / 2 + 0.03, w / 2 - 0.03]) { P.b(B, x, 0, 0.1, 0.06, 0.03, 0.7, m, 0x6a6e74, [0.06, 0.03, 0.35]); P.b(B, x, 0.03, 0, 0.05, 1.12, 0.05, m, c, [0.05, 0.28, 0.05]); }
-      P.b(B, 0, 1.15, 0, w, 0.05, 0.06, m, c, [0.3, 0.05, 0.06]);
+      const B = K.body('barrier'), w = o.w || 1.2, m = 'metal', c = 0x9aa0a6, H = o.h || 1.12;   // H = 高さ(手前を ふさがないよう 低くできる)
+      for (const x of [-w / 2 + 0.03, w / 2 - 0.03]) { P.b(B, x, 0, 0.1, 0.06, 0.03, 0.7, m, 0x6a6e74, [0.06, 0.03, 0.35]); P.b(B, x, 0.03, 0, 0.05, H, 0.05, m, c, [0.05, H / 4, 0.05]); }
+      P.b(B, 0, H + 0.03, 0, w, 0.05, 0.06, m, c, [0.3, 0.05, 0.06]);
       P.b(B, 0, 0.12, 0, w - 0.1, 0.04, 0.04, m, c, [0.3, 0.04, 0.04]);
-      P.b(B, 0, 0.16, 0, w - 0.1, 0.99, 0.02, m, 0x7a8086, [0.275, 0.25, 0.02]);
+      P.b(B, 0, 0.16, 0, w - 0.1, H - 0.13, 0.02, m, 0x7a8086, [0.275, (H - 0.13) / 4, 0.02]);
     },
     // 立ち飲みのテーブル(丸い天板+コップ)
     lv_htable(K, P, o) {
@@ -484,7 +484,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 客席から見たステージ ----
-    { time: 32,
+    { time: 26,
       goal: { text: 'ステージを こわせ', target: 'スピーカーの山' },
       room: { x0: -3.6, x1: 3.6, zf: -0.6, zb: -13.4, h: 4.6, wall: 0x2e2c36, baseColor: 0x0c0c0e, skip: ['B'],
         floor: { mat: 'concrete', colors: [0x3a3a40, 0x44444a], tile: 1.0 },
@@ -504,13 +504,18 @@ export default {
         ['lv_ttower', -3.3, -12.95, 0, { y: ST, h: 3.0, free: true }], ['lv_ttower', 3.3, -12.95, 0, { y: ST, h: 3.0, free: true }],
         ['lv_truss', 0, -12.95, 0, { free: true, w: 6.9, y0: ST + 3.0, lights: [[-2.6, 0.13, 1], [-1.3, 0.13, 1], [0, 0.13, 1], [1.3, 0.13, 1], [2.6, 0.13, 1]], ci: 1 }],
         ['lv_truss', 0, -8.95, 0, { w: 3.6, y0: ST + 2.99, lights: [[-0.6, 0.13, 1], [-0.3, -0.13, 1], [0, 0.13, 1], [0.3, -0.13, 1], [0.6, 0.13, 1]] }],
-        ['lv_barr', -1.8, -7.95, 0, { free: true }], ['lv_barr', -0.6, -7.95, 0], ['lv_barr', 0.6, -7.95, 0], ['lv_barr', 1.8, -7.95, 0, { free: true }],
+        ['lv_barr', -2.05, -7.95, 0, { free: true, h: 0.62 }], ['lv_barr', 2.05, -7.95, 0, { free: true, h: 0.62 }],   // 低い柵は 左右の はしだけ(まん中は ステージが 見える)
         ['lv_ball', 0, -6.9, 0, { cy: 3.5 }],
         ['lv_htable', -1.35, -5.6, 0, { free: true }], ['lv_htable', 1.2, -6.3, 0, { cups: [[0.0, 0.1, 1], [-0.12, -0.06, 2], [0.13, -0.05, 0]] }],
-        ['lv_htable', -0.2, -6.9, 0, { cups: [[0.08, 0.05, 2], [-0.1, -0.08, 1]] }],
+        ['lv_htable', -0.95, -7.25, 0, { cups: [[0.08, 0.05, 2], [-0.1, -0.08, 1]] }],   // 左の はしへ(まん中を あける)
         ['lv_poster', -2.3, -6.69, 0, { y: 1.2, k: 0, free: true }], ['lv_poster', 2.3, -6.69, 0, { y: 1.2, k: 1, free: true }],
         ['lv_poster', -2.3, -3.09, 0, { y: 1.1, k: 2, free: true }], ['lv_poster', 2.3, -3.09, 0, { y: 1.1, k: 0, free: true }],
         ['lv_house', 0, -0.9, 0],
+        // ふり返る途中に 見える 横のかべの ネオン(まっ暗に しない)
+        ['lv_neon', 3.6, -5.2, 3, { y: 1.9, k: 'star', col: 0x3fe0ff, free: true }], ['lv_neon', 3.6, -1.9, 3, { y: 1.7, k: 'heart', col: 0xff3fa0, free: true }],
+        ['lv_neon', 3.6, -9.6, 3, { y: 2.0, k: 'bolt', col: 0xffd040, px: 0.08, free: true }],
+        ['lv_neon', -3.6, -5.2, 1, { y: 1.9, k: 'bolt', col: 0xffd040, px: 0.08, free: true }], ['lv_neon', -3.6, -1.9, 1, { y: 1.7, k: 'star', col: 0x8a5cff, free: true }],
+        ['lv_poster', 3.6, -4.4, 3, { y: 1.0, k: 1, free: true }], ['lv_poster', 3.6, -8.4, 3, { y: 1.1, k: 2, free: true }], ['lv_poster', -3.6, -8.4, 1, { y: 1.1, k: 0, free: true }],
       ] },
     // ---- エリア2: ステージ裏の機材部屋(奥の壁が はじける) ----
     { time: 10, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
@@ -533,7 +538,7 @@ export default {
         ['lv_shelf', -3.3, -15.6, 1, { w: 1.6, free: true }],
       ] },
     // ---- エリア3: ふり返ると バーと物販(手前の壁が はじける) ----
-    { time: 14, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 2.4,
+    { time: 14, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 1.4,
       spot: { pos: [0, 3.3, 0.4], target: [0, 1.0, 4.2], power: 95, angle: 1.0 },
       hint: 'うしろに バーだ! 酒だなと 冷蔵庫を こわせ',
       goal: { text: 'バーと物販を こわせ', target: '酒だなと 冷蔵庫' },

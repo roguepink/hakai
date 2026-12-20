@@ -50,6 +50,7 @@ const GSPEC = {
 // 状態
 const ST_STATIC = 0, ST_DYN = 1, ST_RUBBLE = 2, ST_GONE = 3;
 const SHELL = /^(wall[LRBF](-sill|-base)?|pane|slab|joist|beam|pillar|lamp)$/;   // 部屋の から(エリアを クリアしても くずさない)
+const PRUNE = /^(wall[LRBF]|slab|partition)$/;   // ぶら下がりを 落とす 板(かべ・天井・間の壁)
 const GX0 = -26, GZ0 = -46, GC = 0.5, GW = 104, GD = 112;   // x -26〜26・z -46〜10   // 床の升目(落ちる物の着地を速く探す)
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
@@ -82,7 +83,7 @@ export const World = {
     this.geoBevel = bevelBox(0.08); this.geoBox = new THREE.BoxGeometry(1, 1, 1);
     // 破片(ふつう)とガラスの破片
     this.fragMat = triplanarMaterial({ kind: 'concrete', scale: 3, rough: 0.8, env: 0.4, grime: 0 });
-    this.shardMat = new THREE.MeshStandardMaterial({ color: 0xe8f6ff, roughness: 0.02, metalness: 0.3, transparent: true, opacity: 0.75, envMapIntensity: 3.0 });
+    this.shardMat = new THREE.MeshStandardMaterial({ color: 0xe8f6ff, roughness: 0.02, metalness: 0.3, transparent: true, opacity: 0.9, envMapIntensity: 3.2, emissive: 0xa8d0e8, emissiveIntensity: 0.55, side: THREE.DoubleSide });   // 暗い部屋でも きらっと 光る
     this.setQuality(prof);
   },
 
@@ -172,6 +173,7 @@ export const World = {
   _hide(i) { const m = this.groupMesh[this.grpOf[i]]; _m.makeScale(0, 0, 0); m.setMatrixAt(this.slot[i], _m); m.instanceMatrix.needsUpdate = true; },
 
   clear() {
+    this._sink = null; this._cq = null; this.endFinale && this.endFinale();
     for (const d of this.dyn) d.dead = true;
     this.dyn.length = 0;
     for (const name of ['frags', 'shards']) { const o = this[name]; if (!o) continue; o.life.fill(0); _m.makeScale(0, 0, 0); for (let i = 0; i < o.n; i++) o.mesh.setMatrixAt(i, _m); o.mesh.instanceMatrix.needsUpdate = true; }
@@ -272,7 +274,7 @@ export const World = {
         if (dm > Math.max(span * span, this.slack[i])) { this._toDyn(i, (Math.random() - 0.5) * 0.3, -0.3, (Math.random() - 0.5) * 0.3, 1.2); released++; rx += this.cx[i]; ry += this.cy[i]; rz += this.cz[i]; }
       }
     }
-    if (dry) { let u = 0; const nm = {}; for (let c = 0; c < nc; c++) if (!stable[c]) { u += comps[c].length; const b = this.bodies[this.body[comps[c][0]]]; const k = (b.name || "?") + "/" + this.mat[comps[c][0]] + "@" + this.cy[comps[c][0]].toFixed(2); nm[k] = (nm[k] || 0) + comps[c].length; } this.initLoose = u; this.initLooseNames = nm; return 0; }
+    if (dry) { let u = 0; const nm = {}; for (let c = 0; c < nc; c++) if (!stable[c]) { u += comps[c].length; const b = this.bodies[this.body[comps[c][0]]]; const k = (b.name || "?") + "/" + this.mat[comps[c][0]] + "@" + this.cy[comps[c][0]].toFixed(2); nm[k] = (nm[k] || 0) + comps[c].length; } this.initLoose = u; this.initLooseNames = nm; this.initPrune = this._prune(true).n; return 0; }
     for (let c = 0; c < nc; c++) {
       if (stable[c]) continue;
       const L = comps[c], tip = L.tip;
@@ -283,8 +285,51 @@ export const World = {
         released++; rx += this.cx[i]; ry += this.cy[i]; rz += this.cz[i];
       }
     }
+    { const pr = this._prune(); if (pr.n) { released += pr.n; rx += pr.x; ry += pr.y; rz += pr.z; } }
     if (released && this.events && this.events.onRelease) this.events.onRelease(released, _v.set(rx / released, ry / released, rz / released));
     return released;
+  },
+  // かべ・天井の板で、まわりから 切れて ぶら下がっている所(下に何もなく、となりが 1〜2個だけ)を 落とす(宙に 浮いて 見えない)
+  _prune(dry) {
+    const res = { n: 0, x: 0, y: 0, z: 0 }, Q = [], inQ = this._pq || (this._pq = new Uint8Array(this.N));
+    if (inQ.length !== this.N) this._pq = new Uint8Array(this.N);
+    for (let i = 0; i < this.N; i++) if (this.state[i] === ST_STATIC && !this.anchor[i] && PRUNE.test(this.bodies[this.body[i]].name)) { Q.push(i); this._pq[i] = 1; }
+    let guard = 0;
+    while (Q.length && guard++ < 200000) {
+      const i = Q.pop(); this._pq[i] = 0;
+      if (this.state[i] !== ST_STATIC) continue;
+      let up = 0, side = 0, down = 0;
+      for (const j of this.intra[i]) { if (this.state[j] !== ST_STATIC) continue; const dy = this.cy[j] - this.cy[i]; if (dy < -this.hy[i] * 0.5) down++; else if (dy > this.hy[i] * 0.5) up++; else side++; }
+      for (const j of this.sup[i]) if (this.state[j] === ST_STATIC) { down++; break; }
+      if (down) continue;
+      if (up + side <= 1 || (up === 0 && side <= 2)) {
+        if (dry) { res.n++; continue; }
+        this._toDyn(i, (Math.random() - 0.5) * 0.4, -0.4, (Math.random() - 0.5) * 0.4, 1.5);
+        res.n++; res.x += this.cx[i]; res.y += this.cy[i]; res.z += this.cz[i];
+        for (const j of this.intra[i]) if (this.state[j] === ST_STATIC && !this._pq[j] && !this.anchor[j]) { this._pq[j] = 1; Q.push(j); }
+      }
+    }
+    return res;
+  },
+  // 確かめ用: 何にも ふれずに 宙に うかんでいる かたまり(動いていない物)の数
+  floatCount(info) {
+    if (this.dirty) this.solve();   // 撃った直後(次のコマで 落ちる前)は 数えない
+    let n = 0; const nm = {}, prev = this._flPrev || new Set(), now = new Set(); this._flPrev = now;   // 2回 つづけて 浮いている物だけ 数える
+    const add = (i, k) => { now.add(i); if (!prev.has(i)) return; n++; if (info) { const key = k + ':' + this.bodies[this.body[i]].name + '/' + this.mat[i] + '@' + this.cy[i].toFixed(1); nm[key] = (nm[key] || 0) + 1; } };
+    for (let i = 0; i < this.N; i++) {
+      if (this.state[i] !== ST_STATIC || this.anchor[i]) continue;
+      let ok = false;
+      for (const j of this.intra[i]) if (this.state[j] === ST_STATIC) { ok = true; break; }
+      if (!ok) for (const j of this.touch[i]) if (this.state[j] === ST_STATIC) { ok = true; break; }
+      if (!ok) add(i, 'S');
+    }
+    for (let i = 0; i < this.N; i++) {   // がれき: 下に 何もない
+      if (this.state[i] !== ST_RUBBLE) continue;
+      const bottom = this.cy[i] - this.hy[i]; if (bottom < 0.1) continue;
+      const g = this._groundAt(this.cx[i] - this.hx[i] * 0.6, this.cz[i] - this.hz[i] * 0.6, this.cx[i] + this.hx[i] * 0.6, this.cz[i] + this.hz[i] * 0.6, bottom + 0.02, i);
+      if (g < bottom - 0.3) add(i, 'R' + (bottom - g).toFixed(1));
+    }
+    return info ? nm : n;
   },
 
   // ---------- 撃つ ----------
@@ -429,11 +474,12 @@ export const World = {
     let hitIds = ids.filter((i) => { const dx = this.cx[i] - p.x, dy = this.cy[i] - p.y, dz = this.cz[i] - p.z; return dx * dx + dy * dy + dz * dz < 0.36; });
     if (!hitIds.length || ids.length - hitIds.length < b._tot * 0.3) hitIds = ids;
     b._crackShot = this._shotId; b.broken = true;   // 割れはじめた(ひびの模様を すぐ消す)
-    const per = Math.max(1, Math.min(12, Math.round(140 / hitIds.length)));   // 破片は 1回で 140個くらいまで(重くしない)
+    { let gx = 0, gy = 0, gz = 0; for (const i of hitIds) { gx += this.cx[i]; gy += this.cy[i]; gz += this.cz[i]; } const L = (res.glitter = res.glitter || []); if (L.length < 4) L.push([gx / hitIds.length, gy / hitIds.length, gz / hitIds.length, hitIds.length]); }   // きらきら(game2 が 光の粒を 出す)
+    const per = Math.max(2, Math.min(14, Math.round(170 / hitIds.length)));   // 破片は 1回で 140個くらいまで(重くしない)
     for (const i of hitIds) {
       this._count(i, res); res.glass++;
       this.state[i] = ST_GONE; this._hide(i);
-      const sz = Math.min(0.07, Math.max(0.02, Math.max(this.hx[i], this.hy[i], this.hz[i]) * 0.9));
+      const sz = Math.min(0.08, Math.max(0.025, Math.max(this.hx[i], this.hy[i], this.hz[i]) * 0.9));
       for (let k = 0; k < per; k++) {
         _w.set(this.cx[i] + (Math.random() - 0.5) * 2 * this.hx[i], this.cy[i] + (Math.random() - 0.5) * 2 * this.hy[i], this.cz[i] + (Math.random() - 0.5) * 2 * this.hz[i]);
         _v.subVectors(_w, p); const L = _v.length() || 1;
@@ -553,6 +599,8 @@ export const World = {
         this.dyn.splice(k, 1);
       }
     }
+    this._stepCollapse(dt);
+    this._stepSink(dt);
     this._resettle();
     this._stepFrags(this.frags, dt, false);
     this._stepFrags(this.shards, dt, true);
@@ -560,7 +608,7 @@ export const World = {
   // がれきの 下の物が 消えたら もう一度 落とす(宙に 浮いたまま 残さない)。1コマに 少しずつ 調べる
   _resettle() {
     const R = this._rub; if (!R || !R.length) return;
-    for (let n = Math.min(R.length, 160); n > 0; n--) {
+    for (let n = Math.min(R.length, 400); n > 0; n--) {
       if (this._rubK >= R.length) this._rubK = 0;
       const k = this._rubK, i = R[k];
       if (this.state[i] !== ST_RUBBLE) { R[k] = R[R.length - 1]; R.pop(); continue; }
@@ -614,19 +662,85 @@ export const World = {
   // ▼の物(mark = true)か、物ぜんぶ(mark = false)の のこりの数
   targetsLeft(a, all) { let n = 0; for (const t in this.tgTot) if (this.tgArea[t] === a && (all || this.tgMark[t]) && !this.tgDone(t)) n++; return n; },
   targetsAll(a, all) { let n = 0; for (const t in this.tgTot) if (this.tgArea[t] === a && (all || this.tgMark[t]) && this.tgTot[t] >= 4 && !this.tgSkip[t]) n++; return n; },
-  // エリアの のこりを ぜんぶ くずす(クリアの見せ場)。床・はり・柱の根もとは のこす
-  collapseArea(a, from) {
+  // エリアの のこりを ぜんぶ くずす(クリアの見せ場)。
+  //   all = false(途中のエリア): 部屋の かべ・天井・柱は のこす(次の部屋から ふり返っても 何もない所が 見えない)
+  //   all = true(最後のエリア): かべ・天井・柱・はりも ぜんぶ、上から順に 0.9秒かけて 崩す。床だけ のこる
+  collapseArea(a, from, all, inView) {
     let n = 0;
+    if (all) {
+      const L = [];
+      for (let i = 0; i < this.N; i++) {
+        if (this.state[i] !== ST_STATIC) continue;
+        const nm = this.bodies[this.body[i]].name; if (nm === 'floor' || nm === 'floorSlab') continue;
+        L.push([-(this.cy[i] + this.hy[i]) + Math.random() * 1.8, i, inView ? inView(this.cx[i], this.cy[i], this.cz[i]) : 1]);
+      }
+      L.sort((p, q) => p[0] - q[0]);
+      this._cq = { L, k: 0, t: 0, dur: 0.9, from: from.clone() }; this._dynMax0 = this.dynMax; this.dynMax = Math.round(this.dynMax * 2.2);
+      this.dirty = true;
+      return L.length;
+    }
     for (let i = 0; i < this.N; i++) {
       if (this.state[i] !== ST_STATIC || this.areaOf[i] !== a) continue;
       const b = this.bodies[this.body[i]];
-      if (b.fixed || b.opensTo != null || !this.cnt[i] || SHELL.test(b.name)) continue;   // 部屋の かべ・天井・柱は のこす(次の部屋から ふり返っても 何もない所が 見えない)
+      if (b.fixed || b.opensTo != null || !this.cnt[i] || SHELL.test(b.name)) continue;
       if (Math.random() < 0.4) { this.state[i] = ST_GONE; this._hide(i); if (this.cnt[i]) this._gone(i); if (this.events && this.events.onPoof && Math.random() < 0.3) this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
       else { const dx = this.cx[i] - from.x, dz = this.cz[i] - from.z, L = Math.hypot(dx, dz) || 1; const k = 1.5 + Math.random() * 2.5; this._toDyn(i, dx / L * k + (Math.random() - 0.5) * 1.5, 1 + Math.random() * 2.5, dz / L * k + (Math.random() - 0.5) * 1.5, 8); }
       n++;
     }
     if (n) this.dirty = true;
     return n;
+  },
+  // 最後の大崩れを 少しずつ 進める(1コマに 上から順に)。カメラに 近い物は 落ちて がれきに、遠い物は ほこりに
+  _stepCollapse(dt) {
+    const Q = this._cq; if (!Q) return;
+    Q.t += dt;
+    const upto = Math.min(Q.L.length, Math.ceil(Q.L.length * Math.min(1, Q.t / Q.dur)));
+    let poof = 6;
+    for (; Q.k < upto; Q.k++) {
+      const i = Q.L[Q.k][1]; if (this.state[i] !== ST_STATIC) continue;
+      const dx = this.cx[i] - Q.from.x, dz = this.cz[i] - Q.from.z, D = Math.hypot(dx, dz) || 1;
+      if (this.cnt[i]) this._gone(i);
+      if (this.mat[i] === 'lamp') this.lampsAlive--;
+      if (Q.L[Q.k][2] && this.dyn.length < this.dynMax - 10 && Math.random() < 0.8) {
+        const k = 0.6 + Math.random() * 1.6;
+        this._toDyn(i, dx / D * k + (Math.random() - 0.5) * 1.2, -0.5 - Math.random() * 1.5, dz / D * k + (Math.random() - 0.5) * 1.2, 4);
+      } else {
+        this.state[i] = ST_GONE; this._hide(i);
+        if (Q.L[Q.k][2] && poof > 0 && Math.random() < 0.15 && this.events && this.events.onPoof) { poof--; this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
+      }
+    }
+    this.dirty = true;
+    if (Q.k >= Q.L.length) this._cq = null;
+  },
+  // 大崩れが おわったら 落ちる物の 上限を もどす
+  endFinale() { if (this._dynMax0) { this.dynMax = this._dynMax0; this._dynMax0 = 0; } },
+  // がれきを 床に 沈めて 消す。upto = このエリア番号まで(all なら ぜんぶ)。dur 秒の間 つづく(後から 落ちてきた物も 沈む)
+  startSink(upto, all, dur) {
+    this._sink = { upto, all: !!all, t: 0, dur: dur || 4, dust: 0 };
+    if (!this._sd || this._sd.length !== this.N) { this._sd = new Float32Array(this.N); for (let i = 0; i < this.N; i++) this._sd[i] = Math.random() * 0.9; }
+  },
+  sinking() { return !!this._sink; },
+  _stepSink(dt) {
+    const S = this._sink; if (!S) return;
+    S.t += dt;
+    if (S.t > S.dur) { this._sink = null; return; }
+    const R = this._rub; if (!R) return;
+    let dust = S.t > 0.2 ? 3 : 0;
+    for (let k = R.length - 1; k >= 0; k--) {
+      const i = R[k];
+      if (this.state[i] !== ST_RUBBLE) { R[k] = R[R.length - 1]; R.pop(); continue; }
+      if (!S.all && this.areaOf[i] > S.upto) continue;
+      if (S.t < this._sd[i]) continue;
+      const sp = 0.55 + this.hy[i] * 1.6 + Math.max(0, this.cy[i] - this.hy[i]) * 0.9;   // 高い所の物ほど はやく(1.5秒くらいで ぜんぶ)
+      this.cy[i] -= sp * dt;
+      if (dust > 0 && Math.random() < 0.02 && this.events && this.events.onSinkDust) { dust--; this.events.onSinkDust(_w.set(this.cx[i], 0.05, this.cz[i]), this.mat[i]); }
+      if (this.cy[i] + this.hy[i] < -0.04) { this.state[i] = ST_GONE; this._hide(i); R[k] = R[R.length - 1]; R.pop(); continue; }
+      const m = this.groupMesh[this.grpOf[i]];
+      _m.compose(_p.set(this.cx[i], this.cy[i], this.cz[i]), (this._rq && this._rq[i]) || _q.identity(), _s.set(this.ux[i] * 2, this.uy[i] * 2, this.uz[i] * 2));
+      m.setMatrixAt(this.slot[i], _m); m.instanceMatrix.needsUpdate = true;
+    }
+    // 床の上の 小さな破片も 消していく
+    if (S.all || S.t > 0.5) for (const o of [this.frags, this.shards]) for (let k = 0; k < o.n; k++) if (o.life[k] > 0.5 && o.rest[k]) o.life[k] = Math.min(o.life[k], 0.4 + Math.random() * 0.8);
   },
   // 次のエリアへの壁(body の opensTo = エリア番号)を はじき飛ばす
   openTo(a, from) {

@@ -74,6 +74,7 @@ export const Game = {
       onRelease: (n, c) => this.onRelease(n, c),
       onLand: (p, speed, mat, vol, i, d) => this.onLand(p, speed, mat, vol, i, d),
       onPoof: (p, mat) => Dust.puff(p, 3, { color: (MAT[mat] || MAT.plaster).dust, size: 0.4, alpha: 0.35 }),
+      onSinkDust: (p, mat) => Dust.puff(p, 4, { color: (MAT[mat] || MAT.plaster).dust, size: 0.7, alpha: 0.45, life: 2.4, spread: 0.6, speed: 0.6, up: 0.2 }),
       onTinkle: (glass) => Sound.play(glass ? 'shards' : 'debris', { vol: 0.25, minGap: 0.12, dist: 6 }),
     };
     UI.init({
@@ -166,7 +167,7 @@ export const Game = {
     this.buildStage(st);
     await bgmP;
     Score.reset(World.total);
-    this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false; this._helpMiss = {};
+    this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false; this._helpMiss = {}; this.finale = false; this._sinkAt = null; World.endFinale();
     { const ja = parseInt(hashValue('area') || '0', 10) - 1;   // 確かめ用: #area=2 で 2つ目のエリアから
       if (ja > 0 && ja < this.areas.length) { this.areaNo = ja; this.areasDone = ja; const c = Object.assign({}, st.camera, this.areas[ja].camera); Engine.basePos.fromArray(c.pos); Engine.baseLook.fromArray(c.look); for (let k = 0; k < ja; k++) { World.collapseArea(k, Engine.basePos); World.openTo(k + 1, Engine.basePos); } World.clearDyn && World.clearDyn(); const sp = this.areas[ja].spot; if (sp) { this.spot.position.fromArray(sp.pos); this.spot.target.position.fromArray(sp.target); } } }
     this.timeLeft = (this.areas[this.areaNo].time || st.time || CONFIG.STAGE_TIME); this.timeMax = this.timeLeft; this.countT = CONFIG.COUNTDOWN; this.shots = 0; this.misses = 0; this.snapped = 0; this.collapses = 0; this.finalSlow = false;
@@ -346,18 +347,46 @@ export const Game = {
     if (this.crumbleT > 0) return;
     if (this.areaLeftItems(a) > 0 || World.targetsLeft(a) > 0) return;
     // ほぼ ぜんぶ こわした → のこりが まるごと くずれ落ちる(見せ場)→ 壁が はじけて 次へ
-    this.crumbleT = 1.5; Input.enabled = false; Input.clear();
-    World.collapseArea(a, Engine.basePos); Engine.shake(1.5); Fx.flash(0.45); Engine.slowMo(0.6, 0.45, true); this._crumbleDust(a); Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.7 });
-    UI.big(this.areas.length > 1 && a + 1 < this.areas.length ? 'エリア クリア!' : 'ぜんぶ こわした!', '', 1.4);
+    const last = a + 1 >= this.areas.length;
+    Input.enabled = false; Input.clear();
+    // ▼と ガラスの ひびの模様は すぐ消す
+    if (this.marks) for (const m of this.marks) if (m.a === a) { m.done = true; m.k = 0; m.s.visible = false; }
+    Fx.glassCrackClear(() => true);
+    if (!last) {
+      this.crumbleT = 1.5; this._sinkAt = 0.5;
+      World.collapseArea(a, Engine.basePos); Engine.shake(1.5); Fx.flash(0.45); Engine.slowMo(0.6, 0.45, true); this._crumbleDust(a); Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.7 });
+      UI.big('エリア クリア!', '', 1.4);
+      return;
+    }
+    // ★ 最後のエリア: かべ・天井・柱も いっしょに ぜんぶ 崩れ落ちる → がれきが 床に沈んで ほこりと 消える → 何もなくなる
+    this.finale = true; this.crumbleT = 2.6; this._sinkAt = 1.25;
+    const cam = Engine.camera, pv = new THREE.Vector3();
+    World.collapseArea(a, Engine.basePos, true, (x, y, z) => { pv.set(x, y, z).project(cam); return Math.abs(pv.x) < 1.15 && Math.abs(pv.y) < 1.15 && pv.z < 1 ? 1 : 0; });
+    Engine.shake(2.2); Fx.flash(0.6); Engine.slowMo(0.55, 0.5, true); Engine.hitStop(0.08); this._rumbleT = 2.4;
+    for (let k = 0; k <= a; k++) this._crumbleDust(k, k === a ? 14 : 4);
+    Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.9 }); Sound.play('pillar_crack', { vol: 0.8 });
+    setTimeout(() => Sound.play('ceiling_fall', { vol: 0.9 }), 250);
+    setTimeout(() => Sound.play('heavy_land', { vol: 0.9 }), 650);
+    setTimeout(() => Sound.play('rubble_trickle', { vol: 0.6 }), 1300);
+    UI.big('ぜんぶ こわした!', '', 1.6);
   },
   // 部屋が くずれるとき: エリアの あちこちから 大きな ほこりと 火花
-  _crumbleDust(a) {
+  _crumbleDust(a, n) {
     const P = [];
-    for (let k = 0; k < 400 && P.length < 9; k++) { const i = (Math.random() * World.N) | 0; if (World.areaOf[i] === a && World.cnt[i]) P.push(i); }
+    for (let k = 0; k < 600 && P.length < (n || 9); k++) { const i = (Math.random() * World.N) | 0; if (World.areaOf[i] === a && World.cnt[i]) P.push(i); }
     for (const i of P) {
       _v.set(World.cx[i], World.cy[i], World.cz[i]);
       Dust.puff(_v, 10, { color: (MAT[World.mat[i]] || MAT.plaster).dust, size: 0.9, alpha: 0.55, life: 3.0, spread: 0.8, speed: 1.4, up: 0.6 });
       Fx.sparks(_v, 10, 0xffd8a0, { speed: 5, life: 0.5 });
+    }
+  },
+  // がれきが 沈みはじめたとき: 床の あちこちから 低い ほこり
+  _sinkDust() {
+    const cam = Engine.camera, f = new THREE.Vector3(); cam.getWorldDirection(f); f.y = 0; f.normalize();
+    for (let k = 0; k < 10; k++) {
+      const d = 2 + Math.random() * 7, sx = (Math.random() - 0.5) * d * 0.9;
+      _v.set(cam.position.x + f.x * d - f.z * sx, 0.15, cam.position.z + f.z * d + f.x * sx);
+      Dust.puff(_v, 8, { color: 0xc8c2b6, size: 1.0, alpha: 0.5, life: 3.2, spread: 1.2, speed: 1.2, up: 0.25 });
     }
   },
   _afterCrumble() {
@@ -370,8 +399,10 @@ export const Game = {
     if (last) {
       this.cleared = true;
       Score.score += Math.round(this.timeLeft) * 400;
-      UI.big('クリア!', '+' + (Math.round(this.timeLeft) * 500) + '点', 1.6);
-      Audio.play('star'); this.finish(true); return;
+      UI.big('クリア!', '+' + (Math.round(this.timeLeft) * 500) + '点', 1.8);
+      Audio.play('perfect');
+      for (let k = 0; k < 4; k++) { _v.set(Engine.basePos.x, 1.4 + Math.random(), Engine.basePos.z).addScaledVector(_v2.subVectors(Engine.baseLook, Engine.basePos).setY(0).normalize(), 3 + Math.random() * 3); _v.x += (Math.random() - 0.5) * 2; Fx.sparks(_v, 40, k % 2 ? 0xffd166 : 0xffffff, { speed: 3, gravity: 0.5, up: 1.2, life: 1.2 }); }
+      this.finish(true); return;
     }
     const N = this.areas[a + 1];
     const add = N.time != null ? N.time : 20;
@@ -404,7 +435,7 @@ export const Game = {
     }
   },
   finish(clear) {
-    this.state = 'finish'; Input.enabled = false; this.finishT = CONFIG.FINISH_LINGER + 0.6;
+    this.state = 'finish'; Input.enabled = false; this.finishT = CONFIG.FINISH_LINGER + (this.finale ? 2.0 : 0.6);   // 最後は 何もなくなるまで 見せる
     Audio.stopBGM(0.6);
     if (!clear) { Audio.play('finish'); UI.big('タイムアップ!', this.areas && this.areas.length > 1 ? 'エリア ' + this.areasDone + '/' + this.areas.length : '', 1.6); }
   },
@@ -485,6 +516,11 @@ export const Game = {
     if (res.n >= 6) Sound.play('debris', { vol: 0.45, dist: dist + 2, pan, minGap: 0.15 });
     Engine.shake(Math.min(0.6, 0.07 + res.n * 0.03));   // 1発ごとの 手ごたえ(欠けただけでも 少し ゆれる)
     if (res.n >= 8 || res.glass) Engine.hitStop(0.035);
+    if (res.glitter) for (const g of res.glitter) {   // ガラスが 割れた: きらきら光る 小さな粒が 飛び散る
+      _v.set(g[0], g[1], g[2]); const n = Math.min(40, 14 + g[3] * 2);
+      Fx.sparks(_v, n, 0xffffff, { speed: 2.6, gravity: 0.9, up: 0.7, life: 0.9, normal: h.normal });
+      Fx.sparks(_v, n >> 1, 0xbfe6ff, { speed: 1.8, gravity: 0.6, up: 0.5, life: 1.2 });
+    }
     if (res.glassCrack) { const g = res.glassCrack; Fx.glassCrack(_v.set(g.x, g.y, g.z), _v2.set(g.nx, g.ny, g.nz), g.size, g.ci); }
     const sc = Score.onDestroy({ pts: res.pts, countAs: 0 }, false);
     // ガラスに ひびを入れた・割ったときは 材質に関係なく 点数の字を 出さない(車の窓・ほかの物と一緒でも。点数は 入る)
@@ -498,7 +534,7 @@ export const Game = {
   // 支えを失って 落ちはじめた(柱・天井・家具)
   onRelease(n, c) {
     const play = this.state === 'play' || this.state === 'finish';
-    if (play) { const sc = Score.onDestroy({ pts: n * 12, countAs: 0 }, true); if (n >= 10) UI.float(Engine.w / 2, Engine.h * 0.42, '+' + sc.pts, 'chain'); }
+    if (play) { const sc = Score.onDestroy({ pts: n * 12, countAs: 0 }, true); if (n >= 10 && !(this.crumbleT > 0) && !this.finale) UI.float(Engine.w / 2, Engine.h * 0.42, '+' + sc.pts, 'chain'); }
     if (n >= 25) {
       if (play) {
         const dd = Engine.camera.position.distanceTo(c) * 0.5;
@@ -507,7 +543,7 @@ export const Game = {
       }
       Engine.shake(CONFIG.SHAKE_BIG); this._rumbleT = 1.2;
       if (play && Engine.slowMo(0.55, 0.42)) { Audio.setSlow(true); this._unslowT = 0.6; }
-      if (play) UI.big(n >= 80 ? 'だいほうかい!' : 'くずれた!', 'gold', 1.1);
+      if (play && !(this.crumbleT > 0) && !this.finale) UI.big(n >= 80 ? 'だいほうかい!' : 'くずれた!', 'gold', 1.1);   // クリアの 崩れの間は 出さない
     } else if (n >= 6 && play) { Sound.play('concrete', { vol: 0.7, dist: 6 }); Engine.shake(0.35); }
   },
   onLand(p, speed, mat, vol, i, d) {
@@ -540,7 +576,11 @@ export const Game = {
       if (this.countT <= 0) { UI.countdown('こわせ!'); Audio.play('go'); this.beginPlay(); setTimeout(() => UI.countdown(null), 500); }
       else { const t = String(Math.max(1, n)); if (t !== this._cd) { this._cd = t; UI.countdown(t); Audio.play('count'); } }
     }
-    if (st === 'play' && this.crumbleT > 0) { this.crumbleT -= dt; if (this.crumbleT <= 0) { this.crumbleT = 0; this._afterCrumble(); } }
+    if (st === 'play' && this.crumbleT > 0) {
+      this.crumbleT -= dt;
+      if (this._sinkAt != null && this.crumbleT <= (this.finale ? 2.6 : 1.5) - this._sinkAt) { this._sinkAt = null; World.startSink(this.areaNo, this.finale, this.finale ? 99 : 4.5); if (this.finale) this._sinkDust(); }
+      if (this.crumbleT <= 0) { this.crumbleT = 0; this._afterCrumble(); }
+    }
     else if (st === 'play' && this.moveT > 0) { this._moveStep(dt); }
     else if (st === 'play') {
       this._playT += dt;
@@ -558,7 +598,7 @@ export const Game = {
     World.step(dt);
     Dust.update(dt);
     // 照明が減ると 部屋が暗くなる
-    const lo = (this.stage && this.stage.minLight) || 0.25, k = World.lampsTotal ? lo + (1 - lo) * World.lampsAlive / World.lampsTotal : 1;   // minLight = 照明を全部壊しても これより暗くしない(面ごと)
+    const lo = Math.max((this.stage && this.stage.minLight) || 0.25, this.finale ? 0.8 : 0), k = World.lampsTotal ? lo + (1 - lo) * World.lampsAlive / World.lampsTotal : 1;   // minLight = 照明を全部壊しても これより暗くしない(面ごと)
     this._lightK += (k - this._lightK) * Math.min(1, dt * 4);
     this.spot.intensity = this.spotBase * this._lightK;
     for (let i = 1; i < 3; i++) Engine.points[i].intensity = (Engine.points[i].userData.base || 0) * this._lightK;
@@ -567,7 +607,7 @@ export const Game = {
     if (this._rumbleT > 0) { this._rumbleT -= dt; Engine.shake(0.05); }
     if (this._unslowT > 0) { this._unslowT -= dt; if (this._unslowT <= 0) Audio.setSlow(false); }
     // 自動で撃つ(確かめ用): 画面のあちこちをタップ
-    if (this.auto && st === 'play') {
+    if (this.auto && st === 'play' && !(this.crumbleT > 0) && !(this.moveT > 0)) {
       this.autoT += dt;
       const rate = parseFloat(hashValue('rate')) || CONFIG.AUTO_SHOTS_PER_SEC;
       while (this.autoT >= 1 / rate) {

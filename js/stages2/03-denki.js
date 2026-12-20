@@ -36,7 +36,7 @@ export default {
   id: 'v2-denki', no: 3,
   title: '家電の売り場', sub: '売り場 → 在庫 → ゲーム',
   color: '#2a5a7a', hp: 1.12, backdrop: 'day', starTime: 15,
-  camera: { pos: [0, 1.64, 0.4], look: [0, 1.62, -9] },
+  camera: { pos: [0, 1.64, -0.3], look: [0, 1.5, -9] },
   light: { sky: '#f4f8ff', ground: '#8a8680', skyPower: 0.72, sunPower: 0.3, sunColor: '#fff6e8', sun: [0.2, 1, 0.6], bg: '#cfe2f2',
     points: [{ pos: [0, 3.2, -4.0], color: '#ffffff', power: 5, distance: 10 }, { pos: [0, 2.4, -7.8], color: '#dceaff', power: 6, distance: 7 }] },
   spot: { pos: [0, 3.7, -3.0], target: [0, 0.8, -8.0], power: 50, angle: 1.0 },
@@ -398,9 +398,9 @@ export default {
         // まん中の島: 電子レンジ
         ['dk_microIsland', 0, -5.6, 0, { cols: 4, target: 0.4, mark: [0.8, 0, 0] }],
         // 手前: 展示台とレジ
-        ['dk_table', -0.4, -2.85, 0, { w: 1.3, d: 0.75 }],
-        ['dk_register', 1.4, -3.05, 0, { w: 1.3 }],
-        ['dk_speaker', -1.35, -2.7, 0, { h: 1.15 }],
+        ['dk_table', -1.3, -3.0, 0, { w: 1.3, d: 0.75 }],   // 左右の はしへ(まん中を あける)
+        ['dk_register', 1.65, -3.05, 0, { w: 1.3 }],
+        ['dk_speaker', -2.55, -2.55, 0, { h: 1.15 }],
         // たれ幕
         ['dk_banner', -2.2, -4.3, 0, { top: 3.9, c: 0xe8402a, free: true }], ['dk_banner', 2.2, -4.3, 0, { top: 3.9, c: 0x2a6ad8, free: true }],
       ] },
