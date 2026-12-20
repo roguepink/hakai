@@ -306,7 +306,7 @@ export default {
   },
   areas: [
     // エリア1: 黄金の 大広間。▼は まん中の 大シャンデリアと 奥の 金のつぼ
-    { time: 30,
+    { time: 28,
       goal: { pct: 0.26, text: '大広間を こわせ', target: 'シャンデリアと金のつぼ' },
       room: { x0: -2.6, x1: 2.6, zf: -0.7, zb: -12.6, h: H, wall: 0xeee2c8, wallMat: 'marble', baseColor: 0x3a2a1c, skip: ['B'],
         windowsL: [[-11.6, -10.0], [-3.6, -2.0]], windowsR: [[-11.6, -10.0], [-3.6, -2.0]], winY: [1.2, 4.6], glass: 0xffd8a8,
@@ -329,7 +329,7 @@ export default {
         ['pl_chest', -0.72, -3.05, 0], ['pl_bars', 0.74, -3.0, 0, { rows: 3, deep: 2, free: true }],   // 手前の 宝箱は 小ぶりにして 少し奥へ
       ] },
     // エリア2: 奥の壁が はじけて 宝物庫。▼は 金の延べ棒の 大きな山と 宝箱
-    { time: 19, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,
+    { time: 17, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,
       spot: { pos: [0, 5.0, -14.0], target: [0, 0.3, -17.8], power: 150 },
       hint: '宝物庫だ! 金の山を くずせ',
       goal: { pct: 0.28, text: '宝物庫を こわせ', target: '金の山と宝箱' },

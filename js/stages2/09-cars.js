@@ -615,8 +615,8 @@ export default {
   },
   areas: [
     // エリア1: 夕方の ショールーム。▼は まん中の 赤い車
-    { time: 45,
-      goal: { pct: 0.26, text: 'ショールームを こわせ', target: '車' },
+    { time: 44,
+      goal: { pct: 0.26, text: 'ショールームを こわせ', target: '車', items: 0.75 },   // 見える物が 4個なので 3個で 次へ(タイヤを 奥へ 動かして 1個へった)
       room: { x0: -3.4, x1: 3.4, zf: 0.9, zb: -9.6, h: 4.6, wall: 0xe8e6e2, baseColor: 0x3a3a3e, skip: ['B'],
         windowsL: [[-8.6, -5.4], [-4.6, -1.4]], winY: [0.15, 4.0], glass: 0xd8e8f2,
         floor: { mat: 'marble', colors: [0xe2e2e4, 0xc9cace], tile: 1.0 },

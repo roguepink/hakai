@@ -370,7 +370,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 現代美術の部屋 ----
-    { time: 27,
+    { time: 24,
       goal: { text: '展示室を こわせ', target: 'ガラスのケースと 吊りオブジェ' },
       room: { x0: -3.3, x1: 3.3, zf: 1.2, zb: -9.2, h: 5.2, wall: 0xf3f1ec, baseColor: 0xbdb7ac, skip: ['B'],
         floor: { mat: 'wood', colors: [0xc6a47a, 0xb89566], tile: 0.8 },
@@ -417,7 +417,7 @@ export default {
         ['mu_case', -2.7, -18.0, 1, { w: 1.2, d: 0.6, v: ['bowl', 'amph'], cols: [0x6a4a2a, 0xb0603a], bands: [0xe0c890], cloth: 0x3a2a1e, free: true }],
       ] },
     // ---- エリア3: 恐竜の部屋(右の壁が はじけて、上を見上げる) ----
-    { time: 11, camera: { pos: [2.0, 1.55, -13.6], look: [14, 5.0, -13.6] }, moveTime: 2.2,
+    { time: 9, camera: { pos: [2.0, 1.55, -13.6], look: [14, 5.0, -13.6] }, moveTime: 2.2,
       spot: { pos: [5.0, 7.6, -13.6], target: [11.0, 2.5, -13.6], power: 90, angle: 1.0 },
       hint: '恐竜の骨だ! 骨を ぜんぶ 落とせ',
       goal: { text: '恐竜の部屋を こわせ', target: '恐竜の骨' },
