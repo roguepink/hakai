@@ -514,6 +514,9 @@ export default {
         // ふり返る途中に 見える 横のかべの ネオン(まっ暗に しない)
         ['lv_neon', 3.6, -5.2, 3, { y: 1.9, k: 'star', col: 0x3fe0ff, free: true }], ['lv_neon', 3.6, -1.9, 3, { y: 1.7, k: 'heart', col: 0xff3fa0, free: true }],
         ['lv_neon', 3.6, -9.6, 3, { y: 2.0, k: 'bolt', col: 0xffd040, px: 0.08, free: true }],
+        ['lv_neon', 3.6, -11.4, 3, { y: 1.5, k: 'heart', col: 0xff5a3a, px: 0.12, free: true }], ['lv_neon', -3.6, -11.4, 1, { y: 1.5, k: 'star', col: 0x3fe0ff, px: 0.12, free: true }],
+        ['lv_neon', 3.6, -10.5, 3, { y: 3.05, k: 'star', col: 0x8a5cff, px: 0.07, free: true }], ['lv_neon', -3.6, -10.5, 1, { y: 3.05, k: 'heart', col: 0xffd040, px: 0.07, free: true }],
+        ['lv_neon', -3.6, -9.6, 1, { y: 2.0, k: 'heart', col: 0xff3fa0, px: 0.08, free: true }],
         ['lv_neon', -3.6, -5.2, 1, { y: 1.9, k: 'bolt', col: 0xffd040, px: 0.08, free: true }], ['lv_neon', -3.6, -1.9, 1, { y: 1.7, k: 'star', col: 0x8a5cff, free: true }],
         ['lv_poster', 3.6, -4.4, 3, { y: 1.0, k: 1, free: true }], ['lv_poster', 3.6, -8.4, 3, { y: 1.1, k: 2, free: true }], ['lv_poster', -3.6, -8.4, 1, { y: 1.1, k: 0, free: true }],
       ] },
@@ -538,7 +541,7 @@ export default {
         ['lv_shelf', -3.3, -15.6, 1, { w: 1.6, free: true }],
       ] },
     // ---- エリア3: ふり返ると バーと物販(手前の壁が はじける) ----
-    { time: 14, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 1.4,
+    { time: 14, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 1.8,
       spot: { pos: [0, 3.3, 0.4], target: [0, 1.0, 4.2], power: 95, angle: 1.0 },
       hint: 'うしろに バーだ! 酒だなと 冷蔵庫を こわせ',
       goal: { text: 'バーと物販を こわせ', target: '酒だなと 冷蔵庫' },

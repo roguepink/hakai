@@ -700,11 +700,11 @@ export const World = {
       const i = Q.L[Q.k][1]; if (this.state[i] !== ST_STATIC) continue;
       const dx = this.cx[i] - Q.from.x, dz = this.cz[i] - Q.from.z, D = Math.hypot(dx, dz) || 1;
       if (this.cnt[i]) this._gone(i);
-      if (this.mat[i] === 'lamp') this.lampsAlive--;
       if (Q.L[Q.k][2] && this.dyn.length < this.dynMax - 10 && Math.random() < 0.8) {
         const k = 0.6 + Math.random() * 1.6;
         this._toDyn(i, dx / D * k + (Math.random() - 0.5) * 1.2, -0.5 - Math.random() * 1.5, dz / D * k + (Math.random() - 0.5) * 1.2, 4);
       } else {
+        if (this.mat[i] === 'lamp') this.lampsAlive--;
         this.state[i] = ST_GONE; this._hide(i);
         if (Q.L[Q.k][2] && poof > 0 && Math.random() < 0.15 && this.events && this.events.onPoof) { poof--; this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
       }

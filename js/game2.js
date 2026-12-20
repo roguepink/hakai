@@ -413,19 +413,22 @@ export const Game = {
     this._camFrom = { p: Engine.basePos.clone(), l: Engine.baseLook.clone() };
     const c = Object.assign({}, this.stage.camera, N.camera);
     this._camTo = { p: new Engine.basePos.constructor().fromArray(c.pos), l: new Engine.baseLook.constructor().fromArray(c.look) };
+    { const f = this._camFrom, t = this._camTo, y0 = Math.atan2(f.l.x - f.p.x, f.l.z - f.p.z), y1 = Math.atan2(t.l.x - t.p.x, t.l.z - t.p.z); let d = Math.abs(y1 - y0) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; this._turnBig = d > 2.2; }
     Input.enabled = false; Input.clear();
     setTimeout(() => { if (World.openTo(this.areaNo, this._camFrom.p)) { Engine.shake(1.0); Fx.flash(0.3); Sound.play('wall_burst', { vol: 1 }); } }, 350);
     if (N.spot) { const s = N.spot; this._spotTo = s; }
   },
   _moveStep(dt) {
     this.moveT += dt;
-    const k = Math.min(1, this.moveT / this.moveDur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const k = Math.min(1, this.moveT / this.moveDur), ez = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    let e = ez(k), er = e;
+    if (this._turnBig) { er = ez(Math.min(1, k / 0.38)); e = ez(Math.max(0, (k - 0.25) / 0.75)); }   // ふり返り: 先に その場で 向きを変えて(柱の 横で 画面が ふさがらない)、それから 進む
     Engine.basePos.lerpVectors(this._camFrom.p, this._camTo.p, e);
     // 向きは 角度で まわす(見る点を まっすぐ 動かすと ふり返るとき 上や 下を 向いて 何もない所が 見える)
     const ang = (p, l) => { const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, h = Math.hypot(dx, dz); return [Math.atan2(dx, dz), Math.atan2(dy, h), Math.hypot(h, dy)]; };
     const A0 = ang(this._camFrom.p, this._camFrom.l), A1 = ang(this._camTo.p, this._camTo.l);
     let dy = A1[0] - A0[0]; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-    const yaw = A0[0] + dy * e, pit = A0[1] + (A1[1] - A0[1]) * e, L = A0[2] + (A1[2] - A0[2]) * e;
+    const yaw = A0[0] + dy * er, pit = A0[1] + (A1[1] - A0[1]) * er, L = A0[2] + (A1[2] - A0[2]) * er;
     Engine.baseLook.set(Engine.basePos.x + Math.sin(yaw) * Math.cos(pit) * L, Engine.basePos.y + Math.sin(pit) * L, Engine.basePos.z + Math.cos(yaw) * Math.cos(pit) * L);
     if (k >= 1) Engine.baseLook.copy(this._camTo.l);
     if (k >= 1) {
