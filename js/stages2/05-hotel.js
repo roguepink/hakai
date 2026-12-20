@@ -548,8 +548,8 @@ export default {
       ] },
     // ---- エリア3: ホテルのバー(右を向く) ----
     { time: 15, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
-      spot: { pos: [-9.75, 3.3, 1.0], target: [-9.75, 1.0, 5.0], power: 110,
-        points: [{ pos: [-9.75, 2.9, 4.4], color: '#ffd8a8', power: 14, distance: 9 }] },   // バーは 暗いので 明るく(こわれる様子が 見えるように)
+      spot: { pos: [-9.75, 3.3, 1.0], target: [-9.75, 1.0, 5.0], power: 140,
+        points: [{ pos: [-9.75, 2.9, 4.4], color: '#ffd8a8', power: 22, distance: 10 }] },   // バーは 暗いので 明るく(こわれる様子が 見えるように)
       hint: 'バーだ! 光るボトルの塔を こわせ',
       goal: { text: 'バーを こわせ', target: 'ボトルの塔' },
       wall: { x: -9.75, z: 0.65, w: 11.5, h: 5.25, color: 0xe8d8b8 },

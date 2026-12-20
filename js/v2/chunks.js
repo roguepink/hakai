@@ -49,7 +49,7 @@ const GSPEC = {
 };
 // 状態
 const ST_STATIC = 0, ST_DYN = 1, ST_RUBBLE = 2, ST_GONE = 3;
-const NEAR_FADE = 1.2;   // カメラから これより近い 飛ぶ物・がれき・破片は 消す(m)
+const NEAR_FADE = 1.2, NEAR_BIG = 2.4;   // カメラから これより近い 飛ぶ物・がれき・破片は 消す(m)
 const SHELL = /^(wall[LRBF](-sill|-base)?|pane|slab|joist|beam|pillar|lamp)$/;   // 部屋の から(エリアを クリアしても くずさない)
 const PRUNE = /^(wall[LRBF]|slab|partition)$/;   // ぶら下がりを 落とす 板(かべ・天井・間の壁)
 const GX0 = -26, GZ0 = -46, GC = 0.5, GW = 104, GD = 112;   // x -26〜26・z -46〜10   // 床の升目(落ちる物の着地を速く探す)
@@ -651,7 +651,8 @@ export const World = {
     const R = this._rub;
     if (R) for (let k = R.length - 1; k >= 0; k--) {
       const i = R[k]; if (this.state[i] !== ST_RUBBLE) continue;
-      if (this._nearDist(i, c) > NEAR_FADE) continue;
+      const nd = this._nearDist(i, c);
+      if (nd > NEAR_FADE && !(nd < NEAR_BIG && Math.max(this.ux[i], this.uy[i], this.uz[i]) >= 0.16)) continue;   // 大きな かけら(30cm 角より大きい)は 少し遠くても 止まったら 消す
       this.state[i] = ST_DYN; R[k] = R[R.length - 1]; R.pop();
       F.push({ i, p: new THREE.Vector3(this.cx[i], this.cy[i], this.cz[i]), q: ((this._rq && this._rq[i]) || new THREE.Quaternion()).clone(), t: 0 });
     }
