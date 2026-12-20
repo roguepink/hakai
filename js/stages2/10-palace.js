@@ -44,7 +44,7 @@ export default {
   room: { x0: -2.6, x1: 2.6, zf: -0.7, zb: -12.6, h: H, wall: 0xeee2c8, wallMat: 'marble', baseColor: 0x3a2a1c,
     windowsL: [[-12.0, -10.8]], windowsR: [[-12.0, -10.8]], winY: [1.2, 4.6], glass: 0xffd8a8,
     floor: { mat: 'marble', colors: [0xf2ede4, 0x1e1a1a], tile: 0.8 },
-    pillarX: PX, pillarZ: [-4.6, -9.2], pillarMat: 'marble', pillarColor: CREAM, pillarSize: 0.6,
+    pillarX: PX, pillarZ: [-4.6, -9.2], pillarMat: 'ceramic', pillarColor: CREAM, pillarSize: 0.6,   // 白い柱は つやのある陶器(大理石と同じ見た目・こわれやすい)
     beamColor: 0xe6d8b8, ceilColor: 0xf0e4c4, ceilMat: 'ceil', lamps: 'none' },
   props: {
     // 床の赤いじゅうたん(階段の前まで・撃つと やぶれて めくれる)
@@ -65,11 +65,12 @@ export default {
     },
     // 金の柱(梁の下まで。名前を pillar にすると 割れる音)。下は 黒い大理石の台・まわりに 縦のみぞ
     pl_goldcol(K, P) {
-      const top = H - 0.35;
+      // 梁の すぐ下で止める(梁は 白い柱だけが 支える = 白い柱を壊すと 天井が ごっそり落ちる)
+      const top = H - 0.35 - 0.02;
       const C = K.body('pillar');
       P.b(C, 0, 0, 0, 0.8, 0.4, 0.8, 'marble', 0x2a2220, [0.4, 0.4, 0.4]);
       P.b(C, 0, 0.4, 0, 0.66, 0.1, 0.66, GM, GOLDL, [0.33, 0.1, 0.33]);
-      P.b(C, 0, 0.5, 0, 0.52, top - 1.0, 0.52, GS, GOLD, [0.26, (top - 1.0) / 8, 0.26]);
+      P.b(C, 0, 0.5, 0, 0.52, top - 1.0, 0.52, 'ceramic', GOLD, [0.26, (top - 1.0) / 8, 0.26]);   // 芯: 金色の つやのある陶器(こわれやすい)
       P.b(C, 0, top - 0.5, 0, 0.66, 0.2, 0.66, GM, GOLDL, [0.33, 0.2, 0.33]);
       P.b(C, 0, top - 0.3, 0, 0.8, 0.3, 0.8, GM, GOLD, [0.4, 0.3, 0.4]);
       const F = K.body('pl_flute', { stick: true });   // 縦のみぞ(明るい金の帯)
@@ -90,7 +91,7 @@ export default {
       P.b(C, 0, top - ch, 0, 0.12, ch - 0.12, 0.12, GS, GOLD2, [0.12, 0.2, 0.12]);   // 太めのくさり(ここを切ると 全部落ちる)
       P.b(C, 0, top - ch / 2 - 0.08, 0, 0.2, 0.16, 0.2, GM, GOLDL, [0.2, 0.16, 0.2]);
       const y0 = top - ch;
-      P.b(C, 0, y0 - L, 0, 0.16, L, 0.16, GM, GOLD, [0.16, 0.28, 0.16]);
+      for (let y = y0 - L, k = 0; y < y0 - 0.22 - 1e-6; y += 0.16, k++) P.b(C, 0, y, 0, 0.16, Math.min(0.16, y0 - 0.22 - y), 0.16, k % 2 ? GM : 'bottle', k % 2 ? GOLD : 0xfff4e0, 1);   // まん中の棒(金とクリスタル)
       P.b(C, 0, y0 - 0.22, 0, 0.6, 0.22, 0.6, GM, GOLDL, [0.3, 0.22, 0.3]);
       P.b(C, 0, y0 - L - 0.24, 0, 0.24, 0.24, 0.24, 'lamp', 0xffdc9a, 1);   // 下の 光る大きなクリスタル
       P.b(C, 0, y0 - L - 0.42, 0, 0.16, 0.18, 0.16, 'bottle', 0xfff4e0, 1);
