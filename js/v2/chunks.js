@@ -44,7 +44,7 @@ const GSPEC = {
   plastic:  { kind: 'plastic', scale: 3.0, rough: 0.5, env: 0.6, grime: 0.12, bevel: true },
   carpet:   { kind: 'carpet', scale: 1.7, rough: 1.0, env: 0.1, grime: 0, bevel: false },
   marble:   { kind: 'plaster', scale: 0.55, rough: 0.14, env: 1.3, grime: 0.05, bevel: true },
-  chrome:   { kind: 'metal', scale: 1.6, rough: 0.1, metal: 1.0, env: 1.7, grime: 0, bevel: true },
+  chrome:   { kind: 'metal', scale: 1.6, rough: 0.22, metal: 0.6, env: 1.8, grime: 0, bevel: true },   // 映りこみが暗い部屋でも黒くならないように 少しおさえる
   paint:    { kind: 'plastic', scale: 3.0, rough: 0.12, metal: 0.35, env: 1.6, grime: 0, bevel: true },
 };
 // 状態
