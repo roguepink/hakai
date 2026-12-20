@@ -262,7 +262,7 @@ export const Game = {
     if (this.areaLeftItems(a) > 0 || World.targetsLeft(a) > 0) return;
     // ほぼ ぜんぶ こわした → のこりが まるごと くずれ落ちる(見せ場)→ 壁が はじけて 次へ
     this.crumbleT = 1.5; Input.enabled = false; Input.clear();
-    World.collapseArea(a, Engine.basePos); Engine.shake(1.0); Sound.play('ceiling_fall', { vol: 1 }); Sound.play('crumble', { vol: 0.9 });
+    World.collapseArea(a, Engine.basePos); Engine.shake(1.0); Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.7 });
     UI.big(this.areas.length > 1 && a + 1 < this.areas.length ? 'エリア クリア!' : 'ぜんぶ こわした!', '', 1.4);
   },
   _afterCrumble() {
