@@ -484,7 +484,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 客席から見たステージ ----
-    { time: 28,
+    { time: 31,
       goal: { text: 'ステージを こわせ', target: 'スピーカーの山' },
       room: { x0: -3.6, x1: 3.6, zf: -0.6, zb: -13.4, h: 4.6, wall: 0x2e2c36, baseColor: 0x0c0c0e, skip: ['B'],
         floor: { mat: 'concrete', colors: [0x3a3a40, 0x44444a], tile: 1.0 },
@@ -533,7 +533,7 @@ export default {
         ['lv_shelf', -3.3, -15.6, 1, { w: 1.6, free: true }],
       ] },
     // ---- エリア3: ふり返ると バーと物販(手前の壁が はじける) ----
-    { time: 10, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 2.4,
+    { time: 11, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 2.4,
       spot: { pos: [0, 3.3, 0.4], target: [0, 1.0, 4.2], power: 95, angle: 1.0 },
       hint: 'うしろに バーだ! 酒だなと 冷蔵庫を こわせ',
       goal: { text: 'バーと物販を こわせ', target: '酒だなと 冷蔵庫' },

@@ -596,7 +596,7 @@ export default {
   },
   areas: [
     // エリア1: 夕方の ショールーム。▼は まん中の 赤い車
-    { time: 52,
+    { time: 51,
       goal: { pct: 0.26, text: 'ショールームを こわせ', target: '車' },
       room: { x0: -3.4, x1: 3.4, zf: 0.9, zb: -9.6, h: 4.6, wall: 0xe8e6e2, baseColor: 0x3a3a3e, skip: ['B'],
         windowsL: [[-8.6, -5.4], [-4.6, -1.4]], winY: [0.15, 4.0], glass: 0xd8e8f2,
@@ -617,7 +617,7 @@ export default {
         ['cr_plant', 2.9, -4.3, 0], ['cr_plant', -2.9, -6.6, 0],
       ] },
     // エリア2: 奥の壁が はじけて 整備工場。▼は リフトの上の 車と 工具の たな
-    { time: 16, camera: { pos: [0.5, 1.85, -9.2], look: [-0.2, 1.25, -17.5] }, moveTime: 1.8,
+    { time: 18, camera: { pos: [0.5, 1.85, -9.2], look: [-0.2, 1.25, -17.5] }, moveTime: 1.8,
       spot: { pos: [0.4, 4.6, -12.0], target: [0, 0.8, -15.0], power: 80 },
       hint: '整備工場だ! エンジンと 部品の台を こわせ',
       goal: { pct: 0.26, items: 0.85, text: '整備工場を こわせ', target: 'エンジンと部品' },

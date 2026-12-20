@@ -234,7 +234,7 @@ export const Game = {
         this._helpTex = new THREE.CanvasTexture(c);
       }
       const a = this.areaNo, acc = {};
-      for (const t in World.tgTot) if (World.tgArea[t] === a && !World.tgMark[t] && World.tgTot[t] >= 4 && !World.tgSkip[t] && !World.tgDone(t)) acc[t] = { x: 0, z: 0, n: 0, y1: -1e9 };
+      for (const t in World.tgTot) if (World.tgArea[t] === a && World.tgTot[t] >= 4 && !World.tgSkip[t] && !World.tgDone(t)) acc[t] = { x: 0, z: 0, n: 0, y1: -1e9, mk: World.tgMark[t] };   // ▼の物も とどくか 調べる(印は ▼でない物だけ)
       for (let i = 0; i < World.N; i++) {
         if (World.state[i] !== 0) continue;
         const t = World.bodies[World.body[i]].tg, q = t && acc[t]; if (!q) continue;
@@ -251,12 +251,12 @@ export const Game = {
           d.set(World.cx[i], World.cy[i], World.cz[i]).sub(cam.position).normalize();
           const h = World.raycast(cam.position, d, out); if (h && World.bodies[World.body[h.i]].tg === +t) ok = true;
         }
-        if (!ok) { this._helpMiss = this._helpMiss || {}; this._helpMiss[t] = (this._helpMiss[t] || 0) + 1; if (this._helpMiss[t] >= 3) { World.tgSkip[t] = true; acc[t].n = 0; } }
+        if (!ok) { this._helpMiss = this._helpMiss || {}; this._helpMiss[t] = (this._helpMiss[t] || 0) + 1; if (this._helpMiss[t] >= (acc[t].mk ? 6 : 3)) { World.tgSkip[t] = true; acc[t].n = 0; } }
         else if (this._helpMiss) this._helpMiss[t] = 0;
       }
       let k = 0;
       for (const t in acc) {
-        const q = acc[t]; if (!q.n) continue;
+        const q = acc[t]; if (!q.n || q.mk) continue;
         let sp = H[k];
         if (!sp) { sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._helpTex, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false })); sp.renderOrder = 21; Engine.scene.add(sp); H.push(sp); }
         sp.userData.y = q.y1 + 0.25; sp.position.set(q.x / q.n, sp.userData.y, q.z / q.n); sp.visible = true; k++;
