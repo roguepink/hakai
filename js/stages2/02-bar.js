@@ -553,7 +553,7 @@ export default {
       items: [
         // つきあたり: 大だる(台の上)・上に木の札・左右に 寝かせた びんの棚
         ['bar_cradle', -10.3, -3.6, 0, { len: 1.7, r: 1.0, h: 0.4, free: true }],
-        ['bar_cask', -10.3, -3.6, 0, { big: true, len: 1.7, r: 1.0, cy: 1.41, n: 9, target: 0.35 }],
+        ['bar_cask', -10.3, -3.6, 0, { big: true, len: 1.7, r: 1.0, cy: 1.41, n: 9, target: 0.2 }],
         ['bar_plaque', -11.375, -3.6, 1, { y: 2.5, free: true }],
         ['bar_tub', -9.0, -3.6, 0, { free: true }],
         ['bar_backCab', -11.1, -5.6, 1, { w: 1.6, bare: true, free: true }], ['bar_wineRack', -11.22, -5.6, 1, { w: 1.56, h: 1.82, y: 0.97 }],
