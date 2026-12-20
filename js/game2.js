@@ -134,7 +134,7 @@ export const Game = {
     World.load(K);
     this._makeMarks();
     Engine.setCamera(Object.assign({}, st.camera, areas[0].camera)); Engine.setLight(st.light);
-    Engine.camera.near = (st.camera && st.camera.near) || 0.45; Engine.camera.updateProjectionMatrix();   // 目の前まで飛んできた破片で 画面がふさがらないように
+    Engine.camera.near = (st.camera && st.camera.near) || 0.45; Engine.camera.updateProjectionMatrix(); World.camPos = Engine.camera.position;   // カメラに 近すぎる かけらを 消すため   // 目の前まで飛んできた破片で 画面がふさがらないように
     const s = st.spot || {}; this.spot.position.fromArray(s.pos || [0, 3, -5]); this.spot.target.position.fromArray(s.target || [0, 0, -6]);
     this.spot.angle = s.angle || 1.1; this.spotBase = s.power || 60; this.spot.intensity = this.spotBase;
     Dust.clear(); Fx.clear(); Dust.style = st.dust || null;   // 面の dust: { lift, alpha }
@@ -169,7 +169,7 @@ export const Game = {
     Score.reset(World.total);
     this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false; this._helpMiss = {}; this.finale = false; this._sinkAt = null; World.endFinale();
     { const ja = parseInt(hashValue('area') || '0', 10) - 1;   // 確かめ用: #area=2 で 2つ目のエリアから
-      if (ja > 0 && ja < this.areas.length) { this.areaNo = ja; this.areasDone = ja; const c = Object.assign({}, st.camera, this.areas[ja].camera); Engine.basePos.fromArray(c.pos); Engine.baseLook.fromArray(c.look); for (let k = 0; k < ja; k++) { World.collapseArea(k, Engine.basePos); World.openTo(k + 1, Engine.basePos); } World.clearDyn && World.clearDyn(); const sp = this.areas[ja].spot; if (sp) { this.spot.position.fromArray(sp.pos); this.spot.target.position.fromArray(sp.target); } } }
+      if (ja > 0 && ja < this.areas.length) { this.areaNo = ja; this.areasDone = ja; const c = Object.assign({}, st.camera, this.areas[ja].camera); Engine.basePos.fromArray(c.pos); Engine.baseLook.fromArray(c.look); for (let k = 0; k < ja; k++) { World.collapseArea(k, Engine.basePos); World.openTo(k + 1, Engine.basePos); } World.clearDyn && World.clearDyn(); const sp = this.areas[ja].spot; if (sp) this._applySpot(sp); } }
     this.timeLeft = (this.areas[this.areaNo].time || st.time || CONFIG.STAGE_TIME); this.timeMax = this.timeLeft; this.countT = CONFIG.COUNTDOWN; this.shots = 0; this.misses = 0; this.snapped = 0; this.collapses = 0; this.finalSlow = false;
     Engine.resetMeasure(); Engine.timeScale = 1; Engine.slowT = 0; Engine.hitStopT = 0; Engine.renderMode = 'play';
     UI.show('play'); UI.hud(0, this.timeLeft, 0, 0, 0, 0); UI.countdown('3');
@@ -418,6 +418,11 @@ export const Game = {
     setTimeout(() => { if (World.openTo(this.areaNo, this._camFrom.p)) { Engine.shake(1.0); Fx.flash(0.3); Sound.play('wall_burst', { vol: 1 }); } }, 350);
     if (N.spot) { const s = N.spot; this._spotTo = s; }
   },
+  // エリアの明かり: 影の出る明かり(spot)と、points(2つまで。部屋の雰囲気の明かりを そのエリアへ 移す)
+  _applySpot(s) {
+    this.spot.position.fromArray(s.pos); this.spot.target.position.fromArray(s.target); if (s.power) this.spotBase = s.power;
+    if (s.points) s.points.forEach((d, k) => { const p = Engine.points[k + 1]; if (!p || !d) return; p.position.fromArray(d.pos); p.color.set(d.color || '#ffffff'); p.intensity = d.power || 1; p.distance = d.distance || 10; p.userData.base = p.intensity; });
+  },
   _moveStep(dt) {
     this.moveT += dt;
     const k = Math.min(1, this.moveT / this.moveDur), ez = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
@@ -433,7 +438,7 @@ export const Game = {
     if (k >= 1) Engine.baseLook.copy(this._camTo.l);
     if (k >= 1) {
       this.moveT = 0; Input.enabled = true; Input.clear(); this._scopeArea(this.areaNo);
-      if (this._spotTo) { const s = this._spotTo; this.spot.position.fromArray(s.pos); this.spot.target.position.fromArray(s.target); if (s.power) { this.spotBase = s.power; } this._spotTo = null; }
+      if (this._spotTo) { this._applySpot(this._spotTo); this._spotTo = null; }
       const A = this.areas[this.areaNo]; if (A.hint) UI.hint(A.hint, 2.4);
     }
   },
@@ -452,7 +457,7 @@ export const Game = {
     UI.result({ title: st.title, ratio, score: Score.score, best: Records.best(st.id), newBest, stars, maxCombo: Score.maxCombo, chain: this.collapses,
       head: n > 1 ? (this.cleared ? 'クリア!' : 'エリア ' + this.areasDone + '/' + n) : '', label: n > 1 ? (this.cleared ? 'のこり ' + Math.round(this.timeLeft) + '秒' : 'まで すすんだ') : null, clear: this.cleared,
       perfect: false, perfectBonus: 0, isLast: this.stageNo >= STAGES.length, king: false, onStar: () => Audio.play('star') });
-    const sub = document.getElementById('resSub'); if (sub) sub.textContent = (n > 1 ? Math.round(ratio * 100) + '% こわした ・ ' : '') + 'さいだい ' + Score.maxCombo + 'コンボ ・ 大くずれ ' + this.collapses + '回';
+    const sub = document.getElementById('resSub'); if (sub) sub.innerHTML = [n > 1 ? Math.round(ratio * 100) + '% こわした' : '', 'さいだい ' + Score.maxCombo + 'コンボ', '大くずれ ' + this.collapses + '回'].filter(Boolean).map(t => '<span class="nw">' + t + '</span>').join(' ・ ');
     if (this.auto) console.log('RESULT', JSON.stringify(this._statsLine()));
   },
   // 確かめ用: エリアの のこりの物(名前・場所・かたさ・画面に うつるか・弾が とどくか)

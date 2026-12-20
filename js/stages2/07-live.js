@@ -546,7 +546,7 @@ export default {
     // ---- エリア3: ふり返ると バーと物販(手前の壁が はじける) ----
     { time: 14, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 1.8,
       spot: { pos: [0, 3.3, 0.4], target: [0, 1.0, 4.2], power: 95, angle: 1.0 },
-      hint: 'うしろに バーだ! 酒だなと 冷蔵庫を こわせ',
+      hint: 'うしろに バー! 酒だなと 冷蔵庫を こわせ',
       goal: { text: 'バーと物販を こわせ', target: '酒だなと 冷蔵庫' },
       wall: { x: 0, z: -0.45, w: 7.2, h: 4.85, color: 0x2e2c36 },
       room: { x0: -3.6, x1: 3.6, zf: 5.5, zb: -0.6, h: 3.6, wall: 0x2a2228, baseColor: 0x0c0a0c, skip: ['B'], front: true,

@@ -154,7 +154,7 @@ export default {
         ['cabinet', -3.66, -5.6, 1], ['cabinet', 3.66, -5.4, 3, { color: 0x7f817c }],
       ] },
     // ---- エリア2: 社長室(奥の壁の向こう)----
-    { time: 21, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
+    { time: 17, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
       spot: { pos: [0, 3.0, -11.5], target: [0, 0, -13.5], power: 60 },
       hint: '社長室だ! 金庫を こわせ',
       goal: { pct: 0.18, text: '社長室を こわせ', target: '金庫' },

@@ -319,8 +319,7 @@ export default {
         ['pl_goldcol', PX[0], -6.9, 0], ['pl_goldcol', PX[1], -6.9, 0], ['pl_goldcol', PX[0], -11.5, 0, { free: true }], ['pl_goldcol', PX[1], -11.5, 0, { free: true }],
         ['pl_coffer', 0, 0, 0, { js: [-2.5, -4.0, -5.5, -7.0, -8.5, -10.0, -11.5], free: true }],
         ['pl_chandelier', 0, -2.5, 0, { rings: [0.75, 0.45], chain: 1.0 }],
-        ['pl_chandelier', 0, -5.8, 0, { rings: [1.45, 1.1, 0.75, 0.42], chain: 0.7, target: 0.4 }],
-        ['pl_chandelier', 0, -10.0, 0, { rings: [0.95, 0.65, 0.35], chain: 0.9 }],
+        ['pl_chandelier', 0, -10.0, 0, { rings: [1.45, 1.1, 0.75, 0.42], chain: 0.7, target: 0.4 }],   // 大きい▼の シャンデリアは 奥へ(始まりの数字・▼と 重ねない)
         ['pl_urn', -1.0, -11.6, 0, { s: 1.35, target: 0.45 }], ['pl_urn', 1.0, -11.6, 0, { s: 1.35, target: 0.45 }],
         ['pl_urn', -1.35, -7.6, 0, { s: 1.0 }], ['pl_urn', 1.35, -7.6, 0, { s: 1.0 }],
         ['pl_valance', 0, -12.6, 0, { w: 5.2, free: true }],
@@ -351,7 +350,7 @@ export default {
         ['pl_chandelier', 0, -18.2, 0, { rings: [0.8, 0.5], chain: 1.2 }],
       ] },
     // エリア3: 左を向くと 玉座の間。▼は 金の玉座と 段の上の つぼ
-    { time: 21, camera: { pos: [-2.1, 1.85, -16.8], look: [-13, 2.2, -16.8] }, moveTime: 2.0,
+    { time: 14, camera: { pos: [-2.1, 1.85, -16.8], look: [-13, 2.2, -16.8] }, moveTime: 2.0,
       spot: { pos: [-5.0, 5.2, -16.8], target: [-9.5, 1.0, -16.8], power: 90 },
       hint: '玉座の間だ! さいごの 玉座を こわせ',
       goal: { pct: 0.28, text: '玉座の間を こわせ', target: '玉座とつぼ' },

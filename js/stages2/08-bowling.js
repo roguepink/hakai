@@ -53,7 +53,7 @@ export default {
   title: 'ボウリング場', sub: 'ピンも レーンも',
   color: '#2a3a6a', minLight: 0.45, hp: 1.42, backdrop: 'night',
   starTime: 15,
-  camera: { pos: [0, 1.3, -6.0], look: [0, 1.05, -11.5], fov: 66 },   // レーンの上まで 前に出て ピンと 点数の板を 大きく(手前に ころがる ボール)
+  camera: { pos: [0, 1.3, -6.0], look: [0, 0.3, -11.5], fov: 66 },   // レーンの上まで 前に出て ピンと 点数の板を 大きく(手前に ころがる ボール)
   light: { sky: '#7a7ac8', ground: '#3a2a5a', skyPower: 0.95, sunPower: 0.0, bg: '#06060e',
     points: [{ pos: [0, 2.2, -8.6], color: '#eef2ff', power: 16, distance: 7 }, { pos: [3.0, 2.6, -16.2], color: '#ffc8f0', power: 10, distance: 9 }] },
   spot: { pos: [0, 3.3, -5.6], target: [0, 0, -10.2], power: 75, angle: 0.95 },
@@ -417,7 +417,7 @@ export default {
     // ---- エリア3: 横の ゲームコーナー(右の壁が はじける) ----
     { time: 11, camera: { pos: [0.6, 1.65, -16.15], look: [11.5, 1.3, -16.15] }, moveTime: 2.2,
       spot: { pos: [3.6, 3.2, -16.15], target: [8.0, 0.8, -16.15], power: 80, angle: 1.0 },
-      hint: 'ゲームコーナーだ! クレーンゲームと メダルの機械を こわせ',
+      hint: 'ゲームコーナー! クレーンと メダル機を こわせ',
       goal: { text: 'ゲームコーナーを こわせ', target: 'クレーンゲームと メダルの機械' },
       wall: { x: 3.1, z: -16.15, rot: 1, w: 6.7, h: 3.65, color: 0x5a5a62, mat: 'concrete' },
       room: { x0: 2.95, x1: 11.5, zf: -12.8, zb: -19.5, h: 3.4, wall: 0x2a1a3a, baseColor: 0x0c0810, skip: ['L'], front: true,

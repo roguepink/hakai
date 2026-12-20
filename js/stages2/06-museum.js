@@ -419,7 +419,7 @@ export default {
     // ---- エリア3: 恐竜の部屋(右の壁が はじけて、上を見上げる) ----
     { time: 11, camera: { pos: [2.0, 1.55, -13.6], look: [14, 5.0, -13.6] }, moveTime: 2.2,
       spot: { pos: [5.0, 7.6, -13.6], target: [11.0, 2.5, -13.6], power: 90, angle: 1.0 },
-      hint: '恐竜の骨だ! 上を見て、骨を ぜんぶ 落とせ',
+      hint: '恐竜の骨だ! 骨を ぜんぶ 落とせ',
       goal: { text: '恐竜の部屋を こわせ', target: '恐竜の骨' },
       wall: { x: 3.45, z: -14.1, rot: 1, w: 9.8, h: 4.65, color: 0xcdb894, mat: 'stone' },
       room: { x0: 3.3, x1: 15.5, zf: -9.2, zb: -19, h: 8.5, wall: 0xe8e6e0, baseColor: 0x5a5a5a, skip: ['L'], front: true,

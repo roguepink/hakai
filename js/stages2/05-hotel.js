@@ -510,7 +510,7 @@ export default {
         // まん中: 噴水の台と その上のシャンデリア
         ['ht_fountain', 0, -7.3, 0, { target: 0.25 }],
         ['ht_chandelier', 0, -7.3, 0, { top: 4.9, target: 0.35 }],
-        ['ht_chandelier', 0, -2.8, 0, { top: 4.9, chain: 0.7, rings: [0.8, 0.55, 0.3] }], ['ht_chandelier', 0, -11.8, 0, { top: 4.9, chain: 0.55, rings: [0.7, 0.5, 0.3] }],
+        ['ht_chandelier', 0, -2.8, 0, { top: 4.9, chain: 0.2, rings: [0.7, 0.45] }], ['ht_chandelier', 0, -11.8, 0, { top: 4.9, chain: 0.55, rings: [0.7, 0.5, 0.3] }],
         ['ht_portal', 0, -10.7, 0, { hw: 1.4, h: 3.2 }],
         // つきあたり: 回転ドア(ガラスの壁の前)
         ['ht_revolving', 0, -11.75, 0, { free: true }],
@@ -548,7 +548,8 @@ export default {
       ] },
     // ---- エリア3: ホテルのバー(右を向く) ----
     { time: 13, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
-      spot: { pos: [-9.75, 3.3, 1.0], target: [-9.75, 1.0, 5.0], power: 55 },
+      spot: { pos: [-9.75, 3.3, 1.0], target: [-9.75, 1.0, 5.0], power: 110,
+        points: [{ pos: [-9.75, 2.9, 4.4], color: '#ffd8a8', power: 14, distance: 9 }] },   // バーは 暗いので 明るく(こわれる様子が 見えるように)
       hint: 'バーだ! 光るボトルの塔を こわせ',
       goal: { text: 'バーを こわせ', target: 'ボトルの塔' },
       wall: { x: -9.75, z: 0.65, w: 11.5, h: 5.25, color: 0xe8d8b8 },

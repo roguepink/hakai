@@ -627,7 +627,7 @@ export default {
         ['cr_car', 0, -5.3, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640, hpk: 0.8, target: 0.55 }],
         ['cr_rig', 0, -5.3, 0, { w: 4.4, d: 2.6, y0: 3.4, rods: [-0.3, 0.3], free: true }],
         ['cr_mat', 1.1, -1.75, 0, { w: 2.8, d: 2.3, free: true }],
-        ['cr_tires', 0.75, -2.75, 0, { n: 2, r: 0.3 }], ['cr_tires', 1.55, -2.45, 0, { n: 3, r: 0.3 }],   // マットの上に 積んだ 新品の タイヤ(画面の下が 暗いマットだけに ならない)
+        ['cr_tires', 2.85, -5.2, 0, { n: 3, r: 0.3 }], ['cr_tires', 2.8, -6.0, 0, { n: 2, r: 0.3 }],   // 新品の タイヤは 右の奥へ(手前で 車を ふさがない)
         ['cr_wheel', 1.75, -3.95, 2, { rim: 0xdde1e6, caliper: 0xd4a640 }],
         ['cr_sign', -2.75, -2.9, 0],
         ['cr_pendant', -0.2, -3.3, 0, { w: 2.0, y0: 3.0 }], ['cr_pendant', 0, -8.4, 0, { w: 2.2, y0: 3.3, free: true }],
@@ -641,7 +641,7 @@ export default {
     // エリア2: 奥の壁が はじけて 整備工場。▼は リフトの上の 車と 工具の たな
     { time: 16, camera: { pos: [0.5, 1.85, -9.2], look: [-0.2, 1.25, -17.5] }, moveTime: 1.8,
       spot: { pos: [0.4, 4.6, -12.0], target: [0, 0.8, -15.0], power: 80 },
-      hint: '整備工場だ! エンジンと 部品の台を こわせ',
+      hint: '整備工場だ! エンジンと 部品台を こわせ',
       goal: { pct: 0.26, text: '整備工場を こわせ', target: 'エンジンと部品' },
       wall: { x: 0, z: -9.75, w: 6.8, h: 4.85, color: 0xdedcd8 },
       room: { x0: -3.4, x1: 3.4, zf: -9.6, zb: -19.6, h: 5.0, wall: 0x8a9096, wallMat: 'concrete', baseColor: 0x2a2c30, skip: ['R'],
@@ -664,7 +664,8 @@ export default {
       ] },
     // エリア3: 右を向くと タイヤ倉庫。▼は 手前の 棚2つと フォークリフト
     { time: 17, camera: { pos: [2.3, 1.85, -14.6], look: [12.5, 1.55, -14.6] }, moveTime: 2.0,
-      spot: { pos: [6.0, 4.6, -14.6], target: [8.5, 0.5, -14.6], power: 80 },
+      spot: { pos: [6.0, 4.6, -14.6], target: [8.5, 0.5, -14.6], power: 140,
+        points: [{ pos: [9.0, 3.8, -14.2], color: '#fff0dc', power: 16, distance: 11 }] },   // 倉庫は 暗いので 明るく
       hint: 'タイヤ倉庫だ! まん中の 棚ごと くずせ',
       goal: { pct: 0.28, text: 'タイヤ倉庫を こわせ', target: '棚とフォークリフト' },
       wall: { x: 3.55, z: -14.6, rot: 1, w: 9.8, h: 5.25, color: 0x8a9096, mat: 'concrete' },

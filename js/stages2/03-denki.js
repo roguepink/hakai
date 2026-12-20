@@ -214,6 +214,43 @@ export default {
       }
       const L = K.body('dk_shelfTag', { stick: true }); for (let k = 0; k < 3; k++) P.b(L, -w / 4, ys[k] - 0.035, d / 2 + 0.002, 0.14, 0.03, 0.006, 'paper', [0xffd23a, 0x6ad0ff, 0xff8a6a][k], 1);
     },
+    // 手前の 低い たな(小さな家電: ケトル・ドライヤーの箱・炊飯器)。背の低い 両面の たな
+    dk_gondola(K, P, o) {
+      const w = o.w || 1.3, d = 0.6, S = K.body('dk_gondola', { snd: 'metal' });
+      P.b(S, 0, 0, 0, w, 0.1, d, 'metal', 0x3a3c40, [0.33, 0.1, 0.3]);                                   // 台
+      P.b(S, 0, 0.1, -d / 2 + 0.04, w - 0.08, 0.72, 0.04, 'metal', 0xe8e8e6, [0.3, 0.24, 0.04]);           // 背の板
+      for (const x of [-w / 2 + 0.02, w / 2 - 0.02]) P.b(S, x, 0.1, 0, 0.04, 0.72, d, 'metal', 0xd2d4d8, [0.04, 0.24, 0.3]);   // 横の板
+      P.b(S, 0, 0.42, 0, w - 0.06, 0.03, d - 0.02, 'metal', 0xdcdee2, [0.33, 0.03, 0.29]);               // 中の たな板
+      P.b(S, 0, 0.8, 0, w, 0.03, d, 'metal', 0xdcdee2, [0.33, 0.03, 0.3]);                             // 上の たな板
+      P.b(S, 0, 0.37, d / 2 - 0.02, w - 0.06, 0.06, 0.03, 'plastic', 0xffd23a, [0.33, 0.06, 0.03]);       // 値札の レール(黄色)
+      P.b(S, 0, 0.75, d / 2 - 0.02, w - 0.06, 0.06, 0.03, 'plastic', 0xffd23a, [0.33, 0.06, 0.03]);
+      const COL = [0xe8402a, 0x2a6ad8, 0xf6f6f2, 0x3aa84a, 0x2a2c30, 0xf0b020];
+      for (let k = 0; k < 2; k++) {
+        const top = [0.1, 0.45][k]; let x = -w / 2 + 0.1, i = k;
+        while (x < w / 2 - 0.22) {
+          const c = COL[(i * 7 + k * 3) % COL.length], B = K.body('dk_small', { snd: i % 3 === 1 ? 'paper' : 'plastic' });
+          if (i % 3 === 0) {   // ケトル
+            P.b(B, x + 0.09, top, 0.04, 0.18, 0.2, 0.18, 'plastic', c, [0.09, 0.1, 0.09]);
+            P.b(B, x + 0.09, top + 0.2, 0.04, 0.12, 0.03, 0.12, 'plastic', 0x2a2c30, 1);
+            P.b(B, x + 0.17, top + 0.05, 0.04, 0.04, 0.14, 0.05, 'plastic', 0x2a2c30, 1);
+            x += 0.26;
+          } else if (i % 3 === 1) {   // 箱(ドライヤー・ミキサー)
+            P.b(B, x + 0.11, top, 0, 0.22, 0.28, 0.3, 'paper', 0xeae4d6, [0.11, 0.14, 0.15]);
+            P.b(B, x + 0.11, top + 0.07, 0.152, 0.18, 0.13, 0.006, 'paper', c, 1);
+            P.b(B, x + 0.11, top + 0.22, 0.152, 0.14, 0.04, 0.006, 'paper', 0x2a2c30, 1);
+            x += 0.27;
+          } else {   // 炊飯器
+            P.b(B, x + 0.12, top, 0.04, 0.24, 0.18, 0.22, 'plastic', c === 0x2a2c30 ? 0xf6f6f2 : c, [0.12, 0.09, 0.11]);
+            P.b(B, x + 0.12, top + 0.18, 0.04, 0.22, 0.04, 0.2, 'plastic', 0x3a3c40, 1);
+            P.b(B, x + 0.12, top + 0.08, 0.152, 0.1, 0.05, 0.006, 'led', 0x60d0ff, 1);
+            x += 0.29;
+          }
+          i++;
+        }
+      }
+      const T = K.body('dk_gondolaTag', { stick: true });
+      for (let k = 0; k < 4; k++) P.b(T, -w / 2 + 0.18 + k * (w - 0.36) / 3, 0.38, d / 2 - 0.01, 0.12, 0.04, 0.02, 'paper', 0xffffff, 1);
+    },
     // 木のパレット
     dk_pallet(K, P, o) {
       const w = o.w || 1.2, d = o.d || 1.0, B = K.body('dk_pallet', { snd: 'wood' }), c = 0xb08a58;
@@ -401,6 +438,7 @@ export default {
         ['dk_table', -1.3, -3.0, 0, { w: 1.3, d: 0.75 }],   // 左右の はしへ(まん中を あける)
         ['dk_register', 1.65, -3.05, 0, { w: 1.3 }],
         ['dk_speaker', -2.55, -2.55, 0, { h: 1.15 }],
+        ['dk_gondola', 0.15, -2.35, 0, { w: 1.3 }],   // 手前の 低い たな(下半分が 白い床だけに ならない)
         // たれ幕
         ['dk_banner', -2.2, -4.3, 0, { top: 3.9, c: 0xe8402a, free: true }], ['dk_banner', 2.2, -4.3, 0, { top: 3.9, c: 0x2a6ad8, free: true }],
       ] },
@@ -432,7 +470,7 @@ export default {
     // ---- エリア3: ゲーム機売り場(左を向く・暗い部屋に 光る画面) ----
     { time: 13, camera: { pos: [-2.4, 1.62, -13.0], look: [-11.3, 1.1, -13.0] }, moveTime: 2.0,
       spot: { pos: [-4.6, 3.0, -13.0], target: [-10.0, 0.9, -13.0], power: 60 },
-      hint: 'ゲーム売り場だ! 試遊台と ショーケースを こわせ',
+      hint: 'ゲーム売り場! 試遊台と ケースを こわせ',
       goal: { text: 'ゲーム売り場を こわせ', target: '試遊台とショーケース' },
       wall: { x: -3.95, z: -13.0, rot: 1, w: 7.0, h: 4.25, color: 0xb4b0a6 },
       room: { x0: -11.3, x1: -3.8, zf: -9.5, zb: -16.5, h: 3.4, wall: 0x1c1a28, baseColor: 0x0a0a10, skip: ['R'], front: true,

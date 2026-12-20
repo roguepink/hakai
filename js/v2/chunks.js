@@ -49,6 +49,7 @@ const GSPEC = {
 };
 // 状態
 const ST_STATIC = 0, ST_DYN = 1, ST_RUBBLE = 2, ST_GONE = 3;
+const NEAR_FADE = 1.2;   // カメラから これより近い 飛ぶ物・がれき・破片は 消す(m)
 const SHELL = /^(wall[LRBF](-sill|-base)?|pane|slab|joist|beam|pillar|lamp)$/;   // 部屋の から(エリアを クリアしても くずさない)
 const PRUNE = /^(wall[LRBF]|slab|partition)$/;   // ぶら下がりを 落とす 板(かべ・天井・間の壁)
 const GX0 = -26, GZ0 = -46, GC = 0.5, GW = 104, GD = 112;   // x -26〜26・z -46〜10   // 床の升目(落ちる物の着地を速く探す)
@@ -174,7 +175,7 @@ export const World = {
   _hide(i) { const m = this.groupMesh[this.grpOf[i]]; _m.makeScale(0, 0, 0); m.setMatrixAt(this.slot[i], _m); m.instanceMatrix.needsUpdate = true; },
 
   clear() {
-    this._sink = null; this._cq = null; this.endFinale && this.endFinale();
+    this._sink = null; this._cq = null; this._fd = []; this.endFinale && this.endFinale();
     for (const d of this.dyn) d.dead = true;
     this.dyn.length = 0;
     for (const name of ['frags', 'shards']) { const o = this[name]; if (!o) continue; o.life.fill(0); _m.makeScale(0, 0, 0); for (let i = 0; i < o.n; i++) o.mesh.setMatrixAt(i, _m); o.mesh.instanceMatrix.needsUpdate = true; }
@@ -631,8 +632,36 @@ export const World = {
     this._stepCollapse(dt);
     this._stepSink(dt);
     this._resettle();
+    this._nearFade(dt);
     this._stepFrags(this.frags, dt, false);
     this._stepFrags(this.shards, dt, true);
+  },
+  // カメラの すぐ近く(NEAR_FADE m より近い)に 来た 飛ぶ物・がれきは、小さく うすくして 消す(手前で 画面を ふさがない)
+  _nearDist(i, c) {
+    const dx = Math.max(0, Math.abs(this.cx[i] - c.x) - this.hx[i]), dy = Math.max(0, Math.abs(this.cy[i] - c.y) - this.hy[i]), dz = Math.max(0, Math.abs(this.cz[i] - c.z) - this.hz[i]);
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
+  },
+  _nearFade(dt) {
+    const c = this.camPos; if (!c) return;
+    const F = this._fd || (this._fd = []);
+    for (let k = this.dyn.length - 1; k >= 0; k--) {
+      const d = this.dyn[k]; if (d.dead || this._nearDist(d.i, c) > NEAR_FADE) continue;
+      d.dead = true; this.dyn.splice(k, 1); F.push({ i: d.i, p: d.p.clone(), q: d.q.clone(), t: 0 });
+    }
+    const R = this._rub;
+    if (R) for (let k = R.length - 1; k >= 0; k--) {
+      const i = R[k]; if (this.state[i] !== ST_RUBBLE) continue;
+      if (this._nearDist(i, c) > NEAR_FADE) continue;
+      this.state[i] = ST_DYN; R[k] = R[R.length - 1]; R.pop();
+      F.push({ i, p: new THREE.Vector3(this.cx[i], this.cy[i], this.cz[i]), q: ((this._rq && this._rq[i]) || new THREE.Quaternion()).clone(), t: 0 });
+    }
+    for (let k = F.length - 1; k >= 0; k--) {
+      const f = F[k], i = f.i; f.t += dt;
+      const m = this.groupMesh[this.grpOf[i]];
+      if (f.t >= 0.3 || this.state[i] === ST_GONE) { if (this.state[i] !== ST_GONE) { this.state[i] = ST_GONE; this._hide(i); } F[k] = F[F.length - 1]; F.pop(); continue; }
+      const sc = 1 - f.t / 0.3;
+      _m.compose(f.p, f.q, _s.set(this.ux[i] * 2 * sc, this.uy[i] * 2 * sc, this.uz[i] * 2 * sc)); m.setMatrixAt(this.slot[i], _m); m.instanceMatrix.needsUpdate = true;
+    }
   },
   // がれきの 下の物が 消えたら もう一度 落とす(宙に 浮いたまま 残さない)。1コマに 少しずつ 調べる
   _resettle() {
@@ -659,6 +688,7 @@ export const World = {
       o.life[k] -= dt;
       const k3 = k * 3;
       if (o.life[k] <= 0) { _m.makeScale(0, 0, 0); o.mesh.setMatrixAt(k, _m); continue; }
+      if (this.camPos && o.life[k] > 0.25) { const ex = o.p[k3] - this.camPos.x, ey = o.p[k3 + 1] - this.camPos.y, ez = o.p[k3 + 2] - this.camPos.z; if (ex * ex + ey * ey + ez * ez < NEAR_FADE * NEAR_FADE) { o.life[k] = 0.25; o.rest[k] = 0; } }   // カメラの すぐ前の 破片は すぐ消す
       if (o.rest[k] && o.life[k] > 0.4) continue;   // 床で止まった破片は 動かさない(軽く)
       o.v[k3 + 1] -= G * dt;
       o.p[k3] += o.v[k3] * dt; o.p[k3 + 1] += o.v[k3 + 1] * dt; o.p[k3 + 2] += o.v[k3 + 2] * dt;
