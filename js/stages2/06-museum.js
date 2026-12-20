@@ -4,50 +4,51 @@
 const WHITE = 0xeeebe4, PLINTH = 0xe6e2da;
 const pickc = (a, i) => a[((i % a.length) + a.length) % a.length];
 
-// つぼ・器: 下から [はば, 高さ] を積む(四角い輪切り)。y0 = 置く高さ
+// 丸い輪切り 1枚 = 奥行き方向に 3本の帯(まん中が広い)で 八角形に近い円。帯は1つのかたまり(点々に見せない)
+function disk(K, P, B, cx, y0, cz, r, h, mat, col) {
+  for (const [zc, bw, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) {
+    const w = 2 * r * hw;
+    P.b(B, cx, y0, cz + zc * r, w, h, bw * r + 0.002, mat, col, [w > 0.8 ? w / 2 : w, h, bw * r + 0.002]);
+  }
+}
+// 立てた円(x-y の面)= 八角形の板。上下 3本の帯。cy = まん中の高さ、d = 厚さ
+function discV(K, P, B, cx, cy, cz, r, d, mat, col) {
+  for (const [yc, bh, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) {
+    const w = 2 * r * hw;
+    P.b(B, cx, cy + yc * r - bh * r / 2, cz, w, bh * r + 0.002, d, mat, col, [w, bh * r + 0.002, d]);
+  }
+}
+// つぼ・器: 下から [半径, 高さ, 色?] を積む(ろくろで回した形)。y0 = 置く高さ。1つの器は 24かたまり以下(倒れても大くずれにしない)
 function vase(K, P, cx, y0, cz, prof, color, band, big) {
   const V = K.body('vase', big ? { snd: 'ceramic_break' } : {});
   let y = y0;
-  prof.forEach(([w, h], i) => {
-    const c = w > 0.3 ? [w / 2, h, w / 2] : 1;
-    P.b(V, cx, y, cz, w, h, w, 'ceramic', band && band.rows.includes(i) ? band.color : color, c);
+  prof.forEach(([r, h], i) => {
+    disk(K, P, V, cx, y, cz, r, h, 'ceramic', band && band.rows.includes(i) ? band.color : color);
     y += h;
   });
   return y;
 }
 const PROF = {
-  jar: [[0.16, 0.03], [0.22, 0.05], [0.28, 0.07], [0.32, 0.09], [0.32, 0.07], [0.27, 0.05], [0.18, 0.04], [0.12, 0.05], [0.16, 0.02]],
-  bottle: [[0.12, 0.03], [0.18, 0.06], [0.2, 0.08], [0.16, 0.04], [0.08, 0.08], [0.06, 0.06], [0.09, 0.02]],
-  bowl: [[0.1, 0.02], [0.2, 0.03], [0.28, 0.04], [0.32, 0.03]],
-  tall: [[0.2, 0.04], [0.3, 0.08], [0.4, 0.12], [0.46, 0.14], [0.46, 0.12], [0.4, 0.1], [0.3, 0.08], [0.2, 0.06], [0.16, 0.08], [0.22, 0.03]],
+  jar: [[0.09, 0.03], [0.14, 0.07], [0.165, 0.12], [0.15, 0.06], [0.1, 0.05], [0.065, 0.05], [0.085, 0.02]],
+  bottle: [[0.07, 0.03], [0.1, 0.12], [0.085, 0.04], [0.04, 0.1], [0.032, 0.05], [0.048, 0.02]],
+  bowl: [[0.06, 0.02], [0.11, 0.03], [0.15, 0.03], [0.17, 0.02]],
+  tall: [[0.11, 0.06], [0.18, 0.14], [0.23, 0.22], [0.2, 0.14], [0.13, 0.1], [0.09, 0.12], [0.12, 0.04]],
 };
-
-// 円(x-y の面に立つ)を升目で作る。r0〜r1 の輪。y は いちばん下(align='bottom')か いちばん上(align='top')の高さ
-function disc(K, P, B, cx, y, cz, r0, r1, cell, d, mat, color, align) {
-  const n = Math.ceil(r1 / cell), cells = [];
-  for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
-    const r = Math.hypot((i + 0.5) * cell, (j + 0.5) * cell);
-    if (r <= r1 && r >= r0) cells.push([i, j]);
-  }
-  const jm = Math.min(...cells.map((c) => c[1])), jx = Math.max(...cells.map((c) => c[1]));
-  const base = align === 'top' ? y - (jx - jm + 1) * cell : y;
-  for (const [i, j] of cells) P.b(B, cx + (i + 0.5) * cell, base + (j - jm) * cell, cz, cell, cell, d, mat, color, [cell, cell, d]);
-}
 
 export default {
   id: 'v2-museum', no: 6,
   title: '美術館', sub: 'ガラスの ケースごと',
   color: '#4a4a5a', time: 60, hp: 1.3, backdrop: 'day',
-  camera: { pos: [0, 1.6, 0.85], look: [0, 2.0, -8], fov: 70 },
+  camera: { pos: [0, 1.6, 0.85], look: [0, 2.45, -8], fov: 80 },
   light: { sky: '#fbfaf6', ground: '#c9b79a', skyPower: 0.95, sunPower: 0.35, sunColor: '#fff6e6', sun: [-0.3, 1, 0.2], bg: '#cfd6de',
     points: [{ pos: [0, 4.4, -3.5], color: '#fffaf0', power: 7, distance: 13 }, { pos: [0, 4.4, -11.0], color: '#f4f7ff', power: 7, distance: 13 }] },
   spot: { pos: [0, 5.0, -2.0], target: [0, 0.5, -5.5], power: 75, angle: 1.0 },
   blast: 0.52,
   bgm: { tempo: 92, key: 'F', mood: 'elegant' },
-  room: { x0: -3.8, x1: 3.8, zf: 1.2, zb: -14.6, h: 5.2, wall: 0xf3f1ec, baseColor: 0xbdb7ac,
-    windowsB: [[-3.5, -2.0], [2.0, 3.5]], winY: [0.7, 4.6], glass: 0xe6f2fa,
+  room: { x0: -3.3, x1: 3.3, zf: 1.2, zb: -14.6, h: 5.2, wall: 0xf3f1ec, baseColor: 0xbdb7ac,
+    windowsB: [[-3.05, -1.9], [1.9, 3.05]], winY: [0.7, 4.6], glass: 0xe6f2fa,
     floor: { mat: 'wood', colors: [0xc6a47a, 0xb89566], tile: 0.8 },
-    pillarX: [-2.3, 2.3], pillarZ: [-2.2, -7.0, -11.8], pillarMat: 'plaster', pillarColor: 0xf1eee8, pillarSize: 0.6,
+    pillarX: [-1.95, 1.95], pillarZ: [-2.2, -7.0, -11.8], pillarMat: 'plaster', pillarColor: 0xf1eee8, pillarSize: 0.6,
     beamColor: 0xe4e1da, ceilColor: 0xf2f0ea, lamps: 'none' },
   props: {
     // 天窓: 小梁と小梁の間の、天井の板に貼りついた 光る板(壊すと暗くなる)
@@ -56,13 +57,14 @@ export default {
       P.b(L, 0, 5.14, 0, w, 0.06, d, 'lamp', 0xf6fbff, [0.4, 0.06, d / 3]);
       for (const x of [-w / 2 - 0.04, w / 2 + 0.04]) P.b(L, x, 5.1, 0, 0.08, 0.1, d, 'metal', 0xdcdcd8, [0.08, 0.1, d / 3]);
     },
-    // ガラスのショーケース(白い台+ガラスの箱+中の器)
+    // ガラスのショーケース(白い台+ガラスの箱+中の器)。o.hg = ガラスの高さ。角に細い金属のふち
     mu_case(K, P, o) {
-      const w = o.w || 0.9, d = o.d || 0.6, hb = 0.86, hg = 0.8;
+      const w = o.w || 0.9, d = o.d || 0.6, hb = o.hb || 0.86, hg = o.hg || 0.8;
       const B = K.body('case');
       P.b(B, 0, 0, 0, w - 0.08, 0.08, d - 0.08, 'plastic', 0x2a2a2c, [w / 3, 0.08, d / 2]);
-      P.b(B, 0, 0.08, 0, w, hb - 0.1, d, 'wood', WHITE, [w / 6, (hb - 0.1) / 4, d / 3]);
+      P.b(B, 0, 0.08, 0, w, hb - 0.1, d, 'plaster', WHITE, [0.24, 0.2, 0.3]);
       P.b(B, 0, hb - 0.02, 0, w + 0.02, 0.02, d + 0.02, 'wood', 0xdedad2, [w / 3, 0.02, d / 2]);
+      P.b(B, 0, hb, 0, w - 0.06, 0.03, d - 0.06, 'fabric', o.cloth || 0x2a2f3a, [w / 3, 0.03, d / 2]);   // 中の 紺の布
       const G = K.body('case-glass', { shatter: true, stick: true, snd: 'glass_big' });
       const y = hb;
       P.b(G, 0, y, d / 2 - 0.01, w, hg, 0.02, 'glass', 0xe8f4fa, 9);
@@ -70,30 +72,39 @@ export default {
       P.b(G, -w / 2 + 0.01, y, 0, 0.02, hg, d - 0.04, 'glass', 0xe8f4fa, 9);
       P.b(G, w / 2 - 0.01, y, 0, 0.02, hg, d - 0.04, 'glass', 0xe8f4fa, 9);
       P.b(G, 0, y + hg, 0, w, 0.02, d, 'glass', 0xe8f4fa, 9);
+      // ガラスの角の 金属のふち(ガラスが割れると 支えを失って 落ちる)
+      const E = K.body('case-edge', { stick: true, snd: 'metal' });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.b(E, sx * (w / 2 - 0.005), y, sz * (d / 2 - 0.005), 0.022, hg + 0.02, 0.022, 'chrome', 0xc9ccd0, [0.022, hg / 2, 0.022]);
+      for (const sz of [-1, 1]) P.b(E, 0, y + hg, sz * (d / 2 - 0.005), w, 0.024, 0.022, 'chrome', 0xc9ccd0, [w / 2, 0.024, 0.022]);
       // 小さな名札
-      const T = K.body('label'); P.b(T, w * 0.3, y, d / 2 - 0.07, 0.12, 0.02, 0.06, 'paper', 0xf6f4ee, 1);
+      const T = K.body('label'); P.b(T, w * 0.32, y + 0.03, d / 2 - 0.08, 0.12, 0.02, 0.06, 'paper', 0xf6f4ee, 1);
       (o.v || ['jar', 'bowl']).forEach((k, i, a) => {
         const x = a.length === 1 ? 0 : -w / 2 + (i + 0.5) * w / a.length;
-        vase(K, P, x, y, -0.04, PROF[k], pickc([0x9fc4b0, 0xe9ecef, 0x9a4a30, 0x2d3a5a, 0xd8c8a4], (o.c || 0) + i), { rows: [3, 4], color: pickc([0x2a4a9a, 0x6a3020, 0xc9a24a], (o.c || 0) + i) });
+        vase(K, P, x, y + 0.03, -0.04, PROF[k], pickc([0x9fc4b0, 0xe9ecef, 0x9a4a30, 0x2d3a5a, 0xd8c8a4], (o.c || 0) + i), { rows: [3], color: pickc([0x2a4a9a, 0x6a3020, 0xc9a24a], (o.c || 0) + i) });
       });
     },
     // 白い台と 大きなつぼ
     mu_ped(K, P, o) {
       const B = K.body('pedestal'), h = o.h || 1.0;
-      P.b(B, 0, 0, 0, 0.56, h, 0.56, 'wood', PLINTH, [0.19, h / 5, 0.19]);
+      P.b(B, 0, 0, 0, 0.56, h, 0.56, 'plaster', PLINTH, [0.28, h / 4, 0.28]);
       P.b(B, 0, h, 0, 0.6, 0.04, 0.6, 'wood', WHITE, [0.3, 0.04, 0.3]);
-      vase(K, P, 0, h + 0.04, 0, PROF[o.v || 'tall'], o.color || 0x2f5d6a, { rows: [3, 4, 5], color: o.band || 0xd9c27a }, true);
+      vase(K, P, 0, h + 0.04, 0, PROF[o.v || 'tall'], o.color || 0x2f5d6a, { rows: [3], color: o.band || 0xd9c27a }, true);
     },
-    // 大きな赤い輪の彫刻(黒い大理石の台の上)
-    mu_ring(K, P, o) {
-      const S = K.body('plinth'); P.b(S, 0, 0, 0, 1.5, 0.5, 0.8, 'marble', 0x34343a, [0.3, 0.25, 0.4]);
-      P.b(S, 0, 0.5, 0, 1.56, 0.04, 0.86, 'marble', 0x4a4a50, [0.39, 0.04, 0.43]);
-      const R = K.body('ring', { snd: 'gold_clang' }), r = 1.2, t = 0.39, c = 0.15;
-      disc(K, P, R, 0, 0.54, 0, r - t, r, c, 0.3, 'paint', 0xc0332a, 'bottom');
-      // 輪の中の小さな銀の玉(輪の下の内側に乗る)
-      const Bm = K.body('orb', { snd: 'metal' });
-      const by = 0.54 + c * 2;
-      for (const [x, y, w] of [[0, 0, 0.24], [0, 0.24, 0.36], [0, 0.6, 0.24]]) P.b(Bm, x, by + y, 0, w, w === 0.36 ? 0.36 : 0.24, w, 'chrome', 0xd8dade, [w / 2, 0.12, w / 2]);
+    // 鉄の彫刻: 2つの大きな四角い わくが 鎖の輪のように 組み合わさる(赤い わく と 白い わく)。黒い大理石の台の上
+    mu_frames(K, P, o) {
+      const S = K.body('plinth'); P.b(S, 0, 0, 0, 1.9, 0.45, 1.9, 'marble', 0x34343a, [0.32, 0.225, 0.32]);
+      P.b(S, 0, 0.45, 0, 1.96, 0.04, 1.96, 'marble', 0x4a4a50, [0.49, 0.04, 0.49]);
+      const y = 0.49, L = 1.7, t = 0.22, c = [0.25, 0.22, 0.22];
+      // 赤い わく(x-y の面に立つ)
+      const A = K.body('sculpt-red', { snd: 'gold_clang', landSnd: 'heavy_land' });
+      P.b(A, 0, y, 0, L, t, t, 'metal', 0xb8302a, c);
+      P.b(A, 0, y + L - t, 0, L, t, t, 'metal', 0xb8302a, c);
+      for (const sx of [-1, 1]) P.b(A, sx * (L - t) / 2, y + t, 0, t, L - 2 * t, t, 'metal', 0xb8302a, [0.22, 0.25, 0.22]);
+      // 白い わく(z-y の面に立つ)。下の棒は 赤の下の棒の上に、上の棒は 赤の上の棒の上に 乗る(赤い わくの中を通る)
+      const Bw = K.body('sculpt-white', { snd: 'gold_clang', landSnd: 'heavy_land' }), xo = 0.3, yb = y + t;
+      P.b(Bw, xo, yb, 0, t, t, L, 'metal', 0xeceae4, [0.22, 0.22, 0.25]);
+      P.b(Bw, xo, yb + L - t, 0, t, t, L, 'metal', 0xeceae4, [0.22, 0.22, 0.25]);
+      for (const sz of [-1, 1]) P.b(Bw, xo, yb + t, sz * (L - t) / 2, t, L - 2 * t, t, 'metal', 0xeceae4, [0.22, 0.25, 0.22]);
     },
     // 大理石の積み木の塔(白黒の立方体を ずらして積む)
     mu_tower(K, P, o) {
@@ -111,15 +122,15 @@ export default {
       P.b(M, 0, 4.55, 0, 0.05, top - 4.55, 0.05, m, mc, [0.05, 0.28, 0.05]);          // 天井からの棒
       P.b(M, 0, 4.51, 0, 3.4, 0.04, 0.05, m, mc, [0.34, 0.04, 0.05]);                 // 横の腕
       P.b(M, -1.6, 4.0, 0, 0.03, 0.51, 0.03, m, mc, [0.03, 0.26, 0.03]);              // 左の糸
-      disc(K, P, M, -1.6, 4.0, 0, 0, 0.45, 0.15, 0.06, 'paint', 0xc0332a, 'top');    // 赤い円(上が糸に着く)
+      discV(K, P, M, -1.6, 4.0 - 0.45, 0, 0.45, 0.06, 'paint', 0xc0332a);    // 赤い円(上が糸に着く)
       P.b(M, 1.4, 4.11, 0, 0.03, 0.4, 0.03, m, mc, [0.03, 0.2, 0.03]);
       P.b(M, 1.4, 4.07, 0, 1.8, 0.04, 0.05, m, mc, [0.3, 0.04, 0.05]);                // 右の小さい腕
       P.b(M, 0.62, 3.7, 0, 0.03, 0.37, 0.03, m, mc, [0.03, 0.19, 0.03]);
-      disc(K, P, M, 0.62, 3.7, 0, 0, 0.3, 0.15, 0.06, 'paint', 0xe2b02a, 'top');     // 黄色い円
+      discV(K, P, M, 0.62, 3.7 - 0.3, 0, 0.3, 0.06, 'paint', 0xe2b02a);     // 黄色い円
       P.b(M, 2.2, 3.75, 0, 0.03, 0.32, 0.03, m, mc, [0.03, 0.16, 0.03]);
-      P.b(M, 2.2, 3.15, 0, 0.6, 0.6, 0.06, 'paint', 0x24478a, [0.15, 0.15, 0.06]);   // 青い四角
+      P.b(M, 2.2, 3.15, 0, 0.6, 0.6, 0.06, 'paint', 0x24478a, [0.3, 0.3, 0.06]);   // 青い四角
       P.b(M, 0, 4.2, 0, 0.03, 0.31, 0.03, m, mc, [0.03, 0.155, 0.03]);
-      P.b(M, 0, 3.9, 0, 0.9, 0.3, 0.06, 'paint', 0x1d1d20, [0.15, 0.15, 0.06]);    // 黒い横長の板
+      P.b(M, 0, 3.9, 0, 0.9, 0.3, 0.06, 'paint', 0x1d1d20, [0.3, 0.3, 0.06]);    // 黒い横長の板
     },
     // 額(色の面の抽象模様)。壁に貼りつく。o.w o.h、o.k で模様をかえる
     mu_frame(K, P, o) {
@@ -173,45 +184,38 @@ export default {
       P.b(S, 0, 1.2, 0.0175, 0.26, 0.02, 0.005, 'paper', 0x3a3a3a, 1);
       P.b(S, 0, 1.1, 0.0175, 0.22, 0.012, 0.005, 'paper', 0x8a8a8a, 1);
     },
-    // 低い展示台(大理石)に器を並べる
-    mu_long(K, P, o) {
-      const B = K.body('dais'), w = o.w || 2.4;
-      P.b(B, 0, 0, 0, w, 0.42, 0.7, 'marble', 0xdcd8cf, [0.3, 0.21, 0.35]);
-      ['tall', 'bottle', 'jar', 'bottle'].forEach((k, i) => vase(K, P, -w / 2 + 0.35 + i * (w - 0.7) / 3, 0.42, 0, PROF[k], pickc([0x7a2e22, 0xe6e2d8, 0x3f6a5a, 0xc9a24a], i), { rows: [2, 3], color: pickc([0x1d1d1d, 0x2a4a9a, 0xe6e2d8, 0x5a2a1a], i) }, k === 'tall'));
-    },
   },
   items: [
     // 天窓(小梁のあいだ)
     ['mu_sky', 0, -1.35, 0, { d: 1.26 }], ['mu_sky', 0, -4.35, 0, { d: 1.26 }], ['mu_sky', 0, -7.35, 0, { d: 1.26 }],
     ['mu_sky', 0, -10.35, 0, { d: 1.26 }], ['mu_sky', 0, -13.35, 0, { d: 1.26, w: 2.4 }],
-    // 手前: ショーケースと大きなつぼ
-    ['mu_case', -0.85, -2.5, 0, { w: 0.9, v: ['jar', 'bottle'], c: 0 }],
-    ['mu_ped', 0.95, -2.6, 0, { color: 0x2f5d6a, band: 0xd9c27a, h: 0.8 }],
-    // 赤い輪の彫刻と ロープの柵
-    ['mu_rope', 0, -3.2, 0, { n: 3, sp: 1.1 }],
-    ['mu_ring', 0, -4.5, 0],
-    ['mu_sign', 1.25, -3.9, 0],
+    // 手前: 大きなガラスのショーケース(まん中)と 左右の背の高いガラスの塔のケース
+    ['mu_rope', 0, -2.35, 0, { n: 3, sp: 1.15 }],
+    ['mu_case', 0, -3.35, 0, { w: 1.7, d: 0.8, hb: 0.8, hg: 0.95, v: ['tall', 'jar', 'bottle'], c: 0 }],
+    ['mu_case', -1.55, -3.9, 0, { w: 0.62, d: 0.62, hb: 1.0, hg: 1.25, v: ['tall'], c: 3, cloth: 0x5a1e22 }],
+    ['mu_case', 1.55, -3.9, 0, { w: 0.62, d: 0.62, hb: 1.0, hg: 1.25, v: ['bottle'], c: 2, cloth: 0x5a1e22 }],
+    // 組み合わさった わくの彫刻
+    ['mu_frames', 0, -5.4, 0],
+    ['mu_sign', 1.35, -4.75, 0],
     // まん中: ベンチと 吊りオブジェ
-    ['mu_bench', 0, -6.0, 0, { w: 1.9 }],
+    ['mu_bench', 0, -6.95, 0, { w: 1.9 }],
     ['mu_mobile', 0, -6.6, 0],
     ['mu_tower', -1.95, -8.7, 0],
     ['mu_case', 1.7, -8.4, 0, { w: 1.1, v: ['bowl', 'jar', 'bottle'], c: 2 }],
-    // 奥の手前: 低い台の器・壁ぎわの台
-    ['mu_long', 0, -9.2, 0, { w: 2.4 }],
-    ['mu_ped', -3.1, -10.4, 0, { v: 'jar', color: 0x9a4a30, band: 0x1d1d1d, h: 1.1 }],
-    ['mu_ped', 3.1, -10.4, 0, { v: 'tall', color: 0xe9ecef, band: 0x2a4a9a, h: 1.1 }],
-    ['mu_case', -3.2, -5.2, 1, { w: 1.0, v: ['bottle', 'bowl'], c: 4 }],
-    ['mu_case', 3.2, -5.2, 3, { w: 1.0, v: ['jar', 'bowl'], c: 1 }],
+    ['mu_ped', 1.75, -6.05, 0, { color: 0x2f5d6a, band: 0xd9c27a, h: 0.8 }],
+    // 奥の手前: 壁ぎわの台
+    ['mu_ped', -2.8, -10.4, 0, { v: 'jar', color: 0x9a4a30, band: 0x1d1d1d, h: 1.1 }],
+    ['mu_ped', 2.8, -10.4, 0, { v: 'tall', color: 0xe9ecef, band: 0x2a4a9a, h: 1.1 }],
     // 白い仕切り壁と 大きな絵
-    ['mu_wall', 0, -11.6, 0, { w: 3.4, h: 2.9 }],
+    ['mu_wall', 0, -11.6, 0, { w: 3.1, h: 2.9 }],
     ['mu_frame', 0, -11.41, 0, { y: 0.75, w: 2.4, h: 1.7, k: 0 }],
     ['mu_bench', 0, -10.5, 0, { w: 1.6 }],
     // 奥の壁: 高い所の大きな絵(仕切りの上に見える)
     ['mu_frame', 0, -14.56, 0, { y: 3.0, w: 3.0, h: 1.6, k: 3, gold: true }],
     // 横の壁の額
-    ['mu_frame', -3.76, -13.0, 1, { y: 1.3, w: 1.6, h: 1.2, k: 1 }],
-    ['mu_frame', 3.76, -13.0, 3, { y: 1.3, w: 1.6, h: 1.2, k: 2 }],
-    ['mu_frame', -3.76, -8.9, 1, { y: 1.6, w: 1.0, h: 1.3, k: 2, gold: true }],
-    ['mu_frame', 3.76, -8.9, 3, { y: 1.6, w: 1.0, h: 1.3, k: 1, gold: true }],
+    ['mu_frame', -3.26, -13.0, 1, { y: 1.3, w: 1.6, h: 1.2, k: 1 }],
+    ['mu_frame', 3.26, -13.0, 3, { y: 1.3, w: 1.6, h: 1.2, k: 2 }],
+    ['mu_frame', -3.26, -8.9, 1, { y: 1.6, w: 1.0, h: 1.3, k: 2, gold: true }],
+    ['mu_frame', 3.26, -8.9, 3, { y: 1.6, w: 1.0, h: 1.3, k: 1, gold: true }],
   ],
 };

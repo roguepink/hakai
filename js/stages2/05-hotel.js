@@ -23,11 +23,29 @@ function ring(K, P, B, cx, y0, cz, r, h, t, mat, col, cell) {
   }
 }
 
+// 本物らしい丸(ろくろの形)。1枚の輪切り = 奥行き方向に 3本の帯(まん中が広い)で 八角形に近い円にする。
+//   帯は 1つのかたまり(こまかい升目にしない = レゴのような でこぼこにしない。
+//   かたまりを少なくして、つぼ1つが 倒れても「くずれた!」にならない数 = 25 より少なくする)
+function disk(K, P, B, cx, y0, cz, r, h, mat, col) {
+  for (const [zc, bw, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) {
+    const w = 2 * r * hw;
+    P.b(B, cx, y0, cz + zc * r, w, h, bw * r + 0.002, mat, col, [w > 0.8 ? w / 2 : w, h, bw * r + 0.002]);
+  }
+}
+// 下から [半径, 高さ] を積んで 回したような形(つぼ・木の丸)。返り値 = いちばん上の高さ
+function lathe(K, P, B, cx, y0, cz, prof, mat, col) {
+  let y = y0;
+  for (const [r, h, c] of prof) { disk(K, P, B, cx, y, cz, r, h, mat, c || col); y += h; }
+  return y;
+}
+// 球を うすい輪切りで(r = 半径、n = 枚数)
+function sphere(r, n, c) { const a = []; for (let i = 0; i < n; i++) { const t = -1 + (i + 0.5) * 2 / n; a.push([r * Math.sqrt(1 - t * t) * 1.02, 2 * r / n, c]); } return a; }
+
 export default {
   id: 'v2-hotel', no: 5,
   title: 'ホテルのロビー', sub: '大理石と シャンデリア',
   color: '#7a6a3a', time: 60, hp: 1.24, backdrop: 'night',
-  camera: { pos: [0, 1.66, 0.2], look: [0, 1.95, -12] },
+  camera: { pos: [0, 1.66, 0.2], look: [0, 2.3, -12] },
   light: { sky: '#ffe2b8', ground: '#5a4636', skyPower: 0.5, sunPower: 0.0, bg: '#06070c',
     points: [{ pos: [0, 3.1, -7.3], color: '#ffd098', power: 11, distance: 11 }, { pos: [0, 3.0, -2.8], color: '#ffe0b0', power: 5, distance: 8 }] },
   spot: { pos: [0, 4.6, -3.5], target: [0, 0.6, -8.5], power: 60, angle: 1.0 },
@@ -36,7 +54,7 @@ export default {
   room: { x0: -4, x1: 4, zf: 0.5, zb: -13, h: 5.0, wall: 0xd8ccb8, wallMat: 'marble', baseColor: 0x2a2220,
     windowsB: [[-3.5, -0.45], [0.45, 3.5]], winY: [0.2, 4.4], glass: 0xc8dce8,
     floor: { mat: 'marble', colors: [0xece4d6, 0x2a2624], tile: 0.75 },
-    pillarX: [-1.9, 1.9], pillarZ: [-3.5, -8.6], pillarMat: 'marble', pillarColor: CREAM, pillarSize: 0.62,
+    pillarX: [-1.9, 1.9], pillarZ: [-3.5, -8.6], pillarMat: 'marble', pillarColor: CREAM, pillarSize: 0.5,
     beamColor: 0xd8ccb4, ceilColor: 0xe8dcc0, ceilMat: 'ceil', lamps: 'none' },
   props: {
     // 床の赤いじゅうたん(割合に数えない)と 柱の金の飾り(台と頭)
@@ -52,19 +70,28 @@ export default {
         P.b(T, px, o.top - 0.42, pz, 0.84, 0.42, 0.84, 'marble', 0xf0e8d8, [0.28, 0.21, 0.28]);
       }
     },
-    // 大きなシャンデリア(天井の小梁から くさりで つるす)。top = 小梁の下の高さ
+    // 大きなシャンデリア(天井の小梁から 3本の太い金のくさりで つるす)。top = 小梁の下の高さ
+    //   くさりは 横に 0.6m 以上はなして立てる(1発で切れるのは 1〜2本)。3本とも切れて はじめて落ちる
+    //   外の2本は いちばん下の大きな輪に、まん中の1本は 上の金具に つながる
     ht_chandelier(K, P, o) {
       const C = K.body('ht_chandelier', { stick: true, lamp: true, landSnd: 'chandelier', snd: 'glass_small' }), top = o.top;
-      P.b(C, 0, top - 0.1, 0, 0.4, 0.1, 0.4, 'gold', GOLD, [0.2, 0.1, 0.2]);
       const ch = o.chain || 0.55, rs = o.rings || [1.3, 1.0, 0.7, 0.4], L = rs.length * 0.3 + 0.1;
-      P.b(C, 0, top - ch, 0, 0.05, ch - 0.1, 0.05, 'gold', 0xb88a30, [0.05, 0.225, 0.05]);
       const y0 = top - ch;   // ここから下が本体
-      P.b(C, 0, y0 - L, 0, 0.14, L, 0.14, 'gold', GOLD, [0.14, 0.26, 0.14]);
+      const yb = y0 - L + 0.15;   // いちばん下の輪(いちばん大きい)の高さ
+      // くさり: 小梁の下(z=0 の線の上)に 3本。いちばん下の大きな輪の 横の腕に つながる
+      const cx = Math.max(0.6, rs[0] - 0.12);
+      for (const x of [-cx, 0, cx]) {
+        const ya = x ? yb + 0.05 : y0;   // まん中の くさりは 上の金具(ハブ)から
+        P.b(C, x, top - 0.06, 0, 0.18, 0.06, 0.18, 'gold', GOLD, 1);                               // 天井の受け金具
+        P.b(C, x, ya, 0, 0.09, top - 0.06 - ya, 0.09, 'gold', 0xb88a30, [0.09, 0.3, 0.09]);   // 太いくさり
+        for (let y = ya + 0.25; y < top - 0.2; y += 0.3) P.b(C, x, y, 0, 0.13, 0.05, 0.13, 'gold', GOLD, 1);   // くさりの輪(ふし)
+      }
+      P.b(C, 0, y0 - L, 0, 0.16, L, 0.16, 'gold', GOLD, [0.16, 0.26, 0.16]);   // まん中の柱
       P.b(C, 0, y0 - 0.2, 0, 0.5, 0.2, 0.5, 'gold', GOLD, [0.25, 0.2, 0.25]);
       P.b(C, 0, y0 - L - 0.2, 0, 0.3, 0.2, 0.3, 'glass', 0xf4f8ff, 1);
       // 輪(大きい順に下から)。輪 = 四角の わく + 十字の腕。上にろうそくの明かり、下に ガラスのしずく
       for (let k = 0; k < rs.length; k++) {
-        const r = rs[k], y = y0 - L + 0.15 + k * 0.3;
+        const r = rs[k], y = yb + k * 0.3;
         P.b(C, 0, y, 0, r * 2, 0.05, 0.05, 'gold', GOLD, [0.3, 0.05, 0.05]);
         P.b(C, 0, y, 0, 0.05, 0.05, r * 2, 'gold', GOLD, [0.05, 0.05, 0.3]);
         for (const s of [-1, 1]) {
@@ -75,6 +102,7 @@ export default {
         for (let i = 0; i < n; i++) {
           const a = i / n * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r, ax = Math.abs(x) > Math.abs(z);
           const px = ax ? Math.sign(x) * r : Math.max(-r * 0.71, Math.min(r * 0.71, x)), pz = ax ? Math.max(-r * 0.71, Math.min(r * 0.71, z)) : Math.sign(z) * r;
+          if (Math.abs(pz) < 0.08 && Math.abs(Math.abs(px) - cx) < 0.1) continue;   // くさりの所はあける
           P.b(C, px, y + 0.05, pz, 0.05, 0.05, 0.05, 'gold', GOLD, 1);
           P.b(C, px, y + 0.1, pz, 0.045, 0.12, 0.045, 'lamp', 0xfff0c8, 1);
           P.b(C, px, y - 0.16, pz, 0.035, 0.16, 0.035, 'glass', 0xf0f6ff, 1);
@@ -89,23 +117,17 @@ export default {
       ring(K, P, F, 0, 0.62, 0, 1.3, 0.06, 0.3, 'marble', 0xe0d4c0, [0.3, 0.06, 0.3]);
       const W = K.body('ht_water', { shatter: true });
       round(K, P, W, 0, 0.12, 0, 1.0, 0.36, 'glass', 0x5aa0c8, 9);
-      round(K, P, F, 0, 0.48, 0, 0.3, 0.7, 'marble', 0xe6dccb, [0.21, 0.35, 0.21]);
-      ring(K, P, F, 0, 1.18, 0, 0.72, 0.18, 0.16, 'marble', 0xf0e8da, [0.24, 0.18, 0.16]);
-      round(K, P, F, 0, 1.18, 0, 0.48, 0.12, 'marble', 0xf0e8da, [0.3, 0.12, 0.3]);
+      round(K, P, F, 0, 0.12, 0, 0.3, 1.06, 'marble', 0xe6dccb, [0.21, 0.35, 0.21]);   // まん中の柱(水の中を通って 下の台に立つ)
+      round(K, P, F, 0, 1.18, 0, 0.72, 0.12, 'marble', 0xf0e8da, [0.3, 0.12, 0.3]);       // 上の水ばち(柱の上に乗る)
+      ring(K, P, F, 0, 1.3, 0, 0.72, 0.06, 0.16, 'marble', 0xf0e8da, [0.24, 0.06, 0.16]);
       ring(K, P, F, 0, 1.36, 0, 0.72, 0.03, 0.16, 'gold', GOLD, [0.3, 0.03, 0.16]);
       const W2 = K.body('ht_water', { shatter: true }); round(K, P, W2, 0, 1.3, 0, 0.56, 0.05, 'glass', 0x5aa0c8, 9);
       // 大きな花びん(陶器)と 抽象的な花(色の玉)
       const V = K.body('ht_vase', { snd: 'ceramic_break' });
-      round(K, P, V, 0, 1.3, 0, 0.22, 0.16, 'ceramic', 0x1f3a5a, 1);
-      round(K, P, V, 0, 1.46, 0, 0.32, 0.5, 'ceramic', 0x1f3a5a, [0.21, 0.25, 0.21]);
-      round(K, P, V, 0, 1.96, 0, 0.2, 0.22, 'ceramic', 0x1f3a5a, [0.2, 0.22, 0.2]);
-      round(K, P, V, 0, 2.18, 0, 0.26, 0.05, 'gold', GOLD, 1);
-      for (let i = 0; i < 14; i++) {
-        const a = i * 2.4, rr = 0.04 + (i % 4) * 0.05, x = Math.cos(a) * rr, z = Math.sin(a) * rr, h = 0.22 + (i % 3) * 0.11;
-        const S = K.body('ht_flower');
-        P.b(S, x, 2.23, z, 0.03, h, 0.03, 'plastic', 0x3a6a30, [0.03, h, 0.03]);
-        P.b(S, x, 2.23 + h, z, 0.14, 0.12, 0.14, 'fabric', [0xf0e8f0, 0xe85a8a, 0xf4c0d0, 0xffffff][i % 4], 1);
-      }
+      lathe(K, P, V, 0, 1.3, 0, [[0.22, 0.12], [0.31, 0.22, GOLD], [0.3, 0.2], [0.18, 0.18], [0.24, 0.05, GOLD]], 'ceramic', 0x1f3a5a);
+      // 抽象的な花のかたまり(白とピンクの 丸い山)
+      const S = K.body('ht_flower');
+      lathe(K, P, S, 0, 2.07, 0, [[0.3, 0.12, 0xf4c0d0], [0.34, 0.14, 0xf0e8f0], [0.22, 0.12, 0xe85a8a]], 'fabric', 0xf0e8f0);
     },
     // 回転ドア(ガラスの丸い囲い・4枚の羽・上のかさ)
     ht_revolving(K, P) {
@@ -167,25 +189,19 @@ export default {
       const V = K.body('ht_smallvase', { snd: 'ceramic_break' }); P.b(V, 0.25, 0.42, 0, 0.14, 0.26, 0.14, 'ceramic', 0xe8e0d0, 1); P.b(V, 0.25, 0.68, 0, 0.08, 0.06, 0.08, 'ceramic', 0xe8e0d0, 1);
       const B = K.body('ht_book'); P.b(B, -0.25, 0.42, 0.05, 0.3, 0.06, 0.22, 'paper', 0x2a3a5a, 1);
     },
-    // 大きな花びん(床に置く・陶器)
+    // 大きな花びん(床に置く・陶器)。ろくろで回した形
     ht_bigvase(K, P, o) {
       const V = K.body('ht_bigvase', { snd: 'ceramic_break' }), c = o.c || 0x1f3a5a;
-      round(K, P, V, 0, 0, 0, 0.22, 0.12, 'gold', GOLD, 1);
-      round(K, P, V, 0, 0.12, 0, 0.34, 0.7, 'ceramic', c, [0.22, 0.23, 0.22]);
-      round(K, P, V, 0, 0.82, 0, 0.24, 0.28, 'ceramic', c, [0.24, 0.28, 0.24]);
-      round(K, P, V, 0, 1.1, 0, 0.17, 0.2, 'ceramic', c, [0.17, 0.2, 0.17]);
-      round(K, P, V, 0, 1.3, 0, 0.22, 0.04, 'gold', GOLD, 1);
-      P.b(V, 0, 0.5, 0.346, 0.3, 0.06, 0.012, 'gold', GOLD, 1);
+      lathe(K, P, V, 0, 0, 0, [[0.2, 0.08, GOLD], [0.25, 0.12], [0.31, 0.2], [0.34, 0.22], [0.31, 0.06, GOLD], [0.25, 0.16], [0.15, 0.2], [0.2, 0.05, GOLD]], 'ceramic', c);
     },
-    // 植木ばち(陶器)と 丸く刈った木(抽象的な緑の玉)
+    // 植木ばち(陶器)と 丸く刈った木(輪切りで なめらかな 玉)
     ht_planter(K, P, o) {
       const V = K.body('ht_pot', { snd: 'ceramic_break' });
-      round(K, P, V, 0, 0, 0, 0.3, 0.5, 'ceramic', o.c || 0xe8e2d4, [0.2, 0.25, 0.2]);
-      round(K, P, V, 0, 0.5, 0, 0.33, 0.05, 'gold', GOLD, 1);
+      lathe(K, P, V, 0, 0, 0, [[0.23, 0.16], [0.29, 0.34], [0.33, 0.05, GOLD]], 'ceramic', o.c || 0xe8e2d4);
       const T = K.body('ht_tree');
-      P.b(T, 0, 0.55, 0, 0.06, 0.5, 0.06, 'wood', 0x5a3a24, [0.06, 0.25, 0.06]);
-      round(K, P, T, 0, 1.05, 0, 0.32, 0.5, 'fabric', 0x2f5a2a, [0.2, 0.25, 0.2]);
-      round(K, P, T, 0, 1.55, 0, 0.2, 0.22, 'fabric', 0x3a6a30, 1);
+      P.b(T, 0, 0.5, 0, 0.26, 0.04, 0.26, 'wood', 0x3a2a1c, 1);   // 土
+      P.b(T, 0, 0.54, 0, 0.07, 0.3, 0.07, 'wood', 0x5a3a24, 1);
+      lathe(K, P, T, 0, 0.84, 0, sphere(0.38, 5, 0x2f5a2a), 'fabric', 0x2f5a2a);   // 木+はち の上の部分が 25かたまり より少なくなるように
     },
     // 立つ明かり(金の柱+かさ)
     ht_floorlamp(K, P) {
@@ -230,6 +246,22 @@ export default {
       P.b(BN, 0, 0.54, 1.45, 0.76, 0.05, 0.32, 'fabric', 0x1a1a1c, [0.19, 0.05, 0.16]);
       for (const x of [-0.34, 0.34]) for (const z of [1.31, 1.59]) P.b(BN, x, 0, z, 0.06, 0.44, 0.06, 'paint', blk, [0.06, 0.22, 0.06]);
     },
+    // 赤いじゅうたんの両側の 金の柱と ビロードのロープ(z0 から z1 へ n 本)
+    ht_stanchions(K, P, o) {
+      const n = o.n, z0 = o.z0, sp = (o.z1 - z0) / (n - 1);
+      for (let i = 0; i < n; i++) {
+        const S = K.body('ht_post', { snd: 'gold_clang' }), z = z0 + i * sp;
+        P.b(S, 0, 0, z, 0.3, 0.04, 0.3, 'gold', GOLD, 1);
+        P.b(S, 0, 0.04, z, 0.2, 0.04, 0.2, 'gold', 0xb88a30, 1);
+        P.b(S, 0, 0.08, z, 0.06, 0.84, 0.06, 'gold', GOLD, [0.06, 0.28, 0.06]);
+        P.b(S, 0, 0.92, z, 0.11, 0.1, 0.11, 'gold', GOLD, 1);
+        if (i < n - 1) {
+          const R = K.body('ht_rope', { stick: true });
+          P.b(R, 0, 0.8, z + sp / 2, 0.05, 0.05, Math.abs(sp) - 0.05, 'fabric', 0x8a1422, [0.05, 0.05, Math.abs(sp) / 3]);
+          P.b(R, 0, 0.74, z + sp / 2, 0.05, 0.06, Math.abs(sp) / 3, 'fabric', 0x8a1422, 1);   // まん中の たるみ
+        }
+      }
+    },
     // 天井の金のふち(格子)。小梁の下に くっつく
     ht_coffer(K, P, o) {
       for (const z of o.js) {
@@ -257,5 +289,7 @@ export default {
     ['ht_floorlamp', -3.55, -8.7, 0], ['ht_floorlamp', -3.55, -11.3, 0],
     ['ht_bigvase', -1.75, -11.7, 0, { c: 0x2a4a3a }],
     ['ht_cart', 1.45, -5.4, 0],
+    // 赤いじゅうたんの両側の ロープの柵
+    ['ht_stanchions', -0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4 }], ['ht_stanchions', 0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4 }],
   ],
 };

@@ -31,6 +31,7 @@ export default {
 - 範囲: **x -7.5〜7.5・z -17〜3.5 の中**(床の升目の範囲。はみ出すと落ちた物が床で止まらない)。高さ h は 3〜6m くらいまで。
 - オプション: `x0 x1 zf zb h wall wallMat windowsL windowsR windowsB winY glass floor:{mat,colors:[…],tile} pillarX pillarZ pillarMat pillarColor pillarSize beamColor ceilColor ceilMat baseColor lamps:'panel'|'none' lampColor lampX lampZ`
 - 柱(pillarX × pillarZ)が大梁と天井を支える。**柱を壊すと上が落ちる**のがこのゲームのいちばんの見せ場。どの面にも柱か、崩れる大きな物を入れる。
+- 照明を全部壊したときの暗さの下限は、面の `minLight`(0〜1・ふつう 0.25)。暗い面は 0.45 くらいにする。
 - 天井の照明を自分で作る(シャンデリアなど)なら `lamps: 'none'` にして props で作る。照明は `K.body('名前', { stick: true, lamp: true })` で、材料 'lamp' を入れる(壊すと部屋が暗くなる)。
 
 ## 物の作り方(props)

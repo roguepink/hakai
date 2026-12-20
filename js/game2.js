@@ -305,7 +305,7 @@ export const Game = {
     World.step(dt);
     Dust.update(dt);
     // 照明が減ると 部屋が暗くなる
-    const k = World.lampsTotal ? 0.25 + 0.75 * World.lampsAlive / World.lampsTotal : 1;
+    const lo = (this.stage && this.stage.minLight) || 0.25, k = World.lampsTotal ? lo + (1 - lo) * World.lampsAlive / World.lampsTotal : 1;   // minLight = 照明を全部壊しても これより暗くしない(面ごと)
     this._lightK += (k - this._lightK) * Math.min(1, dt * 4);
     this.spot.intensity = this.spotBase * this._lightK;
     for (let i = 1; i < 3; i++) Engine.points[i].intensity = (Engine.points[i].userData.base || 0) * this._lightK;
