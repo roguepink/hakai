@@ -18,6 +18,7 @@ export const UI = {
     on('btnContinue', () => this.h.onContinue());
     on('btnBack', () => this.h.onBack());
     on('btnPause', () => this.h.onPause());
+    on('btnGo', () => this.h.onGo && this.h.onGo());
     on('btnResume', () => this.h.onResume());
     on('btnRetry', () => this.h.onRetry());
     on('btnPauseSelect', () => this.h.onToSelect());
@@ -49,6 +50,7 @@ export const UI = {
     if (y < Math.max(80 * Engine.s, b)) return true;
     return false;
   },
+  goBtn(on) { const el = $('btnGo'); if (el) el.classList.toggle('hidden', !on); },
   setSound(on) { for (const id of ['btnSound', 'btnSoundTitle']) { const el = $(id); if (el) { el.classList.toggle('off', !on); el.setAttribute('aria-label', on ? '音を消す' : '音を出す'); } } },
   setShake(v) { document.querySelectorAll('[data-shake]').forEach((b) => b.classList.toggle('on', b.dataset.shake === v)); },
   setQuality(v) { document.querySelectorAll('[data-quality]').forEach((b) => b.classList.toggle('on', b.dataset.quality === v)); },

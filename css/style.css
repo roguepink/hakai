@@ -162,3 +162,8 @@ button.grey { background: #44445a; color: #fff; box-shadow: 0 calc(var(--s) * 5p
 /* エリアの目標(上の帯の下) */
 #goal { left: calc(var(--s) * 12px); top: calc(var(--s) * 80px + env(safe-area-inset-top)); font-size: calc(max(var(--s), .85) * 15px); font-weight: 800; color: #ffe27a; text-shadow: 0 1px 0 #000, 0 0 6px rgba(0,0,0,.8); white-space: nowrap; }
 #resPct.word { font-size: calc(var(--s) * 60px); }
+
+/* 合格したら出る「つぎへ」(押すまで こわし続けられる) */
+#btnGo { position: fixed; right: calc(var(--s) * 14px + env(safe-area-inset-right)); bottom: calc(var(--s) * 18px + env(safe-area-inset-bottom)); z-index: 12; pointer-events: auto; font-size: calc(var(--s) * 20px); font-weight: 900; padding: calc(var(--s) * 12px) calc(var(--s) * 22px); border-radius: calc(var(--s) * 30px); background: #ffd23f; color: #222; border: 3px solid #fff; box-shadow: 0 4px 0 #b8860b, 0 0 18px rgba(255,210,63,.7); animation: goPulse 1s ease-in-out infinite; }
+#btnGo.hidden { display: none; }
+@keyframes goPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }

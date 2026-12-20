@@ -129,7 +129,7 @@ export const World = {
       this.hx[i] = this.ux[i] = (c.x1 - c.x0) / 2; this.hy[i] = this.uy[i] = (c.y1 - c.y0) / 2; this.hz[i] = this.uz[i] = (c.z1 - c.z0) / 2;
       this.body[i] = c.body; this.mat[i] = c.mat; this.grpOf[i] = (MAT[c.mat] || MAT.plaster).g;
       { const hm = parseFloat((location.hash.match(/hp=([0-9.]+)/) || [])[1]) || this.hpMul || 1, hv = ((MAT[c.mat] || MAT.plaster).hp || 1) * (c.mat === 'glass' || c.mat === 'bottle' || c.mat === 'lamp' ? 1 : hm * (this.bodies[c.body].hpk || 1));   // hpk = 物ごとの かたさ(車など)
-        const tb = this.bodies[c.body], hcap = tb.tg && tb.cnt && !tb.hpk ? (tb.tgMark ? 2.6 : 2.8) : 255;   // 数える物(のこり○個・▼)は かたすぎないように(最後の1個で 時間切れに しない)。hpk で かたさを決めた物(車など)は そのまま
+        const tb = this.bodies[c.body], hcap = tb.tg && tb.cnt && !tb.hpk ? (tb.tgMark ? 2.6 : 2.8) * hm : 255;   // 数える物(のこり○個・▼)は かたすぎないように(最後の1個で 時間切れに しない)。hpk で かたさを決めた物(車など)は そのまま
         this.hp[i] = Math.max(1, Math.min(255, Math.floor(Math.min(hv, hcap) + rnd()))); }   // 何発で こわれるか(面ごとの倍率 hpMul・#hp=1.5 で試せる)
       const b = this.bodies[c.body];
       this.anchor[i] = (c.y0 <= 0.001 || b.fixed) ? 1 : 0;   // fixed = 天井を支える はり(エリアの間の壁の上)

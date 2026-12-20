@@ -19,6 +19,7 @@ export const CONFIG = {
   //   ふつうの物は 3発まで、大物(最長辺 HP_BIG_DIM 以上)でも 4発まで。尺玉など ステージで hp を書いた物は そのまま
   MIN_HALF_TAN: 0.39,   // 横の視野の最小(半分の tan)。縦長のスマホでも 7m 先の左右 ±2.8m が映る(engine._fitFov)
   HP_CAP: 3, HP_CAP_BIG: 4, HP_BIG_DIM: 1.0,
+  HP_BASE: 1.4,   // 全体の固さ(2026-12-21: 少しだけ。旧版で2.5倍にしたら「固くて壊れない」で点が下がった。長さは 合格後も こわし続けられる・物の数・時間で取る)
   // 1発で壊れていた大きい物(ガラス壁・テレビ・ギターなど 最長辺 BIG_ONE_DIM 以上)は 2発: 1発目で ひび → 2発目で粉々
   BIG_ONE_DIM: 0.45, BIG_ONE_MATS: { glass: 1, wood: 1, inst: 1, metal: 1, soft: 1 },
   // 巻きこみ

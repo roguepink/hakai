@@ -82,6 +82,7 @@ export const Game = {
       onContinue: () => { this._unlock(); this.startStage(1); },
       onBack: () => { Audio.play('ui'); this.toTitle(); },
       onPause: () => this.pause(),
+      onGo: () => { if (this.state === 'play' && this._passed && !(this.crumbleT > 0) && !(this.moveT > 0)) { Audio.play('ui'); this._goNext = true; this._checkArea(); } },
       onResume: () => this.resume(),
       onRetry: () => { Audio.play('ui'); this.startStage(this.stageNo); },
       onToSelect: () => { Audio.play('ui'); this.toSelect(); },
@@ -118,7 +119,7 @@ export const Game = {
   buildStage(st) {
     for (const k in PREFABS) if (!(k in BASE_PREFABS)) delete PREFABS[k];   // 前の面の物を消す
     Object.assign(PREFABS, BASE_PREFABS, st.props || {});   // その面だけの物(面のファイルに書く)
-    World.hpMul = st.hp || 1;   // 面ごとの固さ(1面 = 1)
+    World.hpMul = (st.hp || 1) * CONFIG.HP_BASE;   // 面ごとの固さ × 全体の固さ(2026-12-21 少しだけ固く 1.4倍)
     const bk = st.backdrop || 'night';
     if (bk !== this._bk) { this._bk = bk; Engine.scene.remove(this.backdrop); this.backdrop = makeBackdrop(bk); Engine.scene.add(this.backdrop); }
     Engine.scene.fog.color.set((st.light && st.light.bg) || '#07080c');
@@ -167,7 +168,7 @@ export const Game = {
     this.buildStage(st);
     await bgmP;
     Score.reset(World.total);
-    this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false; this._helpMiss = {}; this.finale = false; this._sinkAt = null; World.endFinale();
+    this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false; this._helpMiss = {}; this.finale = false; this._sinkAt = null; World.endFinale(); this._passed = false; this._goNext = false; this.perfects = 0; UI.goBtn(false);
     { const ja = parseInt(hashValue('area') || '0', 10) - 1;   // 確かめ用: #area=2 で 2つ目のエリアから
       if (ja > 0 && ja < this.areas.length) { this.areaNo = ja; this.areasDone = ja; const c = Object.assign({}, st.camera, this.areas[ja].camera); Engine.basePos.fromArray(c.pos); Engine.baseLook.fromArray(c.look); for (let k = 0; k < ja; k++) { World.collapseArea(k, Engine.basePos); World.openTo(k + 1, Engine.basePos); } World.clearDyn && World.clearDyn(); const sp = this.areas[ja].spot; if (sp) this._applySpot(sp); } }
     this.timeLeft = (this.areas[this.areaNo].time || st.time || CONFIG.STAGE_TIME); this.timeMax = this.timeLeft; this.countT = CONFIG.COUNTDOWN; this.shots = 0; this.misses = 0; this.snapped = 0; this.collapses = 0; this.finalSlow = false;
@@ -339,6 +340,7 @@ export const Game = {
     const head = n > 1 ? 'エリア' + (this.areaNo + 1) + '/' + n + ' ' : '';
     if (this.moveT > 0 || this.crumbleT > 0) return head + (this.finale || this.cleared ? 'ぜんぶ こわした!' : 'つぎへ!');
     const g = A.goal || {}, li = this.areaLeftItems(this.areaNo);
+    if (this._passed) { const al = World.targetsLeft(this.areaNo, true); return head + '合格! ' + (al > 0 ? 'のこり' + al + '個 こわせる' : ''); }
     return head + 'のこり' + li + '個' + (tL > 0 ? ' ▼あと' + tL : '');
   },
   _checkArea() {
@@ -346,6 +348,21 @@ export const Game = {
     const a = this.areaNo;
     if (this.crumbleT > 0) return;
     if (this.areaLeftItems(a) > 0 || World.targetsLeft(a) > 0) return;
+    // 8割(と ▼ぜんぶ)で 合格。そのまま 時間いっぱい こわし続けられる。▶ボタン・ぜんぶ こわす・時間切れ で 次へ
+    const perfect = World.targetsLeft(a, true) === 0;
+    if (!this._passed) {
+      this._passed = true;
+      if (!perfect) {
+        Audio.play('star'); Fx.flash(0.15);
+        UI.big('合格!', 'もっと こわせる!', 1.1);
+        if (!this.auto || !/(^|[#&])full(&|$)/.test(location.hash)) UI.goBtn(true);
+        if (this.auto && !/(^|[#&])full(&|$)/.test(location.hash)) this._goNext = true;
+        if (!this._goNext) return;
+      }
+    }
+    if (!perfect && !this._goNext) return;
+    this._goNext = false; UI.goBtn(false); this._passed = false;
+    if (perfect) { this.perfects = (this.perfects || 0) + 1; Score.score += 2000; }
     // ほぼ ぜんぶ こわした → のこりが まるごと くずれ落ちる(見せ場)→ 壁が はじけて 次へ
     const last = a + 1 >= this.areas.length;
     Input.enabled = false; Input.clear();
@@ -355,7 +372,7 @@ export const Game = {
     if (!last) {
       this.crumbleT = 1.5; this._sinkAt = 0.5;
       World.collapseArea(a, Engine.basePos); Engine.shake(1.5); Fx.flash(0.45); Engine.slowMo(0.6, 0.45, true); this._crumbleDust(a); Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.7 });
-      UI.big('エリア クリア!', '', 1.4);
+      UI.big(perfect ? 'パーフェクト!' : 'エリア クリア!', perfect ? '+2000点' : '', 1.4);
       return;
     }
     // ★ 最後のエリア: かべ・天井・柱も いっしょに ぜんぶ 崩れ落ちる → がれきが 床に沈んで ほこりと 消える → 何もなくなる
@@ -368,7 +385,7 @@ export const Game = {
     setTimeout(() => Sound.play('ceiling_fall', { vol: 0.9 }), 250);
     setTimeout(() => Sound.play('heavy_land', { vol: 0.9 }), 650);
     setTimeout(() => Sound.play('rubble_trickle', { vol: 0.6 }), 1300);
-    UI.big('ぜんぶ こわした!', '', 1.6);
+    UI.big(perfect ? 'パーフェクト!' : 'ぜんぶ こわした!', perfect ? '+2000点' : '', 1.6);
   },
   // 部屋が くずれるとき: エリアの あちこちから 大きな ほこりと 火花
   _crumbleDust(a, n) {
@@ -443,6 +460,7 @@ export const Game = {
     }
   },
   finish(clear) {
+    UI.goBtn(false);
     this.state = 'finish'; Input.enabled = false; this.finishT = CONFIG.FINISH_LINGER + (this.finale ? 2.0 : 0.6);   // 最後は 何もなくなるまで 見せる
     Audio.stopBGM(0.6);
     if (!clear) { Audio.play('finish'); UI.big('タイムアップ!', this.areas && this.areas.length > 1 ? 'エリア ' + this.areasDone + '/' + this.areas.length : '', 1.6); }
@@ -451,7 +469,7 @@ export const Game = {
     this.state = 'result'; Engine.renderMode = 'menu';
     const ratio = World.ratio(), st = this.stage, n = this.areas.length;
     // ★: 1 = 最初のエリア、2 = 全部クリア、3 = 全部クリアで 時間を 残した(面ごとに starTime 秒)
-    const stars = n > 1 ? (this.cleared ? (this.timeLeft >= (st.starTime || 10) ? 3 : 2) : this.areasDone >= 1 ? 1 : 0) : Score.stars(ratio);
+    const stars = n > 1 ? (this.cleared ? (this.timeLeft >= (st.starTime || 10) || (this.perfects || 0) >= Math.ceil(n / 2) ? 3 : 2) : this.areasDone >= 1 ? 1 : 0) : Score.stars(ratio);
     const { newBest } = Records.save(st.id, Score.score, stars);
     Audio.play('result');
     UI.result({ title: st.title, ratio, score: Score.score, best: Records.best(st.id), newBest, stars, maxCombo: Score.maxCombo, chain: this.collapses,
@@ -599,6 +617,7 @@ export const Game = {
       Score.step(dt);
       const sec = Math.ceil(this.timeLeft);
       if (sec <= 5 && sec !== this._tick && sec > 0) { this._tick = sec; Audio.play('tick'); }
+      if (this.timeLeft <= 0 && this._passed && !(this.crumbleT > 0)) { this.timeLeft = 0; this._goNext = true; this._checkArea(); }
       if (this.timeLeft <= 0 && !(this.crumbleT > 0)) { this.timeLeft = 0; if (this.auto) console.log('RESULT LEFT', JSON.stringify(this._leftReport()), this._one ? 'さいごの1個になってから ' + (this._playT - this._one.t).toFixed(1) + '秒' : ''); this.finish(); }
     }
     if (st === 'finish') { this.finishT -= dt; if (this.finishT <= 0) this.showResult(); }
