@@ -461,8 +461,9 @@ export const Game = {
     if (res.n >= 8 || res.glass) Engine.hitStop(0.035);
     if (res.glassCrack) { const g = res.glassCrack; Fx.glassCrack(_v.set(g.x, g.y, g.z), _v2.set(g.nx, g.ny, g.nz), g.size, g.ci); }
     const sc = Score.onDestroy({ pts: res.pts, countAs: 0 }, false);
-    // ガラスに当たったときは 点数の字を 出さない(ひびや 細かく割れる所に 字を 重ねない。点数は 入る)
-    const isGlass = top === 'glass' && (res.glass || res.crackGlass);
+    // ガラスに ひびを入れた・割ったときは 材質に関係なく 点数の字を 出さない(車の窓・ほかの物と一緒でも。点数は 入る)
+    const isGlass = !!(res.glass || res.crackGlass);
+    if (res.glass) Fx.glassCrackClear((ci) => { const b = World.bodies[World.body[ci]]; return !b || b.broken; });   // 割れた板の ひびの模様は すぐ消す
     if (!isGlass) UI.float(sx, sy - 30 * Engine.s, '+' + sc.pts, res.n >= 10 ? 'big' : '');
     if (sc.combo % 50 === 0) { if (UI.comboBig(sc.combo)) Audio.play('comboBig'); }   // 大きなコンボの字は 50ごとだけ(画面をふさがない)
     if (this.timeLeft < 0.8 && !this.finalSlow) { this.finalSlow = true; Engine.slowMo(0.7, 0.3, true); Audio.setSlow(true); }

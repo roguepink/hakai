@@ -513,7 +513,7 @@ export default {
         ['lv_house', 0, -0.9, 0],
       ] },
     // ---- エリア2: ステージ裏の機材部屋(奥の壁が はじける) ----
-    { time: 5, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
+    { time: 10, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
       spot: { pos: [0, 3.2, -14.0], target: [0, 0.6, -19.0], power: 70, angle: 0.95 },
       hint: 'ステージの裏だ! 楽屋の鏡と 機材を こわせ',
       goal: { text: '機材部屋を こわせ', target: '楽屋の鏡と 機材ケース' },
@@ -533,7 +533,7 @@ export default {
         ['lv_shelf', -3.3, -15.6, 1, { w: 1.6, free: true }],
       ] },
     // ---- エリア3: ふり返ると バーと物販(手前の壁が はじける) ----
-    { time: 11, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 2.4,
+    { time: 14, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 2.4,
       spot: { pos: [0, 3.3, 0.4], target: [0, 1.0, 4.2], power: 95, angle: 1.0 },
       hint: 'うしろに バーだ! 酒だなと 冷蔵庫を こわせ',
       goal: { text: 'バーと物販を こわせ', target: '酒だなと 冷蔵庫' },

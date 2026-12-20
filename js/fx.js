@@ -196,6 +196,11 @@ export const Fx = {
     d.scale.setScalar(size); d.visible = true; d.userData.ci = ci;
     return d;
   },
+  // 割れた板の ひびを すぐ消す(gone(ci) が true のもの)
+  glassCrackClear(gone) {
+    if (!this.glassDecals) return;
+    for (const d of this.glassDecals) if (d.visible && (d.userData.ci < 0 || gone(d.userData.ci))) { d.visible = false; d.userData.ci = -1; }
+  },
   // 下の ガラスが 割れた・落ちた ひびを 消す(state が 0 = まだ そこにある)
   glassCrackSync(state) {
     if (!this.glassDecals) return;

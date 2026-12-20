@@ -427,7 +427,7 @@ export const World = {
     b._tot = b._tot || ids.length;
     let hitIds = ids.filter((i) => { const dx = this.cx[i] - p.x, dy = this.cy[i] - p.y, dz = this.cz[i] - p.z; return dx * dx + dy * dy + dz * dz < 0.36; });
     if (!hitIds.length || ids.length - hitIds.length < b._tot * 0.3) hitIds = ids;
-    b._crackShot = this._shotId;
+    b._crackShot = this._shotId; b.broken = true;   // 割れはじめた(ひびの模様を すぐ消す)
     const per = Math.max(1, Math.min(12, Math.round(140 / hitIds.length)));   // 破片は 1回で 140個くらいまで(重くしない)
     for (const i of hitIds) {
       this._count(i, res); res.glass++;
