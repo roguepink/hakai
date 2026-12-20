@@ -361,7 +361,7 @@ export const Game = {
     // ★ 最後のエリア: かべ・天井・柱も いっしょに ぜんぶ 崩れ落ちる → がれきが 床に沈んで ほこりと 消える → 何もなくなる
     this.finale = true; this.crumbleT = 2.6; this._sinkAt = 1.25;
     const cam = Engine.camera, pv = new THREE.Vector3();
-    World.collapseArea(a, Engine.basePos, true, (x, y, z) => { pv.set(x, y, z).project(cam); return Math.abs(pv.x) < 1.15 && Math.abs(pv.y) < 1.15 && pv.z < 1 ? 1 : 0; });
+    World.collapseArea(a, Engine.basePos, true, (x, y, z) => { if (Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z) < 3) return 1; pv.set(x, y, z).project(cam); return Math.abs(pv.x) < 1.15 && Math.abs(pv.y) < 1.15 && pv.z < 1 ? 1 : 0; });   // カメラの すぐ近くの物も 見えている物として 崩す
     Engine.shake(2.2); Fx.flash(0.6); Engine.slowMo(0.55, 0.5, true); Engine.hitStop(0.08); this._rumbleT = 2.4;
     for (let k = 0; k <= a; k++) this._crumbleDust(k, k === a ? 14 : 4);
     Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.9 }); Sound.play('pillar_crack', { vol: 0.8 });

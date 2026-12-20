@@ -690,8 +690,11 @@ export const World = {
       const L = [];
       for (let i = 0; i < this.N; i++) {
         if (this.state[i] !== ST_STATIC) continue;
-        const nm = this.bodies[this.body[i]].name; if (nm === 'floor' || nm === 'floorSlab') continue;
-        L.push([-(this.cy[i] + this.hy[i]) + Math.random() * 1.8, i, inView ? inView(this.cx[i], this.cy[i], this.cz[i]) : 1]);
+        const nm = this.bodies[this.body[i]].name, iv = inView ? inView(this.cx[i], this.cy[i], this.cz[i]) : 1;
+        if (nm === 'floorSlab') continue;
+        // 床: 最後のエリアの床は のこす。ほかのエリアの床の 上の板(カーペットなど)は、見えている所だけ 消して 下のコンクリートに そろえる(手前に色の帯が のこらない)
+        if (nm === 'floor') { if (this.areaOf[i] === a || !iv) continue; L.push([1 + Math.random() * 0.6, i, 0]); continue; }
+        L.push([-(this.cy[i] + this.hy[i]) + Math.random() * 1.8, i, iv]);
       }
       L.sort((p, q) => p[0] - q[0]);
       this._cq = { L, k: 0, t: 0, dur: 0.9, from: from.clone() }; this._dynMax0 = this.dynMax; this.dynMax = Math.round(this.dynMax * 2.2);

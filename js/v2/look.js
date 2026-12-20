@@ -163,6 +163,9 @@ export function makeBackdrop(kind) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1);
   const m = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 40, 24, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false }));
   m.position.set(0, 8, -6);
+  // 筒の上に ふた(空のいちばん上の色)。かべが ぜんぶ崩れて 上を見ても 空の切れ目が見えない
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(40, 24), new THREE.MeshBasicMaterial({ color: SKY[kind][0][0], side: THREE.DoubleSide, fog: false }));
+  cap.rotation.x = Math.PI / 2; cap.position.y = 19.9; m.add(cap);
   return m;
 }
 
