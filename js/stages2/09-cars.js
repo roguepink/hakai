@@ -80,14 +80,15 @@ function car(K, P, o) {
 
   // hpk = かたさ。骨組みが いちばん かたく、外の板(ボンネット・ドア・バンパー)は それより やわらかい → 外の部品から 1つずつ 外れていく
   const hk = o.hpk || 1;
-  const C = K.body('cr_car', { once: 'car_alarm', snd: 'car_crush', hpk: hk * 1.5 });            // 骨組み(芯)
-  const HOOD = K.body('cr_hood', { snd: 'car_crush', hpk: hk }), TRUNK = K.body('cr_trunk', { snd: 'car_crush', hpk: hk });
-  const DOOR = { '-1': K.body('cr_door', { snd: 'car_crush', hpk: hk }), '1': K.body('cr_door', { snd: 'car_crush', hpk: hk }) };
-  const BF = K.body('cr_bumper', { stick: true, snd: 'car_crush', hpk: hk }), BR = K.body('cr_bumper', { stick: true, snd: 'car_crush', hpk: hk });
+  // dent = 撃つたびに 板が へこむ(見た目)・detach = その割合 こわれたら 部品ごと 外れて 落ちる
+  const C = K.body('cr_car', { once: 'car_alarm', snd: 'car_crush', hpk: hk * 1.5, dent: true });            // 骨組み(芯)
+  const HOOD = K.body('cr_hood', { snd: 'car_crush', hpk: hk, dent: true, detach: 0.4 }), TRUNK = K.body('cr_trunk', { snd: 'car_crush', hpk: hk, dent: true, detach: 0.4 });
+  const DOOR = { '-1': K.body('cr_door', { snd: 'car_crush', hpk: hk, dent: true, detach: 0.35 }), '1': K.body('cr_door', { snd: 'car_crush', hpk: hk, dent: true, detach: 0.35 }) };
+  const BF = K.body('cr_bumper', { stick: true, snd: 'car_crush', hpk: hk, dent: true, detach: 0.35 }), BR = K.body('cr_bumper', { stick: true, snd: 'car_crush', hpk: hk, dent: true, detach: 0.35 });
   const gl = (nm) => K.body(nm, { shatter: true, stick: true, snd: 'glass_big' });
   const GW = gl('cr_windshield'), GR = gl('cr_roofglass'), GB = gl('cr_rearglass'), GS = { '-1': gl('cr_sideglass'), '1': gl('cr_sideglass') };
   const gcell = [0.1, 0.08, 0.08];   // ガラスは 小さく切る(割れると 細かい破片が たくさん)
-  const SEAM = K.body('cr_seam', { stick: true, snd: 'plastic' }), RAIL = K.body('cr_roofrail', { stick: true, snd: 'car_crush', hpk: hk }), FEN = K.body('cr_fender', { stick: true, snd: 'car_crush', hpk: hk });
+  const SEAM = K.body('cr_seam', { stick: true, snd: 'plastic' }), RAIL = K.body('cr_roofrail', { stick: true, snd: 'car_crush', hpk: hk, dent: true }), FEN = K.body('cr_fender', { stick: true, snd: 'car_crush', hpk: hk, dent: true });
   // 床下(前の車軸から 後ろの車軸まで 続く 黒い台)。片方の足が欠けても 車ぜんぶが すぐ倒れないように 長く支える
   P.b(C, 0, 0, (zf + zr) / 2, W - 0.84, yb, zf - zr + 0.4, 'metal', DARK, [0.58, yb, 0.5]);
 
@@ -213,7 +214,7 @@ function car(K, P, o) {
   for (const x of [-0.5, -0.36, 0.36, 0.5]) { const i = Math.floor((x + W / 2) / dx); P.b(EX, x, 0.19, back(i) - 0.018, 0.09, 0.07, 0.06, 'chrome', CHROME, 1); }
   // ミラー(ドアの上の 前のはし。黒い足+車体の色の かさ)
   for (const sx of [-1, 1]) {
-    const M = K.body('cr_mirror', { snd: 'car_crush' }), z = zAt(0.6) - 0.06, hw = hwAt(z), xe = Math.floor(hw / dx - 0.5) * dx + dx / 2, h = hbAt(xe, z);
+    const M = K.body('cr_mirror', { snd: 'car_crush', detach: 0.25 }), z = zAt(0.6) - 0.06, hw = hwAt(z), xe = Math.floor(hw / dx - 0.5) * dx + dx / 2, h = hbAt(xe, z);
     P.b(M, sx * xe, h, z, 0.05, 0.08, 0.07, 'plastic', TRIM, 1);
     P.b(M, sx * (xe + 0.09), h + 0.06, z - 0.01, 0.2, 0.1, 0.12, 'paint', col, 1);
     P.b(M, sx * (xe + 0.09), h + 0.075, z - 0.075, 0.16, 0.07, 0.012, 'chrome', 0x9aa6b4, 1);   // 鏡
@@ -623,9 +624,8 @@ export default {
         beamColor: 0xdedcd8, ceilColor: 0xf2f1ee, lampX: [-1.6, 1.6], lampZ: [-1.6, -8.2], lampColor: 0xfff8ec },
       items: [
         ['cr_turn', 0, -5.3, 0, { r: 2.2, free: true }],
-        ['cr_car', 0, -5.3, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640, hpk: 1.0, target: 0.45 }],
+        ['cr_car', 0, -5.3, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640, hpk: 0.8, target: 0.55 }],
         ['cr_rig', 0, -5.3, 0, { w: 4.4, d: 2.6, y0: 3.4, rods: [-0.3, 0.3], free: true }],
-        ['cr_rope', 0.3, -2.85, 0, { n: 2, sp: 3.8 }],   // 柱は 画面の外(ロープだけ 低く 横切る)
         ['cr_mat', 1.1, -1.75, 0, { w: 2.8, d: 2.3, free: true }],
         ['cr_wheel', 1.75, -3.95, 2, { rim: 0xdde1e6, caliper: 0xd4a640 }],
         ['cr_sign', -2.75, -2.9, 0],

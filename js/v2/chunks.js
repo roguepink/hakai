@@ -54,7 +54,7 @@ const PRUNE = /^(wall[LRBF]|slab|partition)$/;   // ぶら下がりを 落とす
 const GX0 = -26, GZ0 = -46, GC = 0.5, GW = 104, GD = 112;   // x -26〜26・z -46〜10   // 床の升目(落ちる物の着地を速く探す)
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _ax = new THREE.Vector3();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _ax = new THREE.Vector3(), _dq = new THREE.Quaternion(), _de = new THREE.Euler();
 
 export const World = {
   scene: null, root: null, prof: null,
@@ -117,6 +117,7 @@ export const World = {
     this.state = new Uint8Array(N); this.body = new Int32Array(N); this.mat = new Array(N); this.slot = new Int32Array(N);
     this.anchor = new Uint8Array(N); this.cnt = new Uint8Array(N); this.hp = new Uint8Array(N); this.slack = new Float32Array(N); this.col = new Float32Array(N * 3); this.grpOf = new Array(N);
     this.total = 0; this.destroyed = 0; this.lampsTotal = 0; this._rq = []; this._rub = []; this._rubK = 0;
+    this._dqs = [];   // へこみ(車の板など dent の物): 見た目だけ 少し 押しこんで かたむける
     this.areaOf = new Uint8Array(N); this.counted = new Uint8Array(N); this.atot = new Int32Array(16); this.adest = new Int32Array(16);   // エリアごとの数
     for (const b of this.bodies) { b.tot = 0; b.gone = 0; }
     this.tgTot = {}; this.tgGone = {}; this.tgArea = {}; this.tgPct = {}; this.tgMark = {}; this.tgSkip = {}; this.tgBox = {}; this.tgHard = {};
@@ -167,7 +168,7 @@ export const World = {
     const m = this.groupMesh[this.grpOf[i]];
     if (this.state[i] === ST_GONE) _m.makeScale(0, 0, 0);
     else if (this.state[i] === ST_RUBBLE && this._rq && this._rq[i]) _m.compose(_p.set(this.cx[i], this.cy[i], this.cz[i]), this._rq[i], _s.set(this.ux[i] * 2, this.uy[i] * 2, this.uz[i] * 2));
-    else _m.compose(_p.set(this.ox[i], this.oy[i], this.oz[i]), _q.identity(), _s.set(this.ux[i] * 2, this.uy[i] * 2, this.uz[i] * 2));
+    else _m.compose(_p.set(this.ox[i], this.oy[i], this.oz[i]), (this._dqs && this._dqs[i]) || _q.identity(), _s.set(this.ux[i] * 2, this.uy[i] * 2, this.uz[i] * 2));   // _dqs = へこみの かたむき
     m.setMatrixAt(this.slot[i], _m); m.instanceMatrix.needsUpdate = true;
   },
   _hide(i) { const m = this.groupMesh[this.grpOf[i]]; _m.makeScale(0, 0, 0); m.setMatrixAt(this.slot[i], _m); m.instanceMatrix.needsUpdate = true; },
@@ -411,6 +412,7 @@ export const World = {
         this._toDyn(i, (n.x * 1.1 + _v.x) * pw, (n.y * 1.1 + _v.y) * pw + 1.2, (n.z * 1.1 + _v.z) * pw, 9);
       }
     }
+    { const seen = {}; for (let k = 0; k < cand.length; k++) { const bid = this.body[cand[k][1]], b = this.bodies[bid]; if (!b.detach || b._off || seen[bid]) continue; seen[bid] = 1; if (b.tot && b.gone >= b.tot * b.detach) { this._detachBody(bid, n); res.detach = (res.detach || 0) + 1; } } }
     if (res.n) this.dirty = true;
     return res;
   },
@@ -421,6 +423,7 @@ export const World = {
     const bn = this.bodies[this.body[i]].name; if (bn === 'pillar') res.pillar = (res.pillar || 0) + 1;
     this._bodySnd(i, res);
     for (let c = 0; c < 3; c++) this.col[i * 3 + c] *= 0.8;
+    if (this.bodies[this.body[i]].dent) this._dent(i, n);
     const m = this.groupMesh[this.grpOf[i]]; _c.setRGB(this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]); m.setColorAt(this.slot[i], _c); m.instanceColor.needsUpdate = true;
     if (!chips) return;
     const cnt = M.st ? 4 : 3, isGlass = mat === 'screen';   // 1発ごとに かけらを 多めに(手ごたえ)
@@ -429,6 +432,21 @@ export const World = {
       const sp = 1.5 + Math.random() * 3, s = 0.02 + Math.random() * 0.05;
       this._frag(isGlass ? this.shards : this.frags, _w, n.x * sp + (Math.random() - 0.5) * 2, n.y * sp + Math.random() * 2 + 0.3, n.z * sp + (Math.random() - 0.5) * 2, s, s * 0.6, s * 0.8, isGlass ? null : i, 2.5 + Math.random() * 2);
     }
+  },
+  // へこみ: 撃たれた向きへ 少し 押しこみ、少し かたむける(1発ごとに 板が ゆがんで いくのが 見える)。見た目だけ(当たり・支えは そのまま)
+  _dent(i, n) {
+    const ext = Math.min(this.ux[i], this.uy[i], this.uz[i]), lim = Math.min(0.09, 0.03 + ext * 0.8), k = 0.018 + Math.random() * 0.022;
+    let dx = this.ox[i] - this.cx[i] - n.x * k, dy = this.oy[i] - this.cy[i] - n.y * k - 0.006, dz = this.oz[i] - this.cz[i] - n.z * k;
+    const L = Math.hypot(dx, dy, dz); if (L > lim) { dx *= lim / L; dy *= lim / L; dz *= lim / L; }
+    this.ox[i] = this.cx[i] + dx; this.oy[i] = this.cy[i] + dy; this.oz[i] = this.cz[i] + dz;
+    const q = this._dqs[i] || (this._dqs[i] = new THREE.Quaternion());
+    if (q.w > 0.985) { _dq.setFromEuler(_de.set((Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.2)); q.multiply(_dq); }
+    this._writeStatic(i);
+  },
+  // 部品が 外れる(detach の物): その物の かたまりが 決めた割合 こわれたら、のこりも まとめて 落ちる(ドア・ボンネット・バンパーなど)
+  _detachBody(bid, n) {
+    const b = this.bodies[bid]; if (b._off) return; b._off = true;
+    for (let i = 0; i < this.N; i++) if (this.body[i] === bid && this.state[i] === ST_STATIC) this._toDyn(i, n.x * 1.2 + (Math.random() - 0.5) * 0.6, 0.6 + Math.random() * 0.8, n.z * 1.2 + (Math.random() - 0.5) * 0.6, 2.5);
   },
   _count(i, res) {
     const mat = this.mat[i], M = MAT[mat] || MAT.plaster;
@@ -528,6 +546,7 @@ export const World = {
     }
     const d = this._dynRec(i);
     d.p.set(this.cx[i], this.cy[i], this.cz[i]); d.v.set(vx, vy, vz);
+    if (this._dqs && this._dqs[i]) { d.q.copy(this._dqs[i]); if (wasStatic) d.p.set(this.ox[i], this.oy[i], this.oz[i]); }   // へこんだ形のまま 飛ぶ
     d.w.set((Math.random() - 0.5) * spin, (Math.random() - 0.5) * spin, (Math.random() - 0.5) * spin);
     d.rest = 0; d.t = 0; d.bounces = 0;
     this.dirty = true;

@@ -189,9 +189,17 @@ export default {
       const L = K.body('bar_pendant', { stick: true, lamp: true, landSnd: 'glass_small' }), top = o.top, len = o.len || 1.0;
       P.b(L, 0, top - 0.04, 0, 0.12, 0.04, 0.12, 'metal', 0x1a1a1a, 1);
       P.b(L, 0, top - len, 0, 0.012, len - 0.04, 0.012, 'metal', 0x111111, [0.012, 0.5, 0.012]);
-      P.b(L, 0, top - len - 0.12, 0, 0.12, 0.12, 0.12, 'gold', 0xb8862e, 1);
-      P.b(L, 0, top - len - 0.26, 0, 0.32, 0.14, 0.32, 'gold', 0xb8862e, [0.16, 0.14, 0.16]);
-      P.b(L, 0, top - len - 0.3, 0, 0.16, 0.06, 0.16, 'lamp', 0xffc070, 1);
+      // かさ: うすい輪を 10段 重ねて 上から 下へ なめらかに 広がる(角を 落とした 八角形)。段が 小さいので カクカク しない
+      const n = 10, H = 0.22, y1 = top - len;
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n, w = 0.06 + 0.28 * Math.pow(t, 0.6), y = y1 - (k + 1) * H / n, h = H / n;
+        P.b(L, 0, y, 0, w, h, w * 0.6, 'gold', 0xb8862e, 1);
+        P.b(L, 0, y + 0.001, 0, w * 0.6, h - 0.002, w, 'gold', 0xb8862e, 1);
+        P.b(L, 0, y + 0.002, 0, w * 0.86, h - 0.004, w * 0.86, 'gold', 0xa87a28, 1);
+      }
+      P.b(L, 0, y1 - H - 0.012, 0, 0.27, 0.014, 0.17, 'lamp', 0xffc070, 1);   // 下の 光る 面(八角形)
+      P.b(L, 0, y1 - H - 0.011, 0, 0.17, 0.012, 0.27, 'lamp', 0xffc070, 1);
+      P.b(L, 0, y1 - H - 0.01, 0, 0.23, 0.01, 0.23, 'lamp', 0xffd890, 1);
     },
     // ネオン(抽象的な形: 輪と波)。壁にくっつく
     bar_neon(K, P, o) {
@@ -533,7 +541,7 @@ export default {
         ['bar_booth', 2.75, -3.3, 3, { w: 1.2, color: 0x2a3a30, free: true }],
       ] },
     // ---- エリア2: 酒蔵(左の壁の向こう。レンガの壁・石の床・大だる)----
-    { time: 16, camera: { pos: [-2.3, 1.62, -3.6], look: [-11, 1.25, -3.6] }, moveTime: 1.8,
+    { time: 20, camera: { pos: [-2.3, 1.62, -3.6], look: [-11, 1.25, -3.6] }, moveTime: 1.8,
       spot: { pos: [-5.2, 2.5, -3.6], target: [-10.2, 0.9, -3.6], power: 70 },
       hint: '酒蔵だ! 大だるを こわせ',
       goal: { text: '酒蔵を こわせ', target: '大だる' },

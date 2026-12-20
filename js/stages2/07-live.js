@@ -39,10 +39,10 @@ function spk(K, P, rails) {
 export default {
   id: 'v2-live', no: 7,
   title: 'ライブハウス', sub: 'ステージを 鳴らしてこわす',
-  color: '#5a2a6a', minLight: 0.62, hp: 1.36, backdrop: 'dark',
+  color: '#5a2a6a', minLight: 0.62, hp: 1.36, backdrop: 'night',
   starTime: 15,
-  camera: { pos: [0, 1.85, -5.4], look: [0, 1.4, -11], fov: 68 },   // 前に出て 少し下を向く(床だけの所を へらす)
-  light: { sky: '#8a7ac0', ground: '#3a2c44', skyPower: 1.45, sunPower: 0.0, bg: '#050407',
+  camera: { pos: [0, 1.85, -5.4], look: [0, 1.62, -11], fov: 68 },   // 前に出て 少し下を向く(床だけの所を へらす)
+  light: { sky: '#8a7ac0', ground: '#3a2c44', skyPower: 1.45, sunPower: 0.0, bg: '#141c3a',   // 空は 濃い紺の 夜景(まっ黒に しない)
     points: [{ pos: [0, 3.2, -8.2], color: '#ffd0e8', power: 30, distance: 10 }, { pos: [0, 3.4, -4.4], color: '#b0a4ff', power: 16, distance: 10 }] },
   spot: { pos: [0, 4.3, -4.6], target: [0, 0.8, -10.8], power: 100, angle: 0.95 },
   blast: 0.52,
@@ -53,7 +53,9 @@ export default {
       const S = K.body('stage');
       P.b(S, 0, 0, 0, 7.2, ST, 5.0, 'wood', 0x2a2420, [0.6, 0.45, 0.5]);
       const F = K.body('skirt', { stick: true });
-      P.b(F, 0, 0, 2.515, 7.2, ST - 0.05, 0.03, 'fabric', 0x0d0d10, [0.6, 0.45, 0.03]);
+      P.b(F, 0, 0, 2.515, 7.2, ST - 0.05, 0.03, 'fabric', 0x2c1f40, [0.6, 0.45, 0.03]);   // 前の幕(こい むらさき)
+      for (const [yy, c] of [[0.1, 0x3fe0ff], [ST * 0.55, 0xff3fa0]]) P.b(F, 0, yy, 2.535, 7.2, 0.035, 0.02, 'led', c, [0.6, 0.035, 0.02]);   // 光る線 2本(床の近くが まっ暗に ならない)
+      for (let k = 0; k < 9; k++) P.b(F, -3.2 + k * 0.8, 0.18, 2.535, 0.05, ST * 0.55 - 0.2, 0.02, 'chrome', 0x8a8c94, [0.05, 0.3, 0.02]);   // 銀の たての 線
       const L = K.body('edge', { stick: true, lamp: true });
       P.b(L, 0, ST - 0.05, 2.515, 7.2, 0.05, 0.03, 'led', 0x4a9aff, [0.6, 0.05, 0.03]);
     },
@@ -487,7 +489,7 @@ export default {
     { time: 26,
       goal: { text: 'ステージを こわせ', target: 'スピーカーの山' },
       room: { x0: -3.6, x1: 3.6, zf: -0.6, zb: -13.4, h: 4.6, wall: 0x2e2c36, baseColor: 0x0c0c0e, skip: ['B'],
-        floor: { mat: 'concrete', colors: [0x3a3a40, 0x44444a], tile: 1.0 },
+        floor: { mat: 'concrete', colors: [0x5a5866, 0x666472], tile: 1.0 },
         pillarX: [-2.3, 2.3], pillarZ: [-3.4, -7.0], pillarColor: 0x3c3c42, pillarSize: 0.6,
         beamColor: 0x1e1e22, ceilColor: 0x18181b, lamps: 'none' },
       items: [

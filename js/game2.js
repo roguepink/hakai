@@ -337,7 +337,7 @@ export const Game = {
   goalText() {
     const A = this.areas[this.areaNo] || {}, tL = World.targetsLeft(this.areaNo), n = this.areas.length;
     const head = n > 1 ? 'エリア' + (this.areaNo + 1) + '/' + n + ' ' : '';
-    if (this.moveT > 0 || this.crumbleT > 0) return head + 'つぎへ!';
+    if (this.moveT > 0 || this.crumbleT > 0) return head + (this.finale || this.cleared ? 'ぜんぶ こわした!' : 'つぎへ!');
     const g = A.goal || {}, li = this.areaLeftItems(this.areaNo);
     return head + 'のこり' + li + '個' + (tL > 0 ? ' ▼あと' + tL : '');
   },
@@ -502,6 +502,7 @@ export const Game = {
     if (!res.n && !res.chip) { if (play) this.misses++; return; }
     // いちばん多い材質で 音・火花・ほこり
     let top = 'plaster', tn = 0; for (const m in res.byMat) if (res.byMat[m] > tn) { tn = res.byMat[m]; top = m; }
+    if ((res.glass || res.crackGlass) && World.bodies[World.body[h.i]].shatter) top = 'glass';   // 車の窓など 色つきの ガラス(材料は塗装)も ガラスとして 光る・鳴る
     const M = MAT[top] || MAT.plaster, dist = h.t;
     const rn = res.n + res.chip * 0.5;
     Dust.puff(h.point, Math.min(16, 5 + rn), { color: M.dust, size: 0.45 + Math.min(0.5, rn * 0.04), alpha: top === 'glass' ? 0.15 : 0.62, life: 2.6, dir: h.normal, speed: 1.0 });

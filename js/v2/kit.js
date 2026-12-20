@@ -51,6 +51,29 @@ const pick = (a, i) => a[((i % a.length) + a.length) % a.length];
 const BOOKS = [0x6b2f2a, 0x2f4a6b, 0x7a6a3a, 0x3d5a3f, 0x8a8478, 0x4a3b5a, 0x9a8f7a, 0x5b3a2e, 0x2e3e4e];
 let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
+// 画面の中の絵(表・棒グラフ・折れ線・文字の行)。光る小さな箱を 画面の上に 重ねて描く。kind で 4種類
+export function screenUI(P, M, cx, y0, zf, w, h, kind) {
+  const x0 = cx - w / 2, S = (x, y, bw, bh, c) => P.b(M, x0 + x + bw / 2, y0 + y, zf, bw, bh, 0.004, 'screen', c, 1);
+  const k = Math.abs(kind | 0) % 4, m = 0.025;
+  S(m, h - 0.045, w - m * 2, 0.026, 0xe6eefa);                        // 上の 白い帯
+  S(m, h - 0.04, 0.04, 0.016, k % 2 ? 0xff8a5a : 0x5ad08a);           // 帯の中の 色の印
+  if (k === 0 || k === 2) {   // 左: 棒グラフ
+    const H = k ? [0.07, 0.11, 0.15, 0.12, 0.19] : [0.12, 0.08, 0.16, 0.2, 0.14], C = [0x4fa8ff, 0x4fa8ff, 0xffc24a, 0x4fa8ff, 0xff6a6a];
+    S(m, 0.028, w * 0.5, 0.006, 0x8aa4c4);                            // 横の じく
+    for (let i = 0; i < 5; i++) S(m + 0.012 + i * w * 0.095, 0.034, w * 0.06, H[i], C[i]);
+  } else {   // 左: 折れ線(小さな 段の 点を つなぐ)
+    const Y = k === 1 ? [0.05, 0.08, 0.07, 0.12, 0.1, 0.16, 0.19] : [0.17, 0.13, 0.15, 0.1, 0.11, 0.07, 0.06];
+    S(m, 0.028, w * 0.5, 0.006, 0x8aa4c4);
+    for (let i = 0; i < 7; i++) S(m + 0.01 + i * w * 0.07, 0.034 + Y[i], w * 0.06, 0.012, k === 1 ? 0x5ae0a0 : 0xff7a5a);
+  }
+  // 右: 表(色の 印 + 文字の 行)
+  for (let r = 0; r < 4; r++) {
+    const y = 0.04 + r * (h - 0.11) / 4;
+    S(w * 0.58, y, 0.018, 0.018, [0x4fa8ff, 0xffc24a, 0x5ad08a, 0xff6a6a][(r + k) % 4]);
+    S(w * 0.58 + 0.028, y + 0.003, w * (r % 2 ? 0.2 : 0.3), 0.012, 0xb8cce6);
+  }
+}
+
 export const PREFABS = {
   // ---------- 部屋 ----------
   // opt { x0, x1, zf(手前), zb(奥), h, wall, windowsL:[[z0,z1]…], windowsR, windowsB:[[x0,x1]…], winY:[y0,y1],
@@ -158,7 +181,7 @@ export const PREFABS = {
     P.b(D, 0.42, 0, 0.02, 0.4, 0.7, 0.58, 'plastic', 0x7d8085, [0.2, 0.22, 0.29]);
     for (let i = 0; i < 3; i++) P.b(D, 0.42, 0.22 + i * 0.2, 0.32, 0.14, 0.02, 0.02, 'metal', 0xc8cbce, [0.14, 0.02, 0.02]);   // 取っ手
     const mon = o.mon != null ? o.mon : 2;
-    for (let i = 0; i < mon; i++) PREFABS.monitor(K, P, { x: mon === 1 ? 0 : -0.31 + i * 0.6, z: -0.14, y: 0.76, screen: pick([0xa8c8ff, 0xd8e6ff, 0x86b4f0], (o.i || 0) + i) });
+    for (let i = 0; i < mon; i++) PREFABS.monitor(K, P, { x: mon === 1 ? 0 : -0.31 + i * 0.6, z: -0.14, y: 0.76, screen: pick([0xa8c8ff, 0xd8e6ff, 0x86b4f0], (o.i || 0) + i), ui: (o.i || 0) * 2 + i });
     const KB = K.body('keyboard'); P.b(KB, -0.05, 0.76, 0.14, 0.44, 0.025, 0.14, 'plastic', 0x2b2d31, [0.11, 0.025, 0.14]);
     const MS = K.body('mouse'); P.b(MS, 0.3, 0.76, 0.16, 0.06, 0.03, 0.1, 'plastic', 0x2b2d31, 1);
     if (o.papers !== false) { const PA = K.body('papers'); P.b(PA, -0.55, 0.76, 0.12, 0.22, 0.07, 0.3, 'paper', 0xeeeee8, [0.11, 0.035, 0.15]); }
@@ -172,7 +195,8 @@ export const PREFABS = {
     P.b(M, o.x, o.y, o.z, 0.22, 0.015, 0.16, 'metal', 0x3a3c40, [0.11, 0.015, 0.16]);
     P.b(M, o.x, o.y + 0.015, o.z - 0.05, 0.04, 0.16, 0.03, 'metal', 0x3a3c40, [0.04, 0.08, 0.03]);
     P.b(M, o.x, o.y + 0.175, o.z - 0.045, 0.58, 0.36, 0.04, 'plastic', 0x18191b, [0.145, 0.12, 0.04]);
-    P.b(M, o.x, o.y + 0.195, o.z - 0.022, 0.54, 0.32, 0.006, 'screen', o.screen, [0.135, 0.107, 0.006]);
+    P.b(M, o.x, o.y + 0.195, o.z - 0.022, 0.54, 0.32, 0.006, 'screen', o.dark || 0x1c3656, [0.135, 0.107, 0.006]);
+    screenUI(P, M, o.x, o.y + 0.195, o.z - 0.017, 0.54, 0.32, o.ui != null ? o.ui : o.screen | 0);
   },
   chair(K, P, o) {
     const C = K.body('chair'), fab = o.color || 0x2e3238;
