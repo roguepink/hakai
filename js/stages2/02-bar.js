@@ -564,7 +564,7 @@ export default {
         ['bar_lantern', -6.3, -2.1, 0, { top: 3.2, len: 0.8, free: true }], ['bar_lantern', -6.3, -5.1, 0, { top: 3.2, len: 0.8, free: true }],
       ] },
     // ---- エリア3: カラオケ個室(ふり返った うしろ)----
-    { time: 12, camera: { pos: [0, 1.62, -1.5], look: [0, 1.3, 6] }, moveTime: 2.0,
+    { time: 11, camera: { pos: [0, 1.62, -1.5], look: [0, 1.3, 6] }, moveTime: 2.0,
       spot: { pos: [0, 2.7, 1.5], target: [0, 0.6, 4.6], power: 65 },
       hint: 'カラオケだ! 画面と 機械を こわせ',
       goal: { text: 'カラオケを こわせ', target: '画面と機械' },

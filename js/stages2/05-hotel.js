@@ -547,7 +547,7 @@ export default {
         ['ht_chandelier', -10.6, -5.8, 0, { top: 4.9, chain: 0.7, rings: [1.0, 0.75, 0.5, 0.3] }],
       ] },
     // ---- エリア3: ホテルのバー(右を向く) ----
-    { time: 10, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
+    { time: 13, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
       spot: { pos: [-9.75, 3.3, 1.0], target: [-9.75, 1.0, 5.0], power: 55 },
       hint: 'バーだ! 光るボトルの塔を こわせ',
       goal: { text: 'バーを こわせ', target: 'ボトルの塔' },

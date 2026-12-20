@@ -617,7 +617,7 @@ export default {
         ['cr_plant', 2.9, -4.3, 0], ['cr_plant', -2.9, -6.6, 0],
       ] },
     // エリア2: 奥の壁が はじけて 整備工場。▼は リフトの上の 車と 工具の たな
-    { time: 7, camera: { pos: [0.5, 1.85, -9.2], look: [-0.2, 1.25, -17.5] }, moveTime: 1.8,
+    { time: 9, camera: { pos: [0.5, 1.85, -9.2], look: [-0.2, 1.25, -17.5] }, moveTime: 1.8,
       spot: { pos: [0.4, 4.6, -12.0], target: [0, 0.8, -15.0], power: 80 },
       hint: '整備工場だ! エンジンと 部品の台を こわせ',
       goal: { pct: 0.26, text: '整備工場を こわせ', target: 'エンジンと部品' },
@@ -641,7 +641,7 @@ export default {
         ['cr_drum', 2.4, -19.0, 0, { free: true }], ['cr_drum', 3.0, -18.8, 0, { color: 0xc0201a, free: true }],
       ] },
     // エリア3: 右を向くと タイヤ倉庫。▼は 手前の 棚2つと フォークリフト
-    { time: 10, camera: { pos: [1.3, 1.85, -14.6], look: [12.5, 1.4, -14.6] }, moveTime: 2.0,
+    { time: 14, camera: { pos: [1.3, 1.85, -14.6], look: [12.5, 1.4, -14.6] }, moveTime: 2.0,
       spot: { pos: [6.0, 4.6, -14.6], target: [8.5, 0.5, -14.6], power: 80 },
       hint: 'タイヤ倉庫だ! まん中の 棚ごと くずせ',
       goal: { pct: 0.28, text: 'タイヤ倉庫を こわせ', target: '棚とフォークリフト' },

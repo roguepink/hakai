@@ -404,7 +404,7 @@ export const Game = {
       for (let i = 0; i < World.N; i++) { const b = World.bodies[World.body[i]]; if (b.tg !== +t) continue; if (!nm) nm = b.name; if (World.state[i] === 0 && World.cnt[i]) { L.push(i); hp += World.hp[i]; } }
       let vis = 0, reach = 0, x = 0, y = 0, z = 0;
       for (const i of L) { x += World.cx[i]; y += World.cy[i]; z += World.cz[i]; v.set(World.cx[i], World.cy[i], World.cz[i]).project(cam); if (Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95 && v.z < 1) { vis++; d.set(World.cx[i], World.cy[i], World.cz[i]).sub(cam.position).normalize(); const h = World.raycast(cam.position, d, o); if (h && World.bodies[World.body[h.i]].tg === +t) reach++; } }
-      const n = L.length || 1, need = World.tgMark[t] ? World.tgTot[t] * World.tgPct[t] : Math.min(24, World.tgTot[t] * World.tgPct[t]);
+      const n = L.length || 1, need = World.tgNeed(t);
       out.push({ name: nm, mark: !!World.tgMark[t], tot: World.tgTot[t], gone: World.tgGone[t], need: +need.toFixed(1), live: L.length, hp: +(hp / n).toFixed(1), pos: [+(x / n).toFixed(1), +(y / n).toFixed(1), +(z / n).toFixed(1)], vis, reach });
     }
     return { area: a, need: this.areaNeed(a), left: this.areaLeftItems(a), all: World.targetsAll(a, true), items: out };
