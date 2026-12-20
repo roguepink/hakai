@@ -22,24 +22,27 @@ function disk(K, P, B, cx, y0, cz, r, h, mat, col) {
   }
 }
 
-function spk(K, P) {
-  const w = 1.1, h = 0.88, d = 0.7, B = K.body('speaker', { snd: 'speaker_blow', landSnd: 'heavy_land' });
-  P.b(B, 0, 0, 0, w, h, d, 'wood', BLACK, [0.275, 0.293, 0.35]);
+// rails = 下の段との間に 細い鉄の脚(左右に1本ずつ・高さ RH)をはさむ。片方の脚を 2〜3発で 折ると 上が ぜんぶ 倒れる
+const RH = 0.05;
+function spk(K, P, rails) {
+  const w = 1.1, h = 0.88, d = 0.7, B = K.body('speaker', { snd: 'speaker_blow', landSnd: 'heavy_land' }), y = rails ? RH : 0;
+  if (rails) for (const x of [-0.4, 0.4]) P.b(B, x, 0, 0, 0.07, RH + 0.012, 0.6, 'metal', 0x6a6e74, 1);
+  P.b(B, 0, y, 0, w, h, d, 'wood', BLACK, [0.275, 0.293, 0.35]);
   for (const x of [-0.27, 0.27]) {   // ゴムのふち → 金属のコーン → まん中の ふた
-    discV(K, P, B, x, h / 2, d / 2 + 0.015, 0.24, 0.03, 'rubber', 0x232326);
-    discV(K, P, B, x, h / 2, d / 2 + 0.04, 0.16, 0.02, 'metal', 0x3a3b40);
-    P.b(B, x, h / 2 - 0.05, d / 2 + 0.06, 0.1, 0.1, 0.02, 'metal', 0x55565c, 1);
+    discV(K, P, B, x, y + h / 2, d / 2 + 0.015, 0.24, 0.03, 'rubber', 0x232326);
+    discV(K, P, B, x, y + h / 2, d / 2 + 0.04, 0.16, 0.02, 'metal', 0x3a3b40);
+    P.b(B, x, y + h / 2 - 0.05, d / 2 + 0.06, 0.1, 0.1, 0.02, 'metal', 0x55565c, 1);
   }
-  for (const x of [-w / 2 + 0.04, w / 2 - 0.04]) for (const y of [0, h - 0.08]) P.b(B, x, y, d / 2 + 0.02, 0.08, 0.08, 0.04, 'chrome', 0xb8bcc2, 1);
+  for (const x of [-w / 2 + 0.04, w / 2 - 0.04]) for (const yy of [0, h - 0.08]) P.b(B, x, y + yy, d / 2 + 0.02, 0.08, 0.08, 0.04, 'chrome', 0xb8bcc2, 1);
 }
 
 export default {
   id: 'v2-live', no: 7,
   title: 'ライブハウス', sub: 'ステージを 鳴らしてこわす',
-  color: '#5a2a6a', time: 60, minLight: 0.45, hp: 1.36, backdrop: 'dark',
+  color: '#5a2a6a', time: 60, minLight: 0.62, hp: 1.36, backdrop: 'dark',
   camera: { pos: [0, 1.75, -2.4], look: [0, 1.85, -11], fov: 68 },
-  light: { sky: '#8a7ac0', ground: '#3a2c44', skyPower: 1.05, sunPower: 0.0, bg: '#050407',
-    points: [{ pos: [0, 3.2, -8.2], color: '#ffd0e8', power: 22, distance: 9 }, { pos: [0, 3.4, -4.4], color: '#9a8aff', power: 9, distance: 8 }] },
+  light: { sky: '#8a7ac0', ground: '#3a2c44', skyPower: 1.45, sunPower: 0.0, bg: '#050407',
+    points: [{ pos: [0, 3.2, -8.2], color: '#ffd0e8', power: 30, distance: 10 }, { pos: [0, 3.4, -4.4], color: '#b0a4ff', power: 16, distance: 10 }] },
   spot: { pos: [0, 4.3, -4.6], target: [0, 0.8, -10.8], power: 100, angle: 0.95 },
   blast: 0.52,
   bgm: { tempo: 128, key: 'E', mood: 'drive' },
@@ -59,13 +62,15 @@ export default {
     },
     // 大きなスピーカー1台(黒い箱+スピーカーの丸 2つ)
     lv_spk(K, P) { spk(K, P); },
-    // スピーカーの山: 3段 + 上にラッパの箱
+    // スピーカーの山: 3段 + 上にラッパの箱。2段目から上は 細い鉄の脚2本で 下の段に 乗る(どこかの脚を折ると 上が ぜんぶ 倒れる)
+    //   山の高さ = 0.88×3 + RH×3 + 0.2 = 2.99
     lv_stack(K, P, o, x, z, r) {
-      for (let i = 0; i < 3; i++) spk(K, K.at(x, z, r, ST + i * 0.88));
-      const H = K.body('horn', { snd: 'speaker_blow', landSnd: 'heavy_land' });
-      P.b(H, 0, 3 * 0.88, 0, 1.1, 0.34, 0.7, 'wood', BLACK, [0.275, 0.34, 0.35]);
-      P.b(H, 0, 3 * 0.88 + 0.06, 0.37, 0.8, 0.22, 0.04, 'metal', 0x2a2b30, [0.2, 0.22, 0.04]);
-      P.b(H, 0, 3 * 0.88 + 0.12, 0.41, 0.5, 0.1, 0.04, 'metal', 0x111114, [0.25, 0.1, 0.04]);
+      for (let i = 0; i < 3; i++) spk(K, K.at(x, z, r, ST + i * (0.88 + RH) - (i ? RH : 0)), i > 0);
+      const H = K.body('horn', { snd: 'speaker_blow', landSnd: 'heavy_land' }), hy = 3 * 0.88 + 2 * RH;
+      for (const x of [-0.4, 0.4]) P.b(H, x, hy, 0, 0.07, RH + 0.012, 0.6, 'metal', 0x6a6e74, 1);
+      P.b(H, 0, hy + RH, 0, 1.1, 0.2, 0.7, 'wood', BLACK, [0.275, 0.2, 0.35]);
+      P.b(H, 0, hy + RH + 0.03, 0.37, 0.8, 0.14, 0.04, 'metal', 0x2a2b30, [0.2, 0.14, 0.04]);
+      P.b(H, 0, hy + RH + 0.06, 0.41, 0.5, 0.08, 0.04, 'metal', 0x111114, [0.25, 0.08, 0.04]);
     },
     // ドラムセット(台の上)
     lv_drums(K, P, o) {
@@ -210,10 +215,12 @@ export default {
       const C = K.body('curtain', { stick: true }), w = o.w, h = o.h, n = Math.round(w / 0.3);
       for (let i = 0; i < n; i++) P.b(C, -w / 2 + (i + 0.5) * w / n, 0, i % 2 ? 0.03 : 0.06, w / n, h, i % 2 ? 0.06 : 0.12, 'fabric', i % 2 ? 0x141218 : 0x1c1820, [w / n, h / 6, 0.12]);
     },
-    // ミラーボール(鎖でつるす)。うすい輪切りを 7枚 積んだ 丸(鏡の面が 帯ごとに 光る)
+    // ミラーボール(太い くさり1本でつるす)。うすい輪切りを 9枚 積んだ 丸(鏡の面が 帯ごとに 光る)
+    //   くさりは 切れ目のない 1つのかたまり(細かく切ると 1発目で 落ちてしまう)。落ちると「くずれた!」になる大きさ
     lv_ball(K, P, o) {
-      const B = K.body('mirrorball', { stick: true, landSnd: 'glass_big' }), r = 0.3, cy = o.cy, n = 7;
-      P.b(B, 0, cy + r, 0, 0.03, 4.5 - cy - r, 0.03, 'metal', 0x3a3b40, [0.03, 0.25, 0.03]);
+      const B = K.body('mirrorball', { stick: true, landSnd: 'glass_big' }), r = 0.32, cy = o.cy, n = 9;
+      P.b(B, 0, cy + r - 0.012, 0, 0.06, 4.5 - cy - r + 0.012, 0.06, 'chrome', 0x9a9ca2, 1);
+      P.b(B, 0, cy + r - 0.02, 0, 0.12, 0.06, 0.12, 'chrome', 0xb8bcc2, 1);   // 金具
       for (let i = 0; i < n; i++) {
         const t = -1 + (i + 0.5) * 2 / n, rr = r * Math.sqrt(1 - t * t) * 1.04;
         disk(K, P, B, 0, cy - r + i * 2 * r / n, 0, rr, 2 * r / n, 'chrome', i % 2 ? 0xf4f6fa : 0xdde2ec);
@@ -269,7 +276,7 @@ export default {
     // 鉄骨: 奥は塔の上に、前は スピーカーの山の上に(山の高さ = ステージ+ 0.88×3 + 0.34)
     ['lv_ttower', -3.3, -12.95, 0, { y: ST, h: 3.0 }], ['lv_ttower', 3.3, -12.95, 0, { y: ST, h: 3.0 }],
     ['lv_truss', 0, -12.95, 0, { w: 6.9, y0: ST + 3.0, lights: [[-2.6, 0.13, 1], [-1.3, 0.13, 1], [0, 0.13, 1], [1.3, 0.13, 1], [2.6, 0.13, 1]], ci: 1 }],
-    ['lv_truss', 0, -8.95, 0, { w: 5.1, y0: ST + 2.98, lights: [[-1.1, 0.13, 1], [-0.55, -0.13, 1], [0, 0.13, 1], [0.55, -0.13, 1], [1.1, 0.13, 1]] }],
+    ['lv_truss', 0, -8.95, 0, { w: 5.1, y0: ST + 2.99, lights: [[-1.1, 0.13, 1], [-0.55, -0.13, 1], [0, 0.13, 1], [0.55, -0.13, 1], [1.1, 0.13, 1]] }],
     // 客席
     ['lv_barr', -1.8, -7.95, 0], ['lv_barr', -0.6, -7.95, 0], ['lv_barr', 0.6, -7.95, 0], ['lv_barr', 1.8, -7.95, 0],
     ['lv_ball', 0, -6.9, 0, { cy: 3.5 }],

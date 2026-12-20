@@ -45,7 +45,7 @@ export default {
   id: 'v2-hotel', no: 5,
   title: 'ホテルのロビー', sub: '大理石と シャンデリア',
   color: '#7a6a3a', time: 60, hp: 1.24, backdrop: 'night',
-  camera: { pos: [0, 1.66, 0.2], look: [0, 2.3, -12] },
+  camera: { pos: [0, 1.66, 0.2], look: [0, 2.5, -12] },
   light: { sky: '#ffe2b8', ground: '#5a4636', skyPower: 0.5, sunPower: 0.0, bg: '#06070c',
     points: [{ pos: [0, 3.1, -7.3], color: '#ffd098', power: 11, distance: 11 }, { pos: [0, 3.0, -2.8], color: '#ffe0b0', power: 5, distance: 8 }] },
   spot: { pos: [0, 4.6, -3.5], target: [0, 0.6, -8.5], power: 60, angle: 1.0 },
@@ -54,12 +54,13 @@ export default {
   room: { x0: -4, x1: 4, zf: 0.5, zb: -13, h: 5.0, wall: 0xd8ccb8, wallMat: 'marble', baseColor: 0x2a2220,
     windowsB: [[-3.5, -0.45], [0.45, 3.5]], winY: [0.2, 4.4], glass: 0xc8dce8,
     floor: { mat: 'marble', colors: [0xece4d6, 0x2a2624], tile: 0.75 },
-    pillarX: [-1.9, 1.9], pillarZ: [-3.5, -8.6], pillarMat: 'marble', pillarColor: CREAM, pillarSize: 0.5,
+    pillarX: [-1.9, 1.9], pillarZ: [-3.5, -8.6], pillarMat: 'plaster', pillarColor: CREAM,   // 柱の中身は しっくい(大理石より もろい。柱を折って 天井を落とせる)
+    pillarSize: 0.5,
     beamColor: 0xd8ccb4, ceilColor: 0xe8dcc0, ceilMat: 'ceil', lamps: 'none' },
   props: {
     // 床の赤いじゅうたん(割合に数えない)と 柱の金の飾り(台と頭)
     ht_floor(K, P, o) {
-      const R = K.body('ht_runner', { cnt: false });
+      const R = K.body('ht_runner');   // じゅうたん(物なので 割合に数える)
       P.b(R, 0, 0, -6.2, 1.6, 0.012, 12.6, 'carpet', 0x7a1a22, [0.8, 0.012, 0.9]);
       for (const x of [-0.82, 0.82]) P.b(R, x, 0, -6.2, 0.06, 0.014, 12.6, 'carpet', 0xc89a3a, [0.06, 0.014, 0.9]);
       for (const px of o.px) for (const pz of o.pz) {
@@ -87,6 +88,9 @@ export default {
         for (let y = ya + 0.25; y < top - 0.2; y += 0.3) P.b(C, x, y, 0, 0.13, 0.05, 0.13, 'gold', GOLD, 1);   // くさりの輪(ふし)
       }
       P.b(C, 0, y0 - L, 0, 0.16, L, 0.16, 'gold', GOLD, [0.16, 0.26, 0.16]);   // まん中の柱
+      //   輪どうしを つなぐ 縦の金の棒 4本(まん中の柱を 撃っても 輪が ばらばらに 外れない。くさりを ぜんぶ 切ると 丸ごと 落ちる)
+      const rr = Math.min(0.26, rs[rs.length - 1] - 0.04);
+      for (const [x, z] of [[rr, 0], [-rr, 0], [0, rr], [0, -rr]]) P.b(C, x, yb, z, 0.035, y0 - 0.2 - yb, 0.035, 'gold', 0xb88a30, [0.035, 0.3, 0.035]);
       P.b(C, 0, y0 - 0.2, 0, 0.5, 0.2, 0.5, 'gold', GOLD, [0.25, 0.2, 0.25]);
       P.b(C, 0, y0 - L - 0.2, 0, 0.3, 0.2, 0.3, 'glass', 0xf4f8ff, 1);
       // 輪(大きい順に下から)。輪 = 四角の わく + 十字の腕。上にろうそくの明かり、下に ガラスのしずく
@@ -189,19 +193,29 @@ export default {
       const V = K.body('ht_smallvase', { snd: 'ceramic_break' }); P.b(V, 0.25, 0.42, 0, 0.14, 0.26, 0.14, 'ceramic', 0xe8e0d0, 1); P.b(V, 0.25, 0.68, 0, 0.08, 0.06, 0.08, 'ceramic', 0xe8e0d0, 1);
       const B = K.body('ht_book'); P.b(B, -0.25, 0.42, 0.05, 0.3, 0.06, 0.22, 'paper', 0x2a3a5a, 1);
     },
-    // 大きな花びん(床に置く・陶器)。ろくろで回した形
+    // 大きな花びん(床に置く・つやのある石)。ろくろで回した形。
+    //   陶器(1発で割れる)だと 始まってすぐ 上半分が 倒れて 大きな点が出たので、かたい石にした
     ht_bigvase(K, P, o) {
       const V = K.body('ht_bigvase', { snd: 'ceramic_break' }), c = o.c || 0x1f3a5a;
-      lathe(K, P, V, 0, 0, 0, [[0.2, 0.08, GOLD], [0.25, 0.12], [0.31, 0.2], [0.34, 0.22], [0.31, 0.06, GOLD], [0.25, 0.16], [0.15, 0.2], [0.2, 0.05, GOLD]], 'ceramic', c);
+      lathe(K, P, V, 0, 0, 0, [[0.2, 0.08, GOLD], [0.25, 0.12], [0.31, 0.2], [0.34, 0.22], [0.31, 0.06, GOLD], [0.25, 0.16], [0.15, 0.2], [0.2, 0.05, GOLD]], 'marble', c);
     },
-    // 植木ばち(陶器)と 丸く刈った木(輪切りで なめらかな 玉)
+    // 植木ばち と 丸く刈った木。
+    //   はち = つやのある石(ろくろの形・金のふち)。かたいので 1発では 割れない(木が すぐ 倒れないように)
+    //   葉 = 大きめの 八角形の輪切りを 6枚(下ほど 少し広く・上は すぼまる)重ねた 丸い かたまり。
+    //   段ごとに 緑の濃さを変えて、日の当たる上は 明るく。点々の 細かい積み重ねには しない
     ht_planter(K, P, o) {
-      const V = K.body('ht_pot', { snd: 'ceramic_break' });
-      lathe(K, P, V, 0, 0, 0, [[0.23, 0.16], [0.29, 0.34], [0.33, 0.05, GOLD]], 'ceramic', o.c || 0xe8e2d4);
-      const T = K.body('ht_tree');
-      P.b(T, 0, 0.5, 0, 0.26, 0.04, 0.26, 'wood', 0x3a2a1c, 1);   // 土
-      P.b(T, 0, 0.54, 0, 0.07, 0.3, 0.07, 'wood', 0x5a3a24, 1);
-      lathe(K, P, T, 0, 0.84, 0, sphere(0.38, 5, 0x2f5a2a), 'fabric', 0x2f5a2a);   // 木+はち の上の部分が 25かたまり より少なくなるように
+      const V = K.body('ht_pot', { snd: 'ceramic_break' }), pc = o.c || 0xe8e2d4;
+      P.b(V, 0, 0, 0, 0.36, 0.06, 0.36, 'gold', GOLD, 1);                                                // 金の台
+      lathe(K, P, V, 0, 0.06, 0, [[0.24, 0.1], [0.29, 0.3], [0.34, 0.05, GOLD]], 'marble', pc);
+      const T = K.body('ht_tree'), y = 0.51;
+      P.b(T, 0, y, 0, 0.5, 0.04, 0.5, 'wood', 0x3a2a1c, 1);                 // 土
+      P.b(T, 0, y + 0.04, 0, 0.08, 0.16, 0.08, 'wood', 0x5a3a24, 1);       // みき
+      //   小さい段(上下のはし)は 1つの箱、大きい段だけ 八角形(かたまり 12。撃たれて上が落ちても 大きな点にならない)
+      let ty = y + 0.2;
+      for (const [r, h, c] of [[0.27, 0.1, 0x244a22], [0.38, 0.14, 0x2a5426], [0.42, 0.18, 0x2f5c2a], [0.39, 0.15, 0x37672e], [0.31, 0.12, 0x427434], [0.17, 0.08, 0x4e803a]]) {
+        if (r > 0.35) disk(K, P, T, 0, ty, 0, r, h, 'fabric', c); else P.b(T, 0, ty, 0, r * 1.7, h, r * 1.7, 'fabric', c, 1);
+        ty += h;
+      }
     },
     // 立つ明かり(金の柱+かさ)
     ht_floorlamp(K, P) {
@@ -262,6 +276,28 @@ export default {
         }
       }
     },
+    // 入口の門(回転ドアの前)。しっくいの 細い柱2本の上に、重い横木(金のふち・下に 明かりの列)が 乗っているだけ。
+    //   柱を1本 折ると 横木が 明かりごと 落ちる(この面の 2つ目の 見せ場)
+    ht_portal(K, P, o) {
+      const hw = o.hw || 1.4, ch = o.h || 3.2, CR = 0xf0e6d4;
+      for (const s of [-1, 1]) {
+        const C = K.body('ht_portalcol', { snd: 'marble_crack' }), x = s * hw;
+        P.b(C, x, 0, 0, 0.34, 0.14, 0.34, 'marble', 0x2a2624, 1);                        // 台
+        P.b(C, x, 0.14, 0, 0.26, 0.05, 0.26, 'gold', GOLD, 1);
+        P.b(C, x, 0.19, 0, 0.2, ch - 0.39, 0.2, 'plaster', CR, [0.2, 0.4, 0.2]);           // 細い柱(しっくい・わりと もろい)
+        for (const y of [1.1, 2.1]) P.b(C, x, y, 0, 0.23, 0.04, 0.23, 'gold', GOLD, 1);   // 金の輪
+        P.b(C, x, ch - 0.2, 0, 0.3, 0.2, 0.3, 'plaster', CR, 1);                            // 柱の頭
+      }
+      const L = K.body('ht_lintel', { snd: 'marble_crack', landSnd: 'ceiling_fall' }), w = hw * 2 + 0.6;
+      P.b(L, 0, ch, 0, w, 0.12, 0.46, 'plaster', 0xe0d4be, [0.3, 0.12, 0.23]);
+      P.b(L, 0, ch + 0.12, 0, w - 0.1, 0.28, 0.4, 'plaster', CR, [0.3, 0.28, 0.2]);
+      P.b(L, 0, ch + 0.2, 0.2, w - 0.2, 0.06, 0.012, 'gold', GOLD, [0.4, 0.06, 0.012]);
+      P.b(L, 0, ch + 0.4, 0, w + 0.06, 0.08, 0.5, 'gold', GOLD, [0.35, 0.08, 0.25]);
+      P.b(L, 0, ch + 0.48, 0, 0.7, 0.22, 0.3, 'plaster', CR, [0.35, 0.22, 0.3]);           // まん中の 飾り(山形の代わり)
+      P.b(L, 0, ch + 0.56, 0.15, 0.3, 0.1, 0.012, 'gold', GOLD, 1);
+      const LP = K.body('ht_portallamp', { stick: true, lamp: true });
+      for (let i = 0; i < 6; i++) P.b(LP, -hw + 0.35 + i * (2 * hw - 0.7) / 5, ch - 0.08, 0.1, 0.14, 0.08, 0.14, 'lamp', 0xfff0c8, 1);
+    },
     // 天井の金のふち(格子)。小梁の下に くっつく
     ht_coffer(K, P, o) {
       for (const z of o.js) {
@@ -276,7 +312,8 @@ export default {
     // まん中: 噴水の台と その上のシャンデリア
     ['ht_fountain', 0, -7.3, 0],
     ['ht_chandelier', 0, -7.3, 0, { top: 4.9 }],
-    ['ht_chandelier', 0, -2.8, 0, { top: 4.9, chain: 0.8, rings: [0.6, 0.35] }], ['ht_chandelier', 0, -11.8, 0, { top: 4.9, chain: 0.6, rings: [0.7, 0.4] }],
+    ['ht_chandelier', 0, -2.8, 0, { top: 4.9, chain: 0.7, rings: [0.8, 0.55, 0.3] }], ['ht_chandelier', 0, -11.8, 0, { top: 4.9, chain: 0.55, rings: [0.7, 0.5, 0.3] }],
+    ['ht_portal', 0, -10.7, 0, { hw: 1.4, h: 3.2 }],
     // つきあたり: 回転ドア(ガラスの壁の前)
     ['ht_revolving', 0, -11.75, 0],
     // 右: 受付 / 左: ピアノとソファ

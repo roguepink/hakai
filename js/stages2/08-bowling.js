@@ -14,7 +14,7 @@ function pin(K, P, x, z) {
   let y = 0.06;
   [[0.1, 0.05], [0.17, 0.17], [0.13, 0.07], [0.07, 0.06, 1], [0.08, 0.04], [0.11, 0.1], [0.07, 0.03]].forEach(([w, h, red]) => {
     const c = red ? 0xc8202a : 0xf6f4f0;
-    if (w < 0.12) P.b(B, x, y, z, w, h, w, 'ceramic', c, 1);
+    if (w < 0.15) P.b(B, x, y, z, w, h, w, 'ceramic', c, 1);   // ピン1本 = 9かたまり(何本か いっしょに 倒れても 始まってすぐ「くずれた!」に ならない)
     else {   // 太い所だけ 角を落として 丸く
       P.b(B, x, y, z, w, h, w * 0.6, 'ceramic', c, 1);
       for (const s of [-1, 1]) P.b(B, x, y, z + s * w * 0.4, w * 0.7, h, w * 0.2 + 0.002, 'ceramic', c, 1);
@@ -50,11 +50,12 @@ export default {
     beamColor: 0x1e1c38, ceilColor: 0x1a1934, lampX: [-1.6, 1.6], lampZ: [-6.2], lampColor: 0xeef2ff },
   props: {
     // レーン1本(木の板・ファウルライン・矢じるし・ピンの台・両側のみぞ・ピン10本)
+    //   板は 'marble'(つやのある 塗った板)。木('wood')だと 撃ったときの 茶色い ほこりが レーンの上で 黒い丸いしみに 見えた
     bw_lane(K, P, o) {
       const L = K.body('bw_lanewood'), x0 = -0.53;
       P.b(L, 0, 0, FOUL - 0.03, 1.06, 0.06, 0.06, 'plastic', 0x111114, [0.265, 0.06, 0.06]);
-      for (let k = 0; k < 4; k++) P.b(L, x0 + 0.1325 + k * 0.265, 0, (FOUL - 0.06 + DECK) / 2, 0.265, 0.06, FOUL - 0.06 - DECK, 'wood', k % 2 ? 0xd2a46c : 0xdcb07a, [0.265, 0.06, 0.9]);
-      P.b(L, 0, 0, (DECK + END) / 2, 1.54, 0.06, DECK - END, 'wood', 0xe6c290, [0.385, 0.06, 0.5]);   // ピンの台
+      for (let k = 0; k < 4; k++) P.b(L, x0 + 0.1325 + k * 0.265, 0, (FOUL - 0.06 + DECK) / 2, 0.265, 0.06, FOUL - 0.06 - DECK, 'marble', k % 2 ? 0xd2a46c : 0xdcb07a, [0.265, 0.06, 0.9]);
+      P.b(L, 0, 0, (DECK + END) / 2, 1.54, 0.06, DECK - END, 'marble', 0xe6c290, [0.385, 0.06, 0.5]);   // ピンの台
       for (let k = 0; k < 4; k++) for (const s of [-1, 1]) {
         if (k === 0 && s < 0) continue;
         const x = x0 + 0.1325 + k * 0.265 + s * 0.07, dz = Math.abs(x) * 0.6;
@@ -63,7 +64,7 @@ export default {
       }
       for (const s of [-1, 1]) { const G = K.body('bw_gutter'); P.b(G, s * 0.65, 0, (FOUL + DECK) / 2, 0.24, 0.03, FOUL - DECK, 'metal', 0x2a2c34, [0.24, 0.03, 1.0]); }
       const A = K.body('bw_approach');
-      P.b(A, 0, 0, (-2.9 + FOUL) / 2, 1.54, 0.06, -2.9 - FOUL, 'wood', 0xc89a64, [0.385, 0.06, 0.35]);
+      P.b(A, 0, 0, (-2.9 + FOUL) / 2, 1.54, 0.06, -2.9 - FOUL, 'marble', 0xc89a64, [0.385, 0.06, 0.35]);
       const sx = 0.38, sz = 0.33;
       for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) pin(K, P, (i - r / 2) * sx, DECK - 0.2 - r * sz);
     },
@@ -89,18 +90,26 @@ export default {
       P.b(S, 0, 0.86, -9.5, 1.64, 0.14, 0.06, 'paint', 0x1a1a1e, [0.41, 0.14, 0.06]);
       for (let i = 0; i < 6; i++) P.b(S, -0.68 + i * 0.27, 0.88, -9.466, 0.13, 0.1, 0.006, 'paint', 0xf0c020, 1);   // 黄色の しま
       for (const s of [-1, 1]) P.b(S, s * 0.74, 0.86, -9.9, 0.08, 0.14, 0.8, 'metal', 0x5a5c64, [0.08, 0.14, 0.4]);   // 横のうで
-      const M = K.body('bw_setter', { stick: true, snd: 'metal', landSnd: 'heavy_land' });
-      P.b(M, 0, 0.62, -11.55, 1.64, 0.68, 0.7, 'metal', 0x2a2a34, [0.41, 0.34, 0.35]);
-      P.b(M, 0, 0.9, -11.19, 1.2, 0.2, 0.02, 'metal', 0x4a4c58, [0.3, 0.2, 0.02]);
-      for (const x of [-0.5, -0.17, 0.17, 0.5]) P.b(M, x, 0.66, -11.19, 0.1, 0.18, 0.02, 'led', pickc([0xff4a3a, 0x40ff90, 0xffd040, 0x40a0ff], (x * 10 | 0) + (o.k || 0)), 1);
-      P.b(M, 0, 0, -11.55, 1.2, 0.62, 0.5, 'metal', 0x1a1a22, [0.4, 0.31, 0.5]);   // 下の台
+      //   奥の機械は 左右の 細い鉄のわく(脚)2本の上に 乗っているだけ。片方の脚を 折ると 横に 倒れる
+      const M = K.body('bw_setter', { snd: 'metal', landSnd: 'heavy_land' });
+      //   機械は ピンより上(0.85〜1.3m)。ピンの すき間から 脚と機械が 見える
+      P.b(M, 0, 0.85, -11.55, 1.64, 0.45, 0.7, 'metal', 0x2a2a34, [0.33, 0.225, 0.35]);
+      P.b(M, 0, 1.06, -11.19, 1.2, 0.2, 0.02, 'metal', 0x4a4c58, [0.3, 0.2, 0.02]);
+      for (const x of [-0.5, -0.17, 0.17, 0.5]) P.b(M, x, 0.88, -11.19, 0.1, 0.18, 0.02, 'led', pickc([0xff4a3a, 0x40ff90, 0xffd040, 0x40a0ff], (x * 10 | 0) + (o.k || 0)), 1);
+      for (const s of [-1, 1]) {   // 脚(わく)と その間の 黒い配線の箱(脚ではない・床に置くだけ)
+        const LG = K.body('bw_setterleg', { snd: 'metal' });
+        P.b(LG, s * 0.7, 0, -11.55, 0.12, 0.862, 0.5, 'metal', 0x3a3c48, [0.12, 0.431, 0.5]);
+      }
+      const BX = K.body('bw_setterbox'); P.b(BX, 0, 0, -11.55, 0.9, 0.4, 0.4, 'metal', 0x14141a, [0.45, 0.4, 0.4]);
     },
     // 飾りの壁 1組(レーンの上)。下の箱(左右の鉄の板に 乗る・ピンを照らす明かり・数字・ネオンのピン)と、
     //   その上に 2本の短い脚で 立つ 点数の板(画面・ネオンの線)。脚を撃つと 板だけ 落ち、鉄の板を撃つと 箱ごと 落ちる
     bw_fascia(K, P, o) {
       const w = 1.8, n = o.n, c = NEON[(n + 1) % 4], navy = 0x1a2050, yb = FY + 0.9;
       const F = K.body('bw_fascia', { landSnd: 'ceiling_fall', snd: 'plaster' });
-      P.b(F, 0, FY, -9.6, w, yb - FY, 1.0, 'plaster', navy, [0.3, 0.3, 0.5]);
+      P.b(F, 0, FY, -9.6, w, yb - FY - 0.1, 1.0, 'plaster', navy, [0.3, 0.27, 0.5]);
+      //   箱の上の ふち = かたい石(板の脚は この上に立つ。しっくいの上だと 箱の上を1発 撃っただけで 脚ごと 板が落ちた)
+      P.b(F, 0, yb - 0.1, -9.6, w, 0.1, 1.0, 'stone', 0x262c58, [0.3, 0.1, 0.5]);
       const L = K.body('bw_pinlight', { stick: true, lamp: true }); P.b(L, 0, FY, -9.085, w - 0.04, 0.1, 0.03, 'lamp', 0xf4f8ff, [0.3, 0.1, 0.03]);
       const N = K.body('bw_neon', { stick: true });
       P.b(N, 0, yb - 0.09, -9.09, w - 0.1, 0.05, 0.02, 'neon', NEON[n % 4], [0.3, 0.05, 0.02]);
@@ -111,12 +120,15 @@ export default {
       P.b(N, 0.55, FY + 0.52, -9.09, 0.13, 0.1, 0.02, 'neon', NEON[(n + 3) % 4], 1);
       // 点数の板(2本の脚で 箱の上に立つ)
       const Bd = K.body('bw_board', { landSnd: 'tv_break', snd: 'plaster' }), by = yb + 0.16;
-      for (const x of [-0.6, 0.6]) P.b(Bd, x, yb, -9.2, 0.12, by - yb, 0.12, 'metal', 0x3a3c48, 1);
-      P.b(Bd, 0, by, -9.2, w - 0.06, FTOP - by, 0.16, 'plaster', navy, [0.3, 0.35, 0.16]);
+      //   脚は2本。かたい石の柱(金属の細い脚だと 始まって3秒で 折れて 落ちた)。片方を 折ると 板が 落ちる
+      for (const x of [-0.62, 0.62]) P.b(Bd, x, yb, -9.2, 0.14, by - yb, 0.14, 'stone', 0x3a3c48, 1);
+      //   板の下のはしは かたい石の帯(脚の上の しっくいが 1発で割れて 板が すぐ落ちていた)
+      P.b(Bd, 0, by, -9.2, w - 0.06, 0.1, 0.16, 'stone', 0x262c58, [0.29, 0.1, 0.16]);
+      P.b(Bd, 0, by + 0.1, -9.2, w - 0.06, FTOP - by - 0.1, 0.16, 'plaster', navy, [0.3, 0.32, 0.16]);
       const NB = K.body('bw_neon', { stick: true });
       P.b(NB, 0, FTOP - 0.09, -9.11, w - 0.16, 0.05, 0.02, 'neon', NEON[(n + 2) % 4], [0.3, 0.05, 0.02]);
       // 点数の画面(黒いわく+ 青い画面 + 5つの白い枠 2段 + 上の だいだいの帯)
-      const S = K.body('bw_score', { stick: true, landSnd: 'tv_break' }), sw = 1.5, sy = by + 0.06;
+      const S = Bd, sw = 1.5, sy = by + 0.06;   // 画面は 板と ひとつの物(1発で 画面だけ 外れて 落ちないように)
       P.b(S, 0, sy, -9.085, sw + 0.06, 0.82, 0.07, 'plastic', 0x0c0c10, [0.39, 0.41, 0.07]);
       P.b(S, 0, sy + 0.04, -9.045, sw - 0.04, 0.74, 0.01, 'screen', 0x14307a, [0.365, 0.37, 0.01]);
       P.b(S, 0, sy + 0.62, -9.037, sw - 0.1, 0.12, 0.006, 'screen', 0xff9a2a, [0.35, 0.12, 0.006]);
