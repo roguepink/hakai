@@ -81,7 +81,7 @@ export default {
     // 社長室の水そう(ガラス・水色・魚の色)
     of_tank(K, P) {
       const B = K.body('of_tankbase'); P.b(B, 0, 0, 0, 1.6, 0.8, 0.5, 'wood', 0x2a1a12, [0.4, 0.4, 0.25]);
-      const G = K.body('of_tank', { shatter: true, once: 'aquarium' }); P.b(G, 0, 0.8, 0, 1.6, 0.7, 0.5, 'glass', 0x7ad0e8, 9);
+      const G = K.body('of_tank', { shatter: true, once: 'aquarium' }); P.b(G, 0, 0.8, 0, 1.6, 0.7, 0.5, 'glass', 0x7ad0e8, [0.2, 0.175, 0.25]);
       const F = K.body('of_fish', { stick: true }); for (let i = 0; i < 5; i++) P.b(F, -0.6 + i * 0.3, 0.95 + (i % 2) * 0.2, 0, 0.1, 0.05, 0.04, 'plastic', [0xff8a2a, 0xffd23a, 0x3aa0ff][i % 3], 1);
     },
     // 社長の肖像画
@@ -127,7 +127,7 @@ export default {
   },
   areas: [
     // ---- エリア1: オフィス(机の島・自動販売機・コピー機)----
-    { time: 42,
+    { time: 48,
       goal: { pct: 0.17, text: 'オフィスを こわせ', target: '自販機とコピー機' },
       room: { x0: -4, x1: 4, zf: 0.8, zb: -9.3, h: 3.3, wall: 0xc9c5bc, skip: ['B'],
         windowsL: [[-8.0, -5.4], [-4.4, -2.0]],
@@ -144,9 +144,10 @@ export default {
         ['chair', -1.7, -6.25, 0], ['chair', 1.7, -6.25, 0, { color: 0x3b3f46 }],
         ['boxes', 0, -7.2, 0, { n: 4 }],
         // 奥の壁ぎわ(主役の 自販機・コピー機)
-        ['copier', -2.5, -8.4, 0, { target: 0.4 }], ['cabinet', -1.5, -8.9, 0], ['cabinet', -1.02, -8.9, 0, { color: 0x7f817c }],
-        ['water', -0.4, -8.95, 0], ['bookshelf', 0.75, -8.95, 0, { w: 1.2 }],
-        ['vending', 2.6, -8.6, 0, { target: 0.4 }],
+        //   ▼の2つは 縦長の画面でも 見えるように まん中寄り(柱の内がわ)
+        ['cabinet', -3.05, -8.9, 0], ['copier', -1.5, -8.4, 0, { target: 0.4 }],
+        ['water', -0.75, -8.95, 0], ['bookshelf', 0.25, -8.95, 0, { w: 1.0 }],
+        ['vending', 1.5, -8.6, 0, { target: 0.4 }], ['cabinet', 3.2, -8.9, 0, { color: 0x7f817c }],
         // 左右の壁ぎわ(奥のほうだけ 画面に入る)
         ['bookshelf', -3.8, -7.2, 1, { w: 1.2 }], ['rack', 3.5, -7.0, 3], ['rack', 3.5, -6.35, 3],
         ['cabinet', -3.66, -5.6, 1], ['cabinet', 3.66, -5.4, 3, { color: 0x7f817c }],
@@ -182,9 +183,10 @@ export default {
         floor: { mat: 'marble', colors: [0x9ea4aa, 0x8e949a], tile: 0.6 },
         pillarX: [8.0], pillarZ: [-9.9, -15.7], lampX: [6.2, 9.8], lampZ: [-11.0, -14.6], lampColor: 0xe0f0ff },
       items: [
-        ['of_server', 9.5, -10.6, 3, { target: 0.4 }], ['of_server', 9.5, -11.4, 3], ['of_server', 9.5, -12.2, 3, { target: 0.4 }],
+        //   ▼は まん中寄りの 3台。奥の列は 手前の列に かくれて ねらいにくいので 数えない(free)
+        ['of_server', 9.5, -10.6, 3], ['of_server', 9.5, -11.4, 3, { target: 0.4 }], ['of_server', 9.5, -12.2, 3, { target: 0.4 }],
         ['of_server', 9.5, -13.4, 3], ['of_server', 9.5, -14.2, 3, { target: 0.4 }], ['of_server', 9.5, -15.0, 3],
-        ['of_server', 11.4, -11.0, 3, { h: 2.3 }], ['of_server', 11.4, -12.0, 3, { h: 2.3 }], ['of_server', 11.4, -13.6, 3, { h: 2.3 }], ['of_server', 11.4, -14.6, 3, { h: 2.3 }],
+        ['of_server', 11.4, -11.0, 3, { h: 2.3, free: true }], ['of_server', 11.4, -12.0, 3, { h: 2.3, free: true }], ['of_server', 11.4, -13.6, 3, { h: 2.3, free: true }], ['of_server', 11.4, -14.6, 3, { h: 2.3, free: true }],
         ['of_ups', 6.6, -10.2, 3], ['of_ups', 6.6, -15.4, 3],
         ['of_tray', 9.5, -12.8, 0, { len: 6.4 }],
         ['boxes', 6.2, -15.6, 3, { n: 3 }], ['of_floorvent', 7.6, -12.8, 0],

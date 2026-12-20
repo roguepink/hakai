@@ -380,14 +380,14 @@ export default {
         //   鉄の板は レーンごとに 左右1枚ずつ(となりの レーンの板と 背中あわせ)。1つの箱は 自分の2枚にだけ 乗る
         ...LANES.flatMap((lx, n) => [-1, 1].map((sd) => ['bw_kick', lx + sd * 0.855, 0, 0, { w: 0.09, color: NEON[(n * 2 + (sd > 0 ? 1 : 0)) % 4] }])),
         ['bw_machine', LANES[0], 0, 0, { k: 0 }], ['bw_machine', LANES[1], 0, 0, { k: 1 }], ['bw_machine', LANES[2], 0, 0, { k: 2 }],
-        ['bw_fascia', LANES[0], 0, 0, { n: 0, target: 0.25 }], ['bw_fascia', LANES[1], 0, 0, { n: 1, target: 0.25 }], ['bw_fascia', LANES[2], 0, 0, { n: 2, target: 0.25 }],
+        ['bw_fascia', LANES[0], 0, 0, { n: 0 }], ['bw_fascia', LANES[1], 0, 0, { n: 1, target: 0.25 }], ['bw_fascia', LANES[2], 0, 0, { n: 2 }],   // ▼は まん中の レーンだけ(左右は 縦長の画面で はみ出すため)
         ['bw_fasciaEnd', -2.82, 0, 0, { w: 0.26 }], ['bw_fasciaEnd', 2.82, 0, 0, { w: 0.26 }],
         ['bw_pit', 0, -12.6, 0],
         // 横の壁の ネオン
         ['bw_wallNeon', -2.95, -6.4, 1, { c: [NEON[0], NEON[3]] }], ['bw_wallNeon', 2.95, -6.4, 3, { c: [NEON[1], NEON[2]] }],
       ] },
     // ---- エリア2: ピンを並べる機械の裏(奥の壁が はじける) ----
-    { time: 24, camera: { pos: [0, 2.3, -11.3], look: [0, 1.15, -19.5] }, moveTime: 2.0,
+    { time: 17, camera: { pos: [0, 2.3, -11.3], look: [0, 1.15, -19.5] }, moveTime: 2.0,
       spot: { pos: [0, 3.2, -13.4], target: [0, 0.6, -17.5], power: 70, angle: 0.95 },
       hint: '機械の裏だ! ピンの機械と 棚を こわせ',
       goal: { text: '機械の部屋を こわせ', target: 'ピンの機械と ピンの棚' },
@@ -405,7 +405,7 @@ export default {
         ['bw_tube', 0, -16.1, 0, { top: 3.3, free: true }], ['bw_tube', 0, -14.6, 0, { top: 3.3, free: true }],
       ] },
     // ---- エリア3: 横の ゲームコーナー(右の壁が はじける) ----
-    { time: 20, camera: { pos: [0.6, 1.65, -16.15], look: [11.5, 1.3, -16.15] }, moveTime: 2.2,
+    { time: 15, camera: { pos: [0.6, 1.65, -16.15], look: [11.5, 1.3, -16.15] }, moveTime: 2.2,
       spot: { pos: [3.6, 3.2, -16.15], target: [8.0, 0.8, -16.15], power: 80, angle: 1.0 },
       hint: 'ゲームコーナーだ! クレーンゲームと メダルの機械を こわせ',
       goal: { text: 'ゲームコーナーを こわせ', target: 'クレーンゲームと メダルの機械' },

@@ -124,7 +124,7 @@ export const World = {
       this.cx[i] = this.ox[i] = (c.x0 + c.x1) / 2; this.cy[i] = this.oy[i] = (c.y0 + c.y1) / 2; this.cz[i] = this.oz[i] = (c.z0 + c.z1) / 2;
       this.hx[i] = this.ux[i] = (c.x1 - c.x0) / 2; this.hy[i] = this.uy[i] = (c.y1 - c.y0) / 2; this.hz[i] = this.uz[i] = (c.z1 - c.z0) / 2;
       this.body[i] = c.body; this.mat[i] = c.mat; this.grpOf[i] = (MAT[c.mat] || MAT.plaster).g;
-      { const hm = parseFloat((location.hash.match(/hp=([0-9.]+)/) || [])[1]) || this.hpMul || 1, hv = ((MAT[c.mat] || MAT.plaster).hp || 1) * (c.mat === 'glass' || c.mat === 'bottle' || c.mat === 'lamp' ? 1 : hm);
+      { const hm = parseFloat((location.hash.match(/hp=([0-9.]+)/) || [])[1]) || this.hpMul || 1, hv = ((MAT[c.mat] || MAT.plaster).hp || 1) * (c.mat === 'glass' || c.mat === 'bottle' || c.mat === 'lamp' ? 1 : hm * (this.bodies[c.body].hpk || 1));   // hpk = 物ごとの かたさ(車など)
         this.hp[i] = Math.max(1, Math.min(255, Math.floor(hv + rnd()))); }   // 何発で こわれるか(面ごとの倍率 hpMul・#hp=1.5 で試せる)
       const b = this.bodies[c.body];
       this.anchor[i] = (c.y0 <= 0.001 || b.fixed) ? 1 : 0;   // fixed = 天井を支える はり(エリアの間の壁の上)
@@ -326,6 +326,7 @@ export const World = {
   blast(p, n, r, opt) {
     opt = opt || {};
     const res = { n: 0, chip: 0, pts: 0, cnt: 0, byMat: {}, glass: 0, lamp: 0, maxHeavy: 0 };
+    this._shotId = (this._shotId || 0) + 1;
     const cand = [];
     const R = r + 0.6;
     for (let i = 0; i < this.N; i++) {
@@ -397,19 +398,39 @@ export const World = {
     if (b.snd) res.bsnd = b.snd;
     if (b.once && !b._done) { b._done = true; res.once = b.once; }
   },
+  // ガラス(shatter の物)は 2段: 1発目は ひび(白っぽくなる)、2発目で 細かく割れて飛ぶ
   _shatterBody(bid, p, n, res) {
-    for (let i = 0; i < this.N; i++) {
-      if (this.body[i] !== bid || this.state[i] === ST_GONE || this.state[i] === ST_DYN) continue;
+    const b = this.bodies[bid];
+    if (b._crackShot === this._shotId) return;   // 同じ1発の中で 2度は数えない
+    const ids = [];
+    for (let i = 0; i < this.N; i++) if (this.body[i] === bid && this.state[i] !== ST_GONE && this.state[i] !== ST_DYN) ids.push(i);
+    if (!ids.length) return;
+    if (!b.cracked && ids.length > 3) {   // 小さいグラス(かたまり 3つまで)は 1発で割れる
+      b.cracked = true; b._crackShot = this._shotId; b._tot = ids.length;
+      res.chip++; res.crackGlass = (res.crackGlass || 0) + 1; res.byMat.glass = (res.byMat.glass || 0) + 1; this._bodySnd(ids[0], res);
+      for (const i of ids) {   // ひび: 白っぽく くもる
+        const m = this.groupMesh[this.grpOf[i]];
+        for (let c = 0; c < 3; c++) this.col[i * 3 + c] = this.col[i * 3 + c] * 0.45 + 0.55 * (0.82 + Math.random() * 0.18);
+        _c.setRGB(this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]); m.setColorAt(this.slot[i], _c); m.instanceColor.needsUpdate = true;
+      }
+      for (let k = 0; k < 4; k++) this._frag(this.shards, p, n.x * 2 + (Math.random() - 0.5) * 2, n.y * 2 + Math.random() * 1.5, n.z * 2 + (Math.random() - 0.5) * 2, 0.015 + Math.random() * 0.03, 0.004, 0.015 + Math.random() * 0.03, null, 1.8);
+      return;
+    }
+    // 2発目から: 当たった所のまわり(半径 0.6m)が 細かく割れる。のこりが 3割より少なくなったら ぜんぶ割れる(大きなガラスは 少しずつ)
+    b._tot = b._tot || ids.length;
+    let hitIds = ids.filter((i) => { const dx = this.cx[i] - p.x, dy = this.cy[i] - p.y, dz = this.cz[i] - p.z; return dx * dx + dy * dy + dz * dz < 0.36; });
+    if (!hitIds.length || ids.length - hitIds.length < b._tot * 0.3) hitIds = ids;
+    b._crackShot = this._shotId;
+    const per = Math.max(1, Math.min(12, Math.round(140 / hitIds.length)));   // 破片は 1回で 140個くらいまで(重くしない)
+    for (const i of hitIds) {
       this._count(i, res); res.glass++;
       this.state[i] = ST_GONE; this._hide(i);
-      // ガラスの破片: 面いっぱいに散らす(きらきら)
-      const area = this.ux[i] * this.uy[i] + this.uy[i] * this.uz[i] + this.ux[i] * this.uz[i];
-      const cnt = Math.min(60, 10 + Math.round(area * 40));
-      for (let k = 0; k < cnt; k++) {
+      const sz = Math.min(0.07, Math.max(0.02, Math.max(this.hx[i], this.hy[i], this.hz[i]) * 0.9));
+      for (let k = 0; k < per; k++) {
         _w.set(this.cx[i] + (Math.random() - 0.5) * 2 * this.hx[i], this.cy[i] + (Math.random() - 0.5) * 2 * this.hy[i], this.cz[i] + (Math.random() - 0.5) * 2 * this.hz[i]);
         _v.subVectors(_w, p); const L = _v.length() || 1;
         const sp = (2.5 + Math.random() * 3) / (0.6 + L * 0.5);
-        this._frag(this.shards, _w, (n.x * 0.7 + _v.x / L * 0.6) * sp, (n.y * 0.7 + _v.y / L * 0.6) * sp + 0.8, (n.z * 0.7 + _v.z / L * 0.6) * sp, 0.02 + Math.random() * 0.07, 0.004, 0.02 + Math.random() * 0.06, null, 2.5);
+        this._frag(this.shards, _w, (n.x * 0.7 + _v.x / L * 0.6) * sp, (n.y * 0.7 + _v.y / L * 0.6) * sp + 0.8, (n.z * 0.7 + _v.z / L * 0.6) * sp, sz * (0.4 + Math.random() * 0.8), 0.004, sz * (0.4 + Math.random() * 0.8), null, 2.5);
       }
     }
   },

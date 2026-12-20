@@ -143,12 +143,12 @@ export default {
       round(K, P, D, 0, 2.5, 0, 1.2, 0.3, 'gold', 0xb8923a, [0.3, 0.3, 0.3]);
       P.b(D, 0, 0.06, 0, 0.1, 2.44, 0.1, 'chrome', 0xd8dadc, [0.1, 0.3, 0.1]);
       for (const s of [-1, 1]) {
-        const G1 = K.body('ht_doorwing', { shatter: true, stick: true }); P.b(G1, s * 0.55, 0.06, 0, 1.0, 2.44, 0.03, 'glass', 0xd0e4ee, 9);
-        const G2 = K.body('ht_doorwing', { shatter: true, stick: true }); P.b(G2, 0, 0.06, s * 0.55, 0.03, 2.44, 1.0, 'glass', 0xd0e4ee, 9);
+        const G1 = K.body('ht_doorwing', { shatter: true, stick: true }); P.b(G1, s * 0.55, 0.06, 0, 1.0, 2.44, 0.03, 'glass', 0xd0e4ee, [0.15, 0.15, 0.15]);
+        const G2 = K.body('ht_doorwing', { shatter: true, stick: true }); P.b(G2, 0, 0.06, s * 0.55, 0.03, 2.44, 1.0, 'glass', 0xd0e4ee, [0.15, 0.15, 0.15]);
         // まわりの囲い(左右の曲がったガラスを 3枚ずつで)
         for (const [dz, w] of [[-0.75, 0.5], [0, 0.8], [0.75, 0.5]]) {
           const G = K.body('ht_drum', { shatter: true, stick: true });
-          P.b(G, s * (Math.abs(dz) > 0.1 ? 0.95 : 1.12), 0.06, dz, 0.04, 2.44, w, 'glass', 0xc0d8e6, 9);
+          P.b(G, s * (Math.abs(dz) > 0.1 ? 0.95 : 1.12), 0.06, dz, 0.04, 2.44, w, 'glass', 0xc0d8e6, [0.15, 0.15, 0.15]);
         }
         P.b(D, s * 1.14, 0.06, 0, 0.06, 2.44, 0.06, 'gold', 0xb8923a, [0.06, 0.3, 0.06]);
       }

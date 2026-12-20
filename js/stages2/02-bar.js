@@ -100,13 +100,13 @@ export default {
       P.b(F, -w / 2 + 0.03, y0, 0, 0.06, h, 0.3, 'wood', 0x3a2014, [0.06, h / 6, 0.3]);
       P.b(F, w / 2 - 0.03, y0, 0, 0.06, h, 0.3, 'wood', 0x3a2014, [0.06, h / 6, 0.3]);
       P.b(F, 0, y0 + h - 0.08, 0, w - 0.12, 0.08, 0.3, 'wood', 0x3a2014, [0.4, 0.08, 0.3]);
-      if (o.mirror) { const M = K.body('bar_mirror', { shatter: true, stick: true }); P.b(M, 0, y0, -0.135, w - 0.12, h - 0.08, 0.02, 'glass', 0xa8bcc8, 9); }
+      if (o.mirror) { const M = K.body('bar_mirror', { shatter: true, stick: true }); P.b(M, 0, y0, -0.135, w - 0.12, h - 0.08, 0.02, 'glass', 0xa8bcc8, [0.12, 0.12, 0.02]); }
       else P.b(F, 0, y0, -0.14, w - 0.12, h - 0.08, 0.02, 'wood', 0x24140c, [0.4, h / 6, 0.02]);
       const gap = (h - 0.12) / n;
       for (let r = 0; r < n; r++) {
         const y = y0 + 0.04 + r * gap;
         // 鏡の区画はガラスの棚板(当たると割れて びんが落ちる)。左右は木の棚板(当たった所だけ欠ける)
-        if (o.mirror) { const G = K.body('bar_shelfglass', { shatter: true, stick: true }); P.b(G, 0, y, 0.01, w - 0.12, 0.02, 0.26, 'glass', 0xcfe6ec, 9); }
+        if (o.mirror) { const G = K.body('bar_shelfglass', { shatter: true, stick: true }); P.b(G, 0, y, 0.01, w - 0.12, 0.02, 0.26, 'glass', 0xcfe6ec, [0.12, 0.02, 0.13]); }
         else P.b(F, 0, y - 0.01, 0.01, w - 0.12, 0.03, 0.27, 'wood', 0x4a2a18, [0.2, 0.03, 0.27]);
         const L = K.body('bar_shelfled', { stick: true });
         P.b(L, 0, y - 0.015, 0.125, w - 0.12, 0.015, 0.015, 'led', 0xffc878, [0.4, 0.015, 0.015]);
@@ -248,7 +248,7 @@ export default {
         for (let i = 0; i < 5; i++) { const B = K.body('bar_bottle'); P.b(B, -0.24 + i * 0.12, 0.22 + r * 0.27, 0.05, 0.08, 0.08, 0.3, 'bottle', pick([0x2f5a2a, 0x7a1e22, 0xd8e8e0, 0x3a1410]), 1); }
       }
       P.b(C, 0, 1.84, 0.29, 0.6, 0.03, 0.02, 'led', 0x8ad0ff, [0.3, 0.03, 0.02]);
-      const G = K.body('bar_coolerglass', { shatter: true, stick: true }); P.b(G, 0, 0.12, 0.31, 0.6, 1.68, 0.02, 'glass', 0xbfe0f0, 9);
+      const G = K.body('bar_coolerglass', { shatter: true, stick: true }); P.b(G, 0, 0.12, 0.31, 0.6, 1.68, 0.02, 'glass', 0xbfe0f0, [0.1, 0.1, 0.02]);
       P.b(G, 0.26, 0.7, 0.335, 0.03, 0.5, 0.03, 'chrome', 0xd8dadc, [0.03, 0.25, 0.03]);
     },
     // ソファ席(革のソファ+低いテーブル)

@@ -217,19 +217,65 @@ export const Game = {
       m.s.visible = m.a === this.areaNo && this.state !== 'result';
       m.s.position.y = m.y + Math.sin(this._mT * 4) * 0.08;
     }
+    this._updateHelpMarks(dt);
+  },
+  // エリアの のこりが 2個以下になったら、▼でない のこりの物にも 小さい印(水色の ●)を出す(最後の1個を 探させない)
+  _updateHelpMarks(dt) {
+    if (!this._help) this._help = [];
+    const H = this._help, on = this.areas && this.state === 'play' && !(this.moveT > 0) && !(this.crumbleT > 0) && this.areaLeftItems(this.areaNo) > 0 && this.areaLeftItems(this.areaNo) <= 2;
+    if (!on) { for (const h of H) h.visible = false; this._helpT = 0; return; }
+    this._helpT = (this._helpT || 0) - dt;
+    if (this._helpT <= 0) {
+      this._helpT = 0.4;
+      if (!this._helpTex) {
+        const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+        g.fillStyle = '#3ef0ff'; g.strokeStyle = '#000'; g.lineWidth = 6; g.beginPath(); g.arc(32, 32, 20, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 8, 0, Math.PI * 2); g.fill();
+        this._helpTex = new THREE.CanvasTexture(c);
+      }
+      const a = this.areaNo, acc = {};
+      for (const t in World.tgTot) if (World.tgArea[t] === a && !World.tgMark[t] && World.tgTot[t] >= 4 && !World.tgSkip[t] && !World.tgDone(t)) acc[t] = { x: 0, z: 0, n: 0, y1: -1e9 };
+      for (let i = 0; i < World.N; i++) {
+        if (World.state[i] !== 0) continue;
+        const t = World.bodies[World.body[i]].tg, q = t && acc[t]; if (!q) continue;
+        q.x += World.cx[i]; q.z += World.cz[i]; q.n++; q.y1 = Math.max(q.y1, World.cy[i] + World.hy[i]);
+      }
+      let k = 0;
+      for (const t in acc) {
+        const q = acc[t]; if (!q.n) continue;
+        let sp = H[k];
+        if (!sp) { sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._helpTex, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false })); sp.renderOrder = 21; Engine.scene.add(sp); H.push(sp); }
+        sp.userData.y = q.y1 + 0.25; sp.position.set(q.x / q.n, sp.userData.y, q.z / q.n); sp.visible = true; k++;
+      }
+      for (; k < H.length; k++) H[k].visible = false;
+    }
+    const s = 0.05 * (1 + 0.25 * Math.sin(this._mT * 7));
+    for (const h of H) if (h.visible) { h.scale.set(s, s, 1); h.position.y = h.userData.y + Math.sin(this._mT * 4) * 0.05; }
   },
 
   // エリアに入ったとき: 画面に 見えない物は 数えない(縦長の画面で 左右に はみ出す物)
   _scopeArea(a) {
+    // 画面の中に 見えていて、しかも 弾が とどく(手前の物に かくれていない)物だけ 数える。▼の物は いつも数える
     const cam = Engine.camera.clone(); cam.position.copy(Engine.basePos); cam.lookAt(Engine.baseLook); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
-    const v = new THREE.Vector3();
+    const v = new THREE.Vector3(), d = new THREE.Vector3(), out = { i: -1, t: 0, point: new THREE.Vector3(), normal: new THREE.Vector3() };
+    const pick = {};   // 物ごとに かたまりを いくつか えらぶ(画面の中の物だけ)
+    for (let i = 0; i < World.N; i++) {
+      if (World.state[i] !== 0) continue;
+      const t = World.bodies[World.body[i]].tg; if (!t || World.tgArea[t] !== a || World.tgMark[t]) continue;
+      v.set(World.cx[i], World.cy[i], World.cz[i]).project(cam);
+      if (!(Math.abs(v.x) < 0.9 && v.y > -0.88 && v.y < 0.78 && v.z < 1)) continue;
+      const L = pick[t] || (pick[t] = []); L.push(i);
+    }
     for (const t in World.tgTot) {
       if (World.tgArea[t] !== a || World.tgMark[t]) continue;
-      const B = World.tgBox[t]; let seen = 0;
-      for (const [x, y, z] of [[(B[0] + B[1]) / 2, (B[2] + B[3]) / 2, (B[4] + B[5]) / 2], [B[0], B[3], (B[4] + B[5]) / 2], [B[1], B[3], (B[4] + B[5]) / 2]]) {
-        v.set(x, y, z).project(cam); if (Math.abs(v.x) < 0.92 && v.y > -0.9 && v.y < 0.8 && v.z < 1) seen++;
+      const L = pick[t]; let ok = false;
+      if (L) for (let k = 0; k < 14 && !ok; k++) {
+        const i = L[(k * 7919 + (k ? (Math.random() * L.length) | 0 : 0)) % L.length];
+        d.set(World.cx[i], World.cy[i], World.cz[i]).sub(cam.position).normalize();
+        const h = World.raycast(cam.position, d, out);
+        if (h && World.bodies[World.body[h.i]].tg === +t) ok = true;
       }
-      World.tgSkip[t] = seen === 0;
+      World.tgSkip[t] = !ok;
     }
   },
   _autoTarget() {
@@ -358,7 +404,7 @@ export const Game = {
     Fx.sparks(h.point, top === 'metal' ? 26 : 12, SPARK[top] || 0xfff0d0, { speed: 4, normal: h.normal, life: 0.35 });
     Engine.points[0].position.copy(h.point).addScaledVector(h.normal, 0.3); Engine.points[0].color.set(top === 'metal' ? 0xffa050 : 0xffe0b0); Engine.points[0].intensity = 6; Engine.points[0].distance = 4; this._flashT = 0.06;
     if (!play) return;
-    const snd = res.glass ? 'glass_big' : SND[top] || 'concrete';
+    const snd = res.glass ? 'glass_big' : res.crackGlass && top === 'glass' ? 'glass_small' : SND[top] || 'concrete';   // ガラスは 1発目 ひび(小さい音)・2発目 割れる
     Sound.play(snd, { vol: 0.9, dist, pan, minGap: 0.04 });
     if (res.lamp) { Sound.play('glass_small', { dist, pan }); Sound.play('zap', { vol: 0.7, dist, pan }); }
     if (res.byMat.screen) Sound.play('zap', { vol: 0.6, dist, pan });

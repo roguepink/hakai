@@ -45,6 +45,8 @@ export function makeKit() {
   return K;
 }
 
+// ガラスの切る大きさ: 0.1m を基本に、大きな板は 1枚 90個くらいまでに おさえる(重くしない)。w・h は板の はば・高さ
+export const gcell = (w, h, lim) => { const c = Math.max(0.1, Math.min(0.25, Math.sqrt(Math.abs(w * h) / (lim || 90)))); return [c, c, c]; };
 const pick = (a, i) => a[((i % a.length) + a.length) % a.length];
 const BOOKS = [0x6b2f2a, 0x2f4a6b, 0x7a6a3a, 0x3d5a3f, 0x8a8478, 0x4a3b5a, 0x9a8f7a, 0x5b3a2e, 0x2e3e4e];
 let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -90,8 +92,9 @@ export const PREFABS = {
         bx(mid - 0.03, y0 + 0.05, mid + 0.03, y1, fixedLo, fixedHi, 'metal', 0x9aa0a6, 9);
         for (const [a, b] of [[B[0], mid - 0.03], [mid + 0.03, B[1]]]) {
           const G = K.body('pane', { shatter: true, stick: true });
-          if (axis === 'x') K.box(G, c - 0.01, y0 + 0.05, a, c + 0.01, y1, b, 'glass', o.glass || 0xcfe6f0, 9);
-          else K.box(G, a, y0 + 0.05, c - 0.01, b, y1, c + 0.01, 'glass', o.glass || 0xcfe6f0, 9);
+          const gc = gcell(b - a, y1 - y0 - 0.05);
+          if (axis === 'x') K.box(G, c - 0.01, y0 + 0.05, a, c + 0.01, y1, b, 'glass', o.glass || 0xcfe6f0, gc);
+          else K.box(G, a, y0 + 0.05, c - 0.01, b, y1, c + 0.01, 'glass', o.glass || 0xcfe6f0, gc);
         }
       });
       // はば木(床ぎわの黒い帯)
@@ -221,7 +224,7 @@ export const PREFABS = {
     for (let r = 0; r < 4; r++) P.b(V, -0.13, 0.66 + r * 0.26, 0.31, 0.6, 0.02, 0.08, 'metal', 0x9aa0a6, [0.3, 0.02, 0.08]);
     for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { const B = K.body('can'); P.b(B, -0.38 + c * 0.1, 0.68 + r * 0.26, 0.3, 0.07, 0.15, 0.06, 'metal', pick([0xb03a2e, 0x2e6fb0, 0xe0c040, 0x3a8a4a, 0xdedede], r * 3 + c), 1); }
     P.b(V, -0.13, 1.68, 0.3, 0.6, 0.03, 0.03, 'lamp', 0xf2f6ff, [0.3, 0.03, 0.03]);
-    const G = K.body('vend-glass', { shatter: true, stick: true }); P.b(G, -0.13, 0.62, 0.37, 0.62, 1.1, 0.02, 'glass', 0xdfefff, 9);
+    const G = K.body('vend-glass', { shatter: true, stick: true }); P.b(G, -0.13, 0.62, 0.37, 0.62, 1.1, 0.02, 'glass', 0xdfefff, [0.1, 0.1, 0.02]);
     P.b(V, 0.34, 0.75, 0.275, 0.18, 0.7, 0.02, 'screen', 0xffe7a8, [0.09, 0.175, 0.02]);
     P.b(V, 0, 0.12, 0.275, 0.6, 0.25, 0.02, 'plastic', 0x111214, [0.3, 0.25, 0.02]);
   },
@@ -271,6 +274,6 @@ export const PREFABS = {
     P.b(F, 0, 0, 0, w, 0.08, 0.1, 'metal', 0x50545a, [0.4, 0.08, 0.1]);
     P.b(F, 0, h - 0.08, 0, w, 0.08, 0.1, 'metal', 0x50545a, [0.4, 0.08, 0.1]);
     for (let i = 0; i <= n; i++) P.b(F, -w / 2 + i * pw, 0.08, 0, 0.06, h - 0.16, 0.1, 'metal', 0x50545a, [0.06, (h - 0.16) / 4, 0.1]);
-    for (let i = 0; i < n; i++) { const G = K.body('pane', { shatter: true, stick: true }); P.b(G, -w / 2 + (i + 0.5) * pw, 0.08, 0, pw - 0.06, h - 0.16, 0.02, 'glass', 0xd6ecf2, 9); }
+    for (let i = 0; i < n; i++) { const G = K.body('pane', { shatter: true, stick: true }); P.b(G, -w / 2 + (i + 0.5) * pw, 0.08, 0, pw - 0.06, h - 0.16, 0.02, 'glass', 0xd6ecf2, gcell(pw - 0.06, h - 0.16)); }
   },
 };

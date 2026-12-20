@@ -2,6 +2,7 @@
 //   手前から: ガラスのショーケースと大きなつぼ → 赤い大きな輪の彫刻 → ベンチと吊りオブジェ → 大理石の積み木の塔 → 白い仕切り壁の大きな絵 → 奥の高い窓
 //   物の名前は mu_ で始める(ほかの面の物と ぶつからないように)
 const WHITE = 0xeeebe4, PLINTH = 0xe6e2da;
+const GC = [0.15, 0.15, 0.15];   // ケースのガラスの切る大きさ(細かく割れる)
 const pickc = (a, i) => a[((i % a.length) + a.length) % a.length];
 
 // 丸い輪切り 1枚 = 奥行き方向に 3本の帯(まん中が広い)で 八角形に近い円。帯は1つのかたまり(点々に見せない)
@@ -57,11 +58,11 @@ export default {
       P.b(B, 0, hb, 0, w - 0.06, 0.03, d - 0.06, 'fabric', o.cloth || 0x2a2f3a, [w / 3, 0.03, d / 2]);   // 中の 紺の布
       const G = K.body('case-glass', { shatter: true, stick: true, snd: 'glass_big' });
       const y = hb;
-      P.b(G, 0, y, d / 2 - 0.01, w, hg, 0.02, 'glass', 0xe8f4fa, 9);
-      P.b(G, 0, y, -d / 2 + 0.01, w, hg, 0.02, 'glass', 0xe8f4fa, 9);
-      P.b(G, -w / 2 + 0.01, y, 0, 0.02, hg, d - 0.04, 'glass', 0xe8f4fa, 9);
-      P.b(G, w / 2 - 0.01, y, 0, 0.02, hg, d - 0.04, 'glass', 0xe8f4fa, 9);
-      P.b(G, 0, y + hg, 0, w, 0.02, d, 'glass', 0xe8f4fa, 9);
+      P.b(G, 0, y, d / 2 - 0.01, w, hg, 0.02, 'glass', 0xe8f4fa, GC);
+      P.b(G, 0, y, -d / 2 + 0.01, w, hg, 0.02, 'glass', 0xe8f4fa, GC);
+      P.b(G, -w / 2 + 0.01, y, 0, 0.02, hg, d - 0.04, 'glass', 0xe8f4fa, GC);
+      P.b(G, w / 2 - 0.01, y, 0, 0.02, hg, d - 0.04, 'glass', 0xe8f4fa, GC);
+      P.b(G, 0, y + hg, 0, w, 0.02, d, 'glass', 0xe8f4fa, GC);
       // ガラスの角の 金属のふち(ガラスが割れると 支えを失って 落ちる)
       const E = K.body('case-edge', { stick: true, snd: 'metal' });
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.b(E, sx * (w / 2 - 0.005), y, sz * (d / 2 - 0.005), 0.022, hg + 0.02, 0.022, 'chrome', 0xc9ccd0, [0.022, hg / 2, 0.022]);
@@ -359,11 +360,11 @@ export default {
       P.b(S, 0.12, y + 0.36, 0, 0.36, 0.14, 0.28, 'plaster', BO, [0.18, 0.14, 0.28]); // 頭のてっぺん
       for (const sz of [-1, 1]) P.b(S, 0.12, y + 0.22, sz * 0.1675, 0.12, 0.1, 0.015, 'plastic', 0x2a2420, 1);   // 目の穴
       const G = K.body('skull-glass', { shatter: true, stick: true, snd: 'glass_big' });
-      P.b(G, 0, hb, d / 2 - 0.01, w, hg, 0.02, 'glass', 0xe8f4fa, 9);
-      P.b(G, 0, hb, -d / 2 + 0.01, w, hg, 0.02, 'glass', 0xe8f4fa, 9);
-      P.b(G, -w / 2 + 0.01, hb, 0, 0.02, hg, d - 0.04, 'glass', 0xe8f4fa, 9);
-      P.b(G, w / 2 - 0.01, hb, 0, 0.02, hg, d - 0.04, 'glass', 0xe8f4fa, 9);
-      P.b(G, 0, hb + hg, 0, w, 0.02, d, 'glass', 0xe8f4fa, 9);
+      P.b(G, 0, hb, d / 2 - 0.01, w, hg, 0.02, 'glass', 0xe8f4fa, GC);
+      P.b(G, 0, hb, -d / 2 + 0.01, w, hg, 0.02, 'glass', 0xe8f4fa, GC);
+      P.b(G, -w / 2 + 0.01, hb, 0, 0.02, hg, d - 0.04, 'glass', 0xe8f4fa, GC);
+      P.b(G, w / 2 - 0.01, hb, 0, 0.02, hg, d - 0.04, 'glass', 0xe8f4fa, GC);
+      P.b(G, 0, hb + hg, 0, w, 0.02, d, 'glass', 0xe8f4fa, GC);
     },
   },
   areas: [
@@ -393,7 +394,7 @@ export default {
         ['mu_frame', 3.26, -8.2, 3, { y: 1.5, w: 1.2, h: 1.4, k: 1, gold: true, free: true }],
       ] },
     // ---- エリア2: 古代の部屋(奥の壁が はじける) ----
-    { time: 29, camera: { pos: [0, 1.62, -7.6], look: [0, 1.25, -19] }, moveTime: 2.0,
+    { time: 21, camera: { pos: [0, 1.62, -7.6], look: [0, 1.25, -19] }, moveTime: 2.0,
       spot: { pos: [0, 4.0, -9.8], target: [0, 0.8, -15.5], power: 70, angle: 0.9 },
       hint: '古代の部屋だ! 石の門と つぼを こわせ',
       goal: { text: '古代の部屋を こわせ', target: 'つぼのケースと 石の門' },
