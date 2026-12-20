@@ -267,7 +267,7 @@ export default {
         ['sk_lamp', 0, -2.8, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', -1.0, -5.8, 0, { top: 5.4, len: 0.6, free: true }],
       ] },
     // ---- エリア2: 通路の奥(まっすぐ前へ) ----
-    { time: 15, camera: { pos: [0, 1.7, -6.4], look: [0, 1.9, -17] }, moveTime: 1.8,
+    { time: 20, camera: { pos: [0, 1.7, -6.4], look: [0, 1.9, -17] }, moveTime: 1.8,
       spot: { pos: [0, 5.2, -9.0], target: [0, 0.5, -15.0], power: 70 },
       hint: '通路の奥だ! コンテナを こわせ',
       goal: { text: '通路の奥を こわせ', target: 'コンテナ' },
