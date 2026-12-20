@@ -327,7 +327,7 @@ export default {
         ['pl_curtain', 0, -12.6, 0, { x0: -2.6, x1: -1.6, y0: 0, free: true }], ['pl_curtain', 0, -12.6, 0, { x0: 1.6, x1: 2.6, y0: 0, free: true }],
         ['pl_mirror', -2.6, -8.1, 1, { w: 1.5, h: 2.4, y0: 0.9, free: true }], ['pl_mirror', 2.6, -8.1, 3, { w: 1.5, h: 2.4, y0: 0.9, free: true }],
         ['pl_wallrail', -2.6, -5.8, 1, { len: 2.0, free: true }], ['pl_wallrail', 2.6, -5.8, 3, { len: 2.0, free: true }],
-        ['pl_chest', -0.95, -2.5, 0], ['pl_bars', 0.9, -2.6, 0, { rows: 3, deep: 2, free: true }],
+        ['pl_chest', -0.8, -2.75, 0], ['pl_bars', 0.78, -2.85, 0, { rows: 3, deep: 2, free: true }],
       ] },
     // エリア2: 奥の壁が はじけて 宝物庫。▼は 金の延べ棒の 大きな山と 宝箱
     { time: 10, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,

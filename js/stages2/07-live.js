@@ -41,7 +41,7 @@ export default {
   title: 'ライブハウス', sub: 'ステージを 鳴らしてこわす',
   color: '#5a2a6a', minLight: 0.62, hp: 1.36, backdrop: 'dark',
   starTime: 15,
-  camera: { pos: [0, 1.75, -2.4], look: [0, 1.85, -11], fov: 68 },
+  camera: { pos: [0, 1.7, -3.7], look: [0, 1.65, -11], fov: 68 },
   light: { sky: '#8a7ac0', ground: '#3a2c44', skyPower: 1.45, sunPower: 0.0, bg: '#050407',
     points: [{ pos: [0, 3.2, -8.2], color: '#ffd0e8', power: 30, distance: 10 }, { pos: [0, 3.4, -4.4], color: '#b0a4ff', power: 16, distance: 10 }] },
   spot: { pos: [0, 4.3, -4.6], target: [0, 0.8, -10.8], power: 100, angle: 0.95 },

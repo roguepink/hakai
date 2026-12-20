@@ -28,6 +28,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 const _v = new THREE.Vector3(), _ro = new THREE.Vector3(), _rd = new THREE.Vector3(), _ndc = new THREE.Vector2(), _v2 = new THREE.Vector3();
 const hit = { i: -1, t: 0, point: new THREE.Vector3(), normal: new THREE.Vector3() };
 const ray = new THREE.Raycaster();
+// ★ エリアを クリアする決まり: 見えている物の 何割を こわせば 次へ進めるか(▼の物は いつも ぜんぶ)。ここ1か所で 変える
+const CLEAR_ITEMS = 0.8;
 const SPARK = { metal: 0xffb066, glass: 0xffffff, lamp: 0xffffff, screen: 0x9fd0ff, led: 0x9fffb0 };
 const SND = { plaster: 'concrete', concrete: 'concrete', ceil: 'concrete', wood: 'wood', metal: 'metal', plastic: 'plastic', fabric: 'soft', paper: 'paper', carpet: 'debris', glass: 'glass_big', lamp: 'glass_small', screen: 'tv_break', led: 'zap',
   marble: 'marble_crack', stone: 'concrete', gold: 'gold_clang', chrome: 'metal', paint: 'car_crush', rubber: 'soft', ceramic: 'ceramic_break', bottle: 'bottle_break', neon: 'neon' };
@@ -307,8 +309,8 @@ export const Game = {
   },
 
   // ---------- エリア ----------
-  // エリアの目標 = 物を 何個 こわすか(物ぜんぶの goal.items 割・ふつうは 9割)。▼の物は ぜんぶ
-  areaNeed(a) { const A = this.areas[a] || {}, all = World.targetsAll(a, true); return Math.max(1, Math.ceil(all * ((A.goal && A.goal.items) || 0.9))); },
+  // エリアの目標 = 見えている物の CLEAR_ITEMS 割を こわす(面で goal.items を それより低く書いたら そちら)。▼の物は ぜんぶ
+  areaNeed(a) { const A = this.areas[a] || {}, all = World.targetsAll(a, true); return Math.max(1, Math.ceil(all * Math.min(CLEAR_ITEMS, (A.goal && A.goal.items) || 1) - 1e-6)); },
   areaLeftItems(a) { const all = World.targetsAll(a, true), left = World.targetsLeft(a, true); return Math.max(0, this.areaNeed(a) - (all - left)); },
   areaProgress() { const a = this.areaNo, need = this.areaNeed(a); return Math.min(1, (need - this.areaLeftItems(a)) / need); },
   goalText() {
@@ -325,8 +327,18 @@ export const Game = {
     if (this.areaLeftItems(a) > 0 || World.targetsLeft(a) > 0) return;
     // ほぼ ぜんぶ こわした → のこりが まるごと くずれ落ちる(見せ場)→ 壁が はじけて 次へ
     this.crumbleT = 1.5; Input.enabled = false; Input.clear();
-    World.collapseArea(a, Engine.basePos); Engine.shake(1.0); Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.7 });
+    World.collapseArea(a, Engine.basePos); Engine.shake(1.5); Fx.flash(0.45); Engine.slowMo(0.6, 0.45, true); this._crumbleDust(a); Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.7 });
     UI.big(this.areas.length > 1 && a + 1 < this.areas.length ? 'エリア クリア!' : 'ぜんぶ こわした!', '', 1.4);
+  },
+  // 部屋が くずれるとき: エリアの あちこちから 大きな ほこりと 火花
+  _crumbleDust(a) {
+    const P = [];
+    for (let k = 0; k < 400 && P.length < 9; k++) { const i = (Math.random() * World.N) | 0; if (World.areaOf[i] === a && World.cnt[i]) P.push(i); }
+    for (const i of P) {
+      _v.set(World.cx[i], World.cy[i], World.cz[i]);
+      Dust.puff(_v, 10, { color: (MAT[World.mat[i]] || MAT.plaster).dust, size: 0.9, alpha: 0.55, life: 3.0, spread: 0.8, speed: 1.4, up: 0.6 });
+      Fx.sparks(_v, 10, 0xffd8a0, { speed: 5, life: 0.5 });
+    }
   },
   _afterCrumble() {
     const a = this.areaNo;
@@ -351,7 +363,7 @@ export const Game = {
     const c = Object.assign({}, this.stage.camera, N.camera);
     this._camTo = { p: new Engine.basePos.constructor().fromArray(c.pos), l: new Engine.baseLook.constructor().fromArray(c.look) };
     Input.enabled = false; Input.clear();
-    setTimeout(() => { if (World.openTo(this.areaNo, this._camFrom.p)) { Engine.shake(0.7); Sound.play('wall_burst', { vol: 1 }); } }, 350);
+    setTimeout(() => { if (World.openTo(this.areaNo, this._camFrom.p)) { Engine.shake(1.0); Fx.flash(0.3); Sound.play('wall_burst', { vol: 1 }); } }, 350);
     if (N.spot) { const s = N.spot; this._spotTo = s; }
   },
   _moveStep(dt) {
@@ -445,14 +457,13 @@ export const Game = {
     if (res.pillar) Sound.play('pillar_crack', { vol: 0.9, dist, pan, minGap: 0.2 });
     if (res.rack) Sound.play('electric_big', { vol: 0.7, dist, pan, minGap: 0.3 });
     if (res.n >= 6) Sound.play('debris', { vol: 0.45, dist: dist + 2, pan, minGap: 0.15 });
-    Engine.shake(Math.min(0.5, res.n * 0.025));
+    Engine.shake(Math.min(0.6, 0.07 + res.n * 0.03));   // 1発ごとの 手ごたえ(欠けただけでも 少し ゆれる)
     if (res.n >= 8 || res.glass) Engine.hitStop(0.035);
     if (res.glassCrack) { const g = res.glassCrack; Fx.glassCrack(_v.set(g.x, g.y, g.z), _v2.set(g.nx, g.ny, g.nz), g.size, g.ci); }
     const sc = Score.onDestroy({ pts: res.pts, countAs: 0 }, false);
-    // ガラスに当たったときは 点数の字を 小さく・横へずらす(ひびや 割れる所に 重ねない)
+    // ガラスに当たったときは 点数の字を 出さない(ひびや 細かく割れる所に 字を 重ねない。点数は 入る)
     const isGlass = top === 'glass' && (res.glass || res.crackGlass);
-    if (isGlass) UI.float(sx + (sx < Engine.w / 2 ? 70 : -70) * Engine.s, sy + 34 * Engine.s, '+' + sc.pts, 'small');
-    else UI.float(sx, sy - 30 * Engine.s, '+' + sc.pts, res.n >= 10 ? 'big' : '');
+    if (!isGlass) UI.float(sx, sy - 30 * Engine.s, '+' + sc.pts, res.n >= 10 ? 'big' : '');
     if (sc.combo % 50 === 0) { if (UI.comboBig(sc.combo)) Audio.play('comboBig'); }   // 大きなコンボの字は 50ごとだけ(画面をふさがない)
     if (this.timeLeft < 0.8 && !this.finalSlow) { this.finalSlow = true; Engine.slowMo(0.7, 0.3, true); Audio.setSlow(true); }
   },

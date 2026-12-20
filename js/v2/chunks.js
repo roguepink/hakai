@@ -352,7 +352,7 @@ export const World = {
       // 体力が残っていれば ひびが入って 欠けるだけ(すぐには こわれない)
       if (this.state[i] === ST_STATIC) {   // 真ん中は 2、まわりは 1 だけ体力を減らす
         const dmg = (i === opt.hit || d < r * 0.35) ? 2 : 1;
-        if (this.hp[i] > dmg) { this.hp[i] -= dmg; this._crack(i, p, n, res, k < 3); continue; }
+        if (this.hp[i] > dmg) { this.hp[i] -= dmg; this._crack(i, p, n, res, k < 4); continue; }
       }
       const st = (MAT[mat] || MAT.plaster).st;   // 壁・柱・天井・床は 割れて ばらばらの大きさの破片になる(大きな箱のまま飛ばない)
       const core = st || d < r * (opt.core || 0.55) || this.state[i] === ST_RUBBLE || mat === 'lamp' || mat === 'screen' || mat === 'led';
@@ -361,7 +361,7 @@ export const World = {
       else {
         // はじけ飛ぶ: 面の向き + 外向き + 少し上
         _v.set(this.cx[i] - p.x, this.cy[i] - p.y, this.cz[i] - p.z); const L = _v.length() || 1; _v.multiplyScalar(1 / L);
-        const pw = (opt.power || 1) * (1.8 + Math.random() * 2.2) / Math.max(0.6, (MAT[mat] || MAT.plaster).heavy);
+        const pw = (opt.power || 1) * (2.1 + Math.random() * 2.6) / Math.max(0.6, (MAT[mat] || MAT.plaster).heavy);
         this._toDyn(i, (n.x * 1.1 + _v.x) * pw, (n.y * 1.1 + _v.y) * pw + 1.2, (n.z * 1.1 + _v.z) * pw, 9);
       }
     }
@@ -377,7 +377,7 @@ export const World = {
     for (let c = 0; c < 3; c++) this.col[i * 3 + c] *= 0.8;
     const m = this.groupMesh[this.grpOf[i]]; _c.setRGB(this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]); m.setColorAt(this.slot[i], _c); m.instanceColor.needsUpdate = true;
     if (!chips) return;
-    const cnt = M.st ? 3 : 2, isGlass = mat === 'screen';
+    const cnt = M.st ? 4 : 3, isGlass = mat === 'screen';   // 1発ごとに かけらを 多めに(手ごたえ)
     for (let k = 0; k < cnt; k++) {
       _w.set(Math.max(this.cx[i] - this.hx[i], Math.min(p.x, this.cx[i] + this.hx[i])), Math.max(this.cy[i] - this.hy[i], Math.min(p.y, this.cy[i] + this.hy[i])), Math.max(this.cz[i] - this.hz[i], Math.min(p.z, this.cz[i] + this.hz[i])));
       const sp = 1.5 + Math.random() * 3, s = 0.02 + Math.random() * 0.05;
@@ -600,8 +600,8 @@ export const World = {
       if (this.state[i] !== ST_STATIC || this.areaOf[i] !== a) continue;
       const b = this.bodies[this.body[i]];
       if (b.fixed || b.opensTo != null || !this.cnt[i]) continue;
-      if (Math.random() < 0.5) { this.state[i] = ST_GONE; this._hide(i); if (this.cnt[i]) this._gone(i); if (this.events && this.events.onPoof && Math.random() < 0.12) this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
-      else { const dx = this.cx[i] - from.x, dz = this.cz[i] - from.z, L = Math.hypot(dx, dz) || 1; this._toDyn(i, dx / L * Math.random() * 2, Math.random() * 1.5, dz / L * Math.random() * 2, 4); }
+      if (Math.random() < 0.4) { this.state[i] = ST_GONE; this._hide(i); if (this.cnt[i]) this._gone(i); if (this.events && this.events.onPoof && Math.random() < 0.3) this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
+      else { const dx = this.cx[i] - from.x, dz = this.cz[i] - from.z, L = Math.hypot(dx, dz) || 1; const k = 1.5 + Math.random() * 2.5; this._toDyn(i, dx / L * k + (Math.random() - 0.5) * 1.5, 1 + Math.random() * 2.5, dz / L * k + (Math.random() - 0.5) * 1.5, 8); }
       n++;
     }
     if (n) this.dirty = true;
@@ -615,8 +615,8 @@ export const World = {
       const b = this.bodies[this.body[i]]; if (b.opensTo !== a) continue;
       const dx = this.cx[i] - from.x, dz = this.cz[i] - from.z, L = Math.hypot(dx, dz) || 1;
       // 全部 ほこりになって消える(手前に 大きい破片を 残さない)
-      if (true) { this.state[i] = ST_GONE; this._hide(i); if (this.events && this.events.onPoof && Math.random() < 0.45) this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
-      else this._toDyn(i, dx / L * (5 + Math.random() * 4), 0.5 + Math.random() * 1.5, dz / L * (5 + Math.random() * 4), 6);
+      if (Math.random() > 0.3) { this.state[i] = ST_GONE; this._hide(i); if (this.events && this.events.onPoof && Math.random() < 0.45) this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
+      else this._toDyn(i, dx / L * (6 + Math.random() * 6), 1 + Math.random() * 3, dz / L * (6 + Math.random() * 6), 10);
       n++;
     }
     if (n) this.dirty = true;
