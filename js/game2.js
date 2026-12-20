@@ -128,8 +128,8 @@ export const Game = {
       for (const it of A.items || []) K.add(it[0], it[1], it[2], it[3] || 0, it[4] || {});
     });
     this.areas = areas;
-    this._makeMarks();
     World.load(K);
+    this._makeMarks();
     Engine.setCamera(Object.assign({}, st.camera, areas[0].camera)); Engine.setLight(st.light);
     Engine.camera.near = (st.camera && st.camera.near) || 0.45; Engine.camera.updateProjectionMatrix();   // 目の前まで飛んできた破片で 画面がふさがらないように
     const s = st.spot || {}; this.spot.position.fromArray(s.pos || [0, 3, -5]); this.spot.target.position.fromArray(s.target || [0, 0, -6]);
@@ -202,8 +202,8 @@ export const Game = {
       b.x0 = Math.min(b.x0, World.cx[i]); b.x1 = Math.max(b.x1, World.cx[i]); b.z0 = Math.min(b.z0, World.cz[i]); b.z1 = Math.max(b.z1, World.cz[i]); b.y1 = Math.max(b.y1, World.cy[i] + World.hy[i]);
     }
     for (const t in box) {
-      const b = box[t], sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._markTex, depthTest: false, transparent: true }));
-      sp.scale.set(0.32, 0.32, 1); sp.renderOrder = 20; sp.position.set((b.x0 + b.x1) / 2, b.y1 + 0.35, (b.z0 + b.z1) / 2);
+      const b = box[t], sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._markTex, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
+      sp.scale.set(0.075, 0.075, 1); sp.renderOrder = 20; sp.position.set((b.x0 + b.x1) / 2, b.y1 + 0.35, (b.z0 + b.z1) / 2);
       Engine.scene.add(sp); this.marks.push({ s: sp, t: +t, y: sp.position.y, a: World.tgArea[t] });
     }
   },
@@ -213,9 +213,9 @@ export const Game = {
     for (const m of this.marks) {
       const done = World.tgGone[m.t] >= World.tgTot[m.t] * World.tgPct[m.t];
       if (done && !m.done) { m.done = true; m.k = 1; Audio.play('star'); }
-      if (m.done) { m.k -= dt * 3; m.s.scale.setScalar(Math.max(0, 0.32 * (1 + (1 - m.k)))); m.s.material.opacity = Math.max(0, m.k); m.s.visible = m.k > 0; continue; }
+      if (m.done) { m.k -= dt * 3; m.s.scale.setScalar(Math.max(0, 0.075 * (1 + (1 - m.k)))); m.s.material.opacity = Math.max(0, m.k); m.s.visible = m.k > 0; continue; }
       m.s.visible = m.a === this.areaNo && this.state !== 'result';
-      m.s.position.y = m.y + Math.sin(this._mT * 4) * 0.06;
+      m.s.position.y = m.y + Math.sin(this._mT * 4) * 0.08;
     }
   },
 

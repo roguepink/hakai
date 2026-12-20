@@ -91,6 +91,39 @@ export default {
       P.b(F, 0, 1.28, 0.035, 0.9, 1.1, 0.01, 'paint', 0x4a3a30, [0.3, 0.37, 0.01]);
       P.b(F, 0, 1.6, 0.04, 0.34, 0.4, 0.01, 'paint', 0xd8b09a, [0.34, 0.4, 0.01]);
     },
+    // 社長室の奥の壁の 木の羽目板(縦の板・金の細い線)
+    of_panels(K, P) {
+      const W = K.body('of_panels', { stick: true });
+      for (let i = 0; i < 16; i++) P.b(W, -3.75 + i * 0.5, 0.1, 0, 0.48, 2.9, 0.04, 'wood', i % 2 ? 0x5a3624 : 0x633c28, [0.48, 0.42, 0.04]);
+      P.b(W, 0, 0.95, 0.03, 8, 0.03, 0.02, 'chrome', 0xc8a040, [0.5, 0.03, 0.02]);
+      P.b(W, 0, 2.95, 0.02, 8, 0.12, 0.06, 'wood', 0x3e2418, [0.5, 0.12, 0.06]);
+    },
+    // 机の下の じゅうたん(模様)
+    of_rug(K, P) {
+      const R = K.body('of_rug', { cnt: false });
+      P.b(R, 0, 0, 0, 4.2, 0.02, 3.0, 'carpet', 0x2a3a5a, [0.35, 0.02, 0.3]);
+      P.b(R, 0, 0.02, 0, 3.8, 0.004, 2.6, 'carpet', 0xb89a5a, [0.38, 0.004, 0.26]);
+      P.b(R, 0, 0.024, 0, 3.6, 0.004, 2.4, 'carpet', 0x2a3a5a, [0.36, 0.004, 0.24]);
+    },
+    // 大きい植木(陶器のはち・葉を何段も)
+    of_plant(K, P) {
+      const Pt = K.body('of_pot', { snd: 'ceramic_break' }); P.b(Pt, 0, 0, 0, 0.44, 0.5, 0.44, 'marble', 0xe8e4dc, [0.22, 0.25, 0.22]);
+      P.b(Pt, 0, 0.5, 0, 0.5, 0.05, 0.5, 'marble', 0xd8d2c6, [0.25, 0.05, 0.25]);
+      const L = K.body('of_leaf');
+      P.b(L, 0, 0.55, 0, 0.07, 1.36, 0.07, 'wood', 0x4a3a22, [0.07, 0.34, 0.07]);
+      for (let k = 0; k < 5; k++) { const y = 0.9 + k * 0.22, r = 0.7 - Math.abs(k - 1.5) * 0.14; for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2 + k * 0.6; P.b(L, Math.cos(a) * r * 0.3, y, Math.sin(a) * r * 0.3, r * 0.55, 0.08, r * 0.55, 'plastic', k % 2 ? 0x2e6a32 : 0x3c7f3a, [r * 0.28, 0.08, r * 0.28]); } }
+    },
+    // トロフィーの棚(ガラス戸・金のカップ)
+    of_trophy(K, P) {
+      const C = K.body('of_trophycab'); P.b(C, 0, 0, 0, 1.4, 1.9, 0.45, 'wood', 0x3e2418, [0.35, 0.32, 0.45]);
+      for (let r = 0; r < 3; r++) { P.b(C, 0, 0.5 + r * 0.45, 0.02, 1.3, 0.03, 0.4, 'wood', 0x5a3624, [0.33, 0.03, 0.4]); for (let k = 0; k < 3; k++) { const T = K.body('of_cup', { snd: 'gold_clang' }); P.b(T, -0.4 + k * 0.4, 0.53 + r * 0.45, 0.02, 0.1, 0.06, 0.1, 'chrome', 0xd8b24a, 1); P.b(T, -0.4 + k * 0.4, 0.59 + r * 0.45, 0.02, 0.04, 0.1, 0.04, 'chrome', 0xd8b24a, 1); P.b(T, -0.4 + k * 0.4, 0.69 + r * 0.45, 0.02, 0.14, 0.14, 0.14, 'chrome', 0xe0bc52, [0.07, 0.07, 0.07]); } }
+      const G = K.body('of_trophyglass', { shatter: true, stick: true, once: 'glass_fine' }); P.b(G, 0, 0.1, 0.235, 1.3, 1.7, 0.012, 'glass', 0xcfe4f0, [0.1, 0.12, 0.012]);
+    },
+    // サーバー室の床の 穴あき板(冷たい風が出る)
+    of_floorvent(K, P) {
+      const V = K.body('of_vent', { cnt: false });
+      for (let i = 0; i < 4; i++) P.b(V, 0, 0, -1.2 + i * 0.8, 0.6, 0.012, 0.6, 'metal', 0x8a9096, [0.1, 0.012, 0.1]);
+    },
   },
   areas: [
     // ---- エリア1: オフィス(机の島・自動販売機・コピー機)----
@@ -121,7 +154,7 @@ export default {
       room: { x0: -4, x1: 4, zf: -9.3, zb: -16.3, h: 3.3, wall: 0x8a6a52, skip: ['R'], baseColor: 0x2a1a12,
         floor: { mat: 'carpet', colors: [0x5a1a1e, 0x521820], tile: 0.7 },
         windowsL: [[-14.6, -12.0]], windowsB: [[-3.4, -0.6], [0.6, 3.4]],
-        pillarX: [-2.3, 2.3], pillarZ: [-15.6], lampX: [-1.15, 1.15], lampZ: [-11.0, -14.0], lampColor: 0xffe6b8 },
+        pillarX: [-2.3, 2.3], pillarZ: [-9.95, -15.6], lampX: [-1.15, 1.15], lampZ: [-11.0, -14.0], lampColor: 0xffe6b8 },
       items: [
         ['of_ceoDesk', 0, -13.0, 0], ['of_ceoChair', 0, -14.2, 0],
         ['of_safe', -1.75, -15.5, 0, { target: 0.55 }], ['of_safe', 1.75, -15.5, 0, { target: 0.55, w: 0.7, h: 1.0 }],
@@ -129,7 +162,9 @@ export default {
         ['bookshelf', -3.8, -11.2, 1, { w: 1.2 }], ['bookshelf', -3.8, -12.5, 1, { w: 1.2 }],
         ['of_tank', -3.4, -14.3, 1],
         ['sofa', 2.2, -10.8, 2], ['table', 2.2, -11.9, 0, { w: 1.2, d: 0.6 }],
-        ['tv', 3.2, -14.0, 3],
+        ['tv', -3.2, -15.6, 1],
+        ['of_panels', 0, -16.27, 0], ['of_rug', 0, -12.6, 0],
+        ['of_plant', -3.3, -9.95, 0], ['of_plant', 3.3, -15.7, 0], ['of_trophy', 3.55, -10.1, 3],
       ] },
     // ---- エリア3: サーバー室(右の壁の向こう)----
     { time: 16, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
@@ -146,7 +181,7 @@ export default {
         ['of_server', 11.4, -11.0, 3, { h: 2.3 }], ['of_server', 11.4, -12.0, 3, { h: 2.3 }], ['of_server', 11.4, -13.6, 3, { h: 2.3 }], ['of_server', 11.4, -14.6, 3, { h: 2.3 }],
         ['of_ups', 6.6, -10.2, 3], ['of_ups', 6.6, -15.4, 3],
         ['of_tray', 9.5, -12.8, 0, { len: 6.4 }],
-        ['boxes', 6.4, -13.0, 3, { n: 3 }],
+        ['boxes', 6.2, -15.6, 3, { n: 3 }], ['of_floorvent', 7.6, -12.8, 0],
       ] },
   ],
 };

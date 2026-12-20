@@ -569,8 +569,9 @@ export const World = {
       if (this.state[i] !== ST_STATIC) continue;
       const b = this.bodies[this.body[i]]; if (b.opensTo !== a) continue;
       const dx = this.cx[i] - from.x, dz = this.cz[i] - from.z, L = Math.hypot(dx, dz) || 1;
-      if (Math.random() < 0.55) { this.state[i] = ST_GONE; this._hide(i); if (this.events && this.events.onPoof) this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
-      else this._toDyn(i, dx / L * (3 + Math.random() * 4), 1 + Math.random() * 2, dz / L * (3 + Math.random() * 4), 6);
+      // 全部 ほこりになって消える(手前に 大きい破片を 残さない)
+      if (true) { this.state[i] = ST_GONE; this._hide(i); if (this.events && this.events.onPoof && Math.random() < 0.45) this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
+      else this._toDyn(i, dx / L * (5 + Math.random() * 4), 0.5 + Math.random() * 1.5, dz / L * (5 + Math.random() * 4), 6);
       n++;
     }
     if (n) this.dirty = true;
