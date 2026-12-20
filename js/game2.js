@@ -200,13 +200,14 @@ export const Game = {
     const box = {};
     for (let i = 0; i < World.N; i++) {
       const t = World.bodies[World.body[i]].tg; if (!t || !World.tgMark[t]) continue;
-      const b = box[t] || (box[t] = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y1: -1e9, off: World.bodies[World.body[i]].markOff });   // off = ▼を ずらす [x, y, z](となりの▼と 重なるとき)
+      const b = box[t] || (box[t] = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y0: 1e9, y1: -1e9, off: World.bodies[World.body[i]].markOff });   // off = ▼を ずらす [x, y, z](となりの▼と 重なるとき)
+      b.y0 = Math.min(b.y0, World.cy[i] - World.hy[i]);
       b.x0 = Math.min(b.x0, World.cx[i]); b.x1 = Math.max(b.x1, World.cx[i]); b.z0 = Math.min(b.z0, World.cz[i]); b.z1 = Math.max(b.z1, World.cz[i]); b.y1 = Math.max(b.y1, World.cy[i] + World.hy[i]);
     }
     for (const t in box) {
       const b = box[t], sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._markTex, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
       sp.scale.set(0.075, 0.075, 1); sp.renderOrder = 20; const o = b.off || [0, 0, 0]; sp.position.set((b.x0 + b.x1) / 2 + o[0], b.y1 + 0.35 + o[1], (b.z0 + b.z1) / 2 + o[2]);
-      Engine.scene.add(sp); this.marks.push({ s: sp, t: +t, y: sp.position.y, a: World.tgArea[t] });
+      Engine.scene.add(sp); this.marks.push({ s: sp, t: +t, y: sp.position.y, y0: b.y0 + 0.15 + o[1], a: World.tgArea[t] });
     }
   },
   _updateMarks(dt) {
@@ -218,8 +219,19 @@ export const Game = {
       if (m.done) { m.k -= dt * 3; m.s.scale.setScalar(Math.max(0, 0.075 * (1 + (1 - m.k)))); m.s.material.opacity = Math.max(0, m.k); m.s.visible = m.k > 0; continue; }
       m.s.visible = m.a === this.areaNo && this.state !== 'result';
       m.s.position.y = m.y + Math.sin(this._mT * 4) * 0.08;
+      if (m.s.visible) this._keepMarkBelowBar(m);
     }
     this._updateHelpMarks(dt);
+  },
+  // ▼が 上の 時計や「どこでも タップ」の 帯に かくれないように: 高すぎるときは 物の 上に 下ろす(▼は 物の 前に 描く)
+  _keepMarkBelowBar(m) {
+    const cam = Engine.camera, lim = Engine.s * 212, bob = Math.sin(this._mT * 4) * 0.08;
+    const sy = (y) => { _v.set(m.s.position.x, y, m.s.position.z).project(cam); return (1 - _v.y) / 2 * Engine.h; };
+    if (_v.set(m.s.position.x, m.s.position.y, m.s.position.z).project(cam).z > 1 || sy(m.s.position.y) >= lim) return;
+    let lo = m.y0, hi = m.y;   // lo = 物の 下のほう(ここまでは 下ろしてよい)
+    if (sy(lo) < lim) { m.s.position.y = lo + bob * 0.5; return; }
+    for (let k = 0; k < 10; k++) { const mid = (lo + hi) / 2; if (sy(mid) >= lim) lo = mid; else hi = mid; }
+    m.s.position.y = lo + bob * 0.5;
   },
   // エリアの のこりが 3個以下になったら、▼でない のこりの物にも 小さい印(水色の ●)を出す(最後の1個を 探させない)
   _updateHelpMarks(dt) {
@@ -370,7 +382,13 @@ export const Game = {
     this.moveT += dt;
     const k = Math.min(1, this.moveT / this.moveDur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     Engine.basePos.lerpVectors(this._camFrom.p, this._camTo.p, e);
-    Engine.baseLook.lerpVectors(this._camFrom.l, this._camTo.l, e);
+    // 向きは 角度で まわす(見る点を まっすぐ 動かすと ふり返るとき 上や 下を 向いて 何もない所が 見える)
+    const ang = (p, l) => { const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, h = Math.hypot(dx, dz); return [Math.atan2(dx, dz), Math.atan2(dy, h), Math.hypot(h, dy)]; };
+    const A0 = ang(this._camFrom.p, this._camFrom.l), A1 = ang(this._camTo.p, this._camTo.l);
+    let dy = A1[0] - A0[0]; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    const yaw = A0[0] + dy * e, pit = A0[1] + (A1[1] - A0[1]) * e, L = A0[2] + (A1[2] - A0[2]) * e;
+    Engine.baseLook.set(Engine.basePos.x + Math.sin(yaw) * Math.cos(pit) * L, Engine.basePos.y + Math.sin(pit) * L, Engine.basePos.z + Math.cos(yaw) * Math.cos(pit) * L);
+    if (k >= 1) Engine.baseLook.copy(this._camTo.l);
     if (k >= 1) {
       this.moveT = 0; Input.enabled = true; Input.clear(); this._scopeArea(this.areaNo);
       if (this._spotTo) { const s = this._spotTo; this.spot.position.fromArray(s.pos); this.spot.target.position.fromArray(s.target); if (s.power) { this.spotBase = s.power; } this._spotTo = null; }

@@ -81,7 +81,9 @@ def main():
                     page.screenshot(path=jpg, type="jpeg", quality=82, scale="css")
                     st = page.evaluate("window.__stats ? JSON.stringify(window.__stats) : 'no stats'")
                     print(f"shot {jpg}  {st}")
-            n = 0 if a.at else max(1, a.shots)
+            n = 0 if (a.at or a.shots == 0) else max(1, a.shots)
+            if not a.at and a.shots == 0:
+                page.wait_for_timeout(int(a.secs * 1000))   # 写真なしで 待つだけ
             for i in range(n):
                 page.wait_for_timeout(int(a.secs * 1000 / n))
                 png = f"{out}-{i + 1}.png"

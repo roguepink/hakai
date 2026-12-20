@@ -49,6 +49,7 @@ const GSPEC = {
 };
 // 状態
 const ST_STATIC = 0, ST_DYN = 1, ST_RUBBLE = 2, ST_GONE = 3;
+const SHELL = /^(wall[LRBF](-sill|-base)?|pane|slab|joist|beam|pillar|lamp)$/;   // 部屋の から(エリアを クリアしても くずさない)
 const GX0 = -26, GZ0 = -46, GC = 0.5, GW = 104, GD = 112;   // x -26〜26・z -46〜10   // 床の升目(落ちる物の着地を速く探す)
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
@@ -114,7 +115,7 @@ export const World = {
     this.ox = F(N); this.oy = F(N); this.oz = F(N); this.ux = F(N); this.uy = F(N); this.uz = F(N);
     this.state = new Uint8Array(N); this.body = new Int32Array(N); this.mat = new Array(N); this.slot = new Int32Array(N);
     this.anchor = new Uint8Array(N); this.cnt = new Uint8Array(N); this.hp = new Uint8Array(N); this.slack = new Float32Array(N); this.col = new Float32Array(N * 3); this.grpOf = new Array(N);
-    this.total = 0; this.destroyed = 0; this.lampsTotal = 0; this._rq = [];
+    this.total = 0; this.destroyed = 0; this.lampsTotal = 0; this._rq = []; this._rub = []; this._rubK = 0;
     this.areaOf = new Uint8Array(N); this.counted = new Uint8Array(N); this.atot = new Int32Array(16); this.adest = new Int32Array(16);   // エリアごとの数
     for (const b of this.bodies) { b.tot = 0; b.gone = 0; }
     this.tgTot = {}; this.tgGone = {}; this.tgArea = {}; this.tgPct = {}; this.tgMark = {}; this.tgSkip = {}; this.tgBox = {}; this.tgHard = {};
@@ -548,11 +549,29 @@ export const World = {
       if (d.rest > 0.25) {   // 止まった: がれきになる(撃てる・上に物が積もる)
         this.state[i] = ST_RUBBLE; this._gridAdd(i);
         (this._rq || (this._rq = []))[i] = d.q;
+        (this._rub || (this._rub = [])).push(i);
         this.dyn.splice(k, 1);
       }
     }
+    this._resettle();
     this._stepFrags(this.frags, dt, false);
     this._stepFrags(this.shards, dt, true);
+  },
+  // がれきの 下の物が 消えたら もう一度 落とす(宙に 浮いたまま 残さない)。1コマに 少しずつ 調べる
+  _resettle() {
+    const R = this._rub; if (!R || !R.length) return;
+    for (let n = Math.min(R.length, 160); n > 0; n--) {
+      if (this._rubK >= R.length) this._rubK = 0;
+      const k = this._rubK, i = R[k];
+      if (this.state[i] !== ST_RUBBLE) { R[k] = R[R.length - 1]; R.pop(); continue; }
+      this._rubK++;
+      const bottom = this.cy[i] - this.hy[i]; if (bottom < 0.06) continue;
+      const g = this._groundAt(this.cx[i] - this.hx[i] * 0.6, this.cz[i] - this.hz[i] * 0.6, this.cx[i] + this.hx[i] * 0.6, this.cz[i] + this.hz[i] * 0.6, bottom + 0.02, i);
+      if (g > bottom - 0.08) continue;
+      this.state[i] = ST_DYN;
+      const d = this._dynRec(i); d.p.set(this.cx[i], this.cy[i], this.cz[i]); d.v.set(0, -0.2, 0); if (this._rq[i]) d.q.copy(this._rq[i]);
+      d.w.set((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2); d.rest = 0; d.t = 0; d.bounces = 2;
+    }
   },
   _stepFrags(o, dt, glass) {
     if (!o.any) return;
@@ -601,7 +620,7 @@ export const World = {
     for (let i = 0; i < this.N; i++) {
       if (this.state[i] !== ST_STATIC || this.areaOf[i] !== a) continue;
       const b = this.bodies[this.body[i]];
-      if (b.fixed || b.opensTo != null || !this.cnt[i]) continue;
+      if (b.fixed || b.opensTo != null || !this.cnt[i] || SHELL.test(b.name)) continue;   // 部屋の かべ・天井・柱は のこす(次の部屋から ふり返っても 何もない所が 見えない)
       if (Math.random() < 0.4) { this.state[i] = ST_GONE; this._hide(i); if (this.cnt[i]) this._gone(i); if (this.events && this.events.onPoof && Math.random() < 0.3) this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
       else { const dx = this.cx[i] - from.x, dz = this.cz[i] - from.z, L = Math.hypot(dx, dz) || 1; const k = 1.5 + Math.random() * 2.5; this._toDyn(i, dx / L * k + (Math.random() - 0.5) * 1.5, 1 + Math.random() * 2.5, dz / L * k + (Math.random() - 0.5) * 1.5, 8); }
       n++;

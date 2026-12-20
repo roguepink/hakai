@@ -53,7 +53,7 @@ export default {
   title: 'ボウリング場', sub: 'ピンも レーンも',
   color: '#2a3a6a', minLight: 0.45, hp: 1.42, backdrop: 'night',
   starTime: 15,
-  camera: { pos: [0, 1.5, -4.9], look: [0, 0.85, -11], fov: 66 },
+  camera: { pos: [0, 1.3, -6.0], look: [0, 1.05, -11.5], fov: 66 },   // レーンの上まで 前に出て ピンと 点数の板を 大きく(手前に ころがる ボール)
   light: { sky: '#7a7ac8', ground: '#3a2a5a', skyPower: 0.95, sunPower: 0.0, bg: '#06060e',
     points: [{ pos: [0, 2.2, -8.6], color: '#eef2ff', power: 16, distance: 7 }, { pos: [3.0, 2.6, -16.2], color: '#ffc8f0', power: 10, distance: 9 }] },
   spot: { pos: [0, 3.3, -5.6], target: [0, 0, -10.2], power: 75, angle: 0.95 },
@@ -62,6 +62,15 @@ export default {
   props: {
     // レーン1本(木の板・ファウルライン・矢じるし・ピンの台・両側のみぞ・ピン10本)
     //   板は 'marble'(つやのある 塗った板)。木('wood')だと 撃ったときの 茶色い ほこりが レーンの上で 黒い丸いしみに 見えた
+    // レーンの上を ころがる ボール(うすい 板を 重ねて 丸く見せる・少し まだら)。顔に 見える 穴は つけない
+    bw_ball(K, P, o) {
+      const B = K.body('bw_ball', { snd: 'metal' }), r = o.r || 0.12, y = 0.06, c = o.c || 0x2a3a9a, c2 = o.c2 || 0x4a5ac0, n = 7, h = 2 * r / n;
+      for (let k = 0; k < n; k++) {
+        const yc = -r + (k + 0.5) * h, w = 2 * Math.sqrt(Math.max(0, r * r - yc * yc)) * 0.98 + 0.02;
+        P.b(B, 0, y + k * h - (k ? 0.012 : 0), 0, w, h + (k ? 0.012 : 0), w, 'paint', k % 3 === 1 ? c2 : c, 1);
+        if (w > r) P.b(B, 0, y + k * h - (k ? 0.012 : 0), 0, w * 1.12, h + (k ? 0.012 : 0), w * 0.6, 'paint', c, 1);
+      }
+    },
     bw_lane(K, P, o) {
       const L = K.body('bw_lanewood'), x0 = -0.53;
       P.b(L, 0, 0, FOUL - 0.03, 1.06, 0.06, 0.06, 'plastic', 0x111114, [0.265, 0.06, 0.06]);
@@ -383,6 +392,7 @@ export default {
         ['bw_fascia', LANES[0], 0, 0, { n: 0 }], ['bw_fascia', LANES[1], 0, 0, { n: 1, target: 0.25 }], ['bw_fascia', LANES[2], 0, 0, { n: 2 }],   // ▼は まん中の レーンだけ(左右は 縦長の画面で はみ出すため)
         ['bw_fasciaEnd', -2.82, 0, 0, { w: 0.26 }], ['bw_fasciaEnd', 2.82, 0, 0, { w: 0.26 }],
         ['bw_pit', 0, -12.6, 0],
+        ['bw_ball', -0.24, -7.9, 0, { r: 0.11, c: 0x24307a, c2: 0x5a3ab0, free: true }], ['bw_ball', 1.62, -8.6, 0, { r: 0.11, c: 0xb0203e, c2: 0xe06a3a, free: true }],
         // 横の壁の ネオン
         ['bw_wallNeon', -2.95, -6.4, 1, { c: [NEON[0], NEON[3]] }], ['bw_wallNeon', 2.95, -6.4, 3, { c: [NEON[1], NEON[2]] }],
       ] },

@@ -351,7 +351,7 @@ export default {
         ['pl_chandelier', 0, -18.2, 0, { rings: [0.8, 0.5], chain: 1.2 }],
       ] },
     // エリア3: 左を向くと 玉座の間。▼は 金の玉座と 段の上の つぼ
-    { time: 17, camera: { pos: [-1.2, 1.85, -16.8], look: [-13, 2.1, -16.8] }, moveTime: 2.0,
+    { time: 17, camera: { pos: [-2.1, 1.85, -16.8], look: [-13, 2.2, -16.8] }, moveTime: 2.0,
       spot: { pos: [-5.0, 5.2, -16.8], target: [-9.5, 1.0, -16.8], power: 90 },
       hint: '玉座の間だ! さいごの 玉座を こわせ',
       goal: { pct: 0.28, text: '玉座の間を こわせ', target: '玉座とつぼ' },

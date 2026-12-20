@@ -249,7 +249,7 @@ export default {
   id: 'v2-cars', no: 9,
   title: '高級車ショールーム', sub: 'ショールーム → 整備工場 → タイヤ倉庫',
   color: '#6a2a2a', hp: 1.45, backdrop: 'dusk', starTime: 12,
-  camera: { pos: [0, 1.5, -0.55], look: [0, 0.74, -5.5], fov: 60 },
+  camera: { pos: [2.25, 1.6, 0.35], look: [-0.45, 0.62, -5.6], fov: 66 },   // 斜め前から 車ぜんぶ(手前に ロープの柱・札・展示台)
   light: { sky: '#ffe8d6', ground: '#5a4a44', skyPower: 0.8, sunPower: 0.6, sunColor: '#ffb070', sun: [-1, 0.45, -0.6], bg: '#2a1c22',
     points: [{ pos: [0.8, 3.2, -3.6], color: '#fff4e8', power: 12, distance: 8 }, { pos: [3.0, 3.6, -14.6], color: '#fff0dc', power: 13, distance: 12 }] },
   spot: { pos: [1.2, 4.3, -2.6], target: [0, 0.4, -5.3], power: 90, angle: 0.95 },
@@ -587,6 +587,24 @@ export default {
         if (i < n - 1) { const R = K.body('cr_rope', { stick: true, snd: 'soft' }); P.b(R, x + sp / 2, 0.8, 0, sp - 0.05, 0.05, 0.05, 'fabric', 0x7a1018, [sp / 3, 0.05, 0.05]); }
       }
     },
+    // 床の じゅうたん(こい灰色+赤い ふち)。手前の 白い床を うめる
+    cr_mat(K, P, o) {
+      const M = K.body('cr_mat', { cnt: false, snd: 'soft' }), w = o.w, d = o.d, b = 0.12;
+      P.b(M, 0, 0, 0, w - 2 * b, 0.03, d - 2 * b, 'carpet', 0x2a2b30, [0.6, 0.03, 0.6]);
+      for (const s of [-1, 1]) { P.b(M, 0, 0, s * (d / 2 - b / 2), w, 0.03, b, 'carpet', 0x7a1018, [0.6, 0.03, b]); P.b(M, s * (w / 2 - b / 2), 0, 0, b, 0.03, d - 2 * b, 'carpet', 0x7a1018, [b, 0.03, 0.6]); }
+    },
+    // 案内の札(銀の台と柱+黒い板に 金と白の 字の帯)。前は +z
+    cr_sign(K, P, o) {
+      const S = K.body('cr_signpost', { snd: 'metal' });
+      P.b(S, 0, 0, 0, 0.36, 0.03, 0.36, 'chrome', 0xd0d3d8, [0.18, 0.03, 0.18]);
+      P.b(S, 0, 0.03, -0.02, 0.05, 0.86, 0.05, 'chrome', 0xd0d3d8, [0.05, 0.22, 0.05]);
+      const B = K.body('cr_signboard', { stick: true, snd: 'plastic' }), y = 0.86;
+      P.b(B, 0, y, -0.04, 0.62, 0.44, 0.04, 'plastic', 0x141518, [0.31, 0.22, 0.04]);
+      P.b(B, 0, y + 0.44, -0.04, 0.64, 0.02, 0.05, 'chrome', 0xd0d3d8, [0.32, 0.02, 0.05]);
+      P.b(B, 0, y + 0.33, -0.02, 0.4, 0.05, 0.024, 'gold', 0xd4a640, 1);
+      for (let k = 0; k < 3; k++) P.b(B, -0.06 + (k % 2) * 0.03, y + 0.22 - k * 0.07, -0.02, 0.42 - k * 0.06, 0.025, 0.024, 'paper', 0xe8e8e8, 1);
+      P.b(B, 0.2, y + 0.04, -0.02, 0.12, 0.05, 0.024, 'paint', 0xb3101c, 1);
+    },
     // 植木ばち(葉は抽象的な緑の箱)
     cr_plant(K, P, o) {
       const B = K.body('cr_pot', { snd: 'ceramic_break' }); P.b(B, 0, 0, 0, 0.5, 0.55, 0.5, 'ceramic', 0x2a2a2e, [0.25, 0.275, 0.25]);
@@ -607,10 +625,13 @@ export default {
         ['cr_turn', 0, -5.3, 0, { r: 2.2, free: true }],
         ['cr_car', 0, -5.3, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640, hpk: 1.0, target: 0.45 }],
         ['cr_rig', 0, -5.3, 0, { w: 4.4, d: 2.6, y0: 3.4, rods: [-0.3, 0.3], free: true }],
-        ['cr_rope', 0, -2.85, 0, { n: 2, sp: 2.5 }],
+        ['cr_rope', 0.35, -2.85, 0, { n: 3, sp: 1.55 }],
+        ['cr_mat', 1.1, -1.75, 0, { w: 2.8, d: 2.3, free: true }],
+        ['cr_wheel', 0.4, -1.5, 0, { y: 0.03, rim: 0xdde1e6, caliper: 0xd4a640 }],
+        ['cr_sign', 2.15, -2.45, 0],
         ['cr_pendant', -0.2, -3.3, 0, { w: 2.0, y0: 3.0 }], ['cr_pendant', 0, -8.4, 0, { w: 2.2, y0: 3.3, free: true }],
         ['cr_desk', -1.55, -1.7, 0, { l: 1.6 }],
-        ['cr_brochure', 1.75, -1.2, 0],
+        ['cr_brochure', 2.85, -1.5, 3],
         ['cr_wheel', 2.5, -2.9, 2, { caliper: 0xc0202a }],
         ['cr_wheel', -2.6, -8.2, 0, { rim: 0x2a2b2e, caliper: 0xd4a640 }],
         ['cr_sofa', 2.45, -7.6, 3, { w: 1.6 }],
@@ -641,7 +662,7 @@ export default {
         ['cr_drum', 2.4, -19.0, 0, { free: true }], ['cr_drum', 3.0, -18.8, 0, { color: 0xc0201a, free: true }],
       ] },
     // エリア3: 右を向くと タイヤ倉庫。▼は 手前の 棚2つと フォークリフト
-    { time: 14, camera: { pos: [1.3, 1.85, -14.6], look: [12.5, 1.4, -14.6] }, moveTime: 2.0,
+    { time: 14, camera: { pos: [2.3, 1.85, -14.6], look: [12.5, 1.55, -14.6] }, moveTime: 2.0,
       spot: { pos: [6.0, 4.6, -14.6], target: [8.5, 0.5, -14.6], power: 80 },
       hint: 'タイヤ倉庫だ! まん中の 棚ごと くずせ',
       goal: { pct: 0.28, text: 'タイヤ倉庫を こわせ', target: '棚とフォークリフト' },
