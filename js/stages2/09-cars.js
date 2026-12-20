@@ -18,7 +18,7 @@ const DARK = 0x0d0e10, TRIM = 0x1a1b1e, CHROME = 0xd8dce2;
 //   xc = タイヤのまん中の x、az = 車軸の z、sx = 外側の向き、R = 半径、y0 = 下の高さ
 function tire(K, P, xc, az, sx, R, o) {
   const T = K.body('cr_tire', { snd: 'car_crush' }), RIM = K.body('cr_rim', { stick: true, snd: 'metal' }), CAP = K.body('cr_cap', { stick: true, snd: 'gold_clang' });
-  const hw = o.tw || 0.13, n = 14, c = 2 * R / n, y0 = o.y0 || 0, xo = xc + sx * hw, xi = xc - sx * hw;
+  const hw = o.tw || 0.13, n = o.n || 14, c = 2 * R / n, y0 = o.y0 || 0, xo = xc + sx * hw, xi = xc - sx * hw;
   const span = (a, b) => [Math.min(a, b), Math.max(a, b)];
   for (let jy = 0; jy < n; jy++) for (let jz = 0; jz < n; jz++) {
     const yc = (jy + 0.5) * c, zc = az - R + (jz + 0.5) * c, dy = yc - R, dz = zc - az, r = Math.hypot(dy, dz);
@@ -41,22 +41,36 @@ function tire(K, P, xc, az, sx, R, o) {
     const [a2, b2] = span(xo + sx * 0.018, xo + sx * 0.03); P.b(CAP, (a2 + b2) / 2, y0 + R - 0.025, az, b2 - a2, 0.05, 0.05, 'paint', 0x111214, 1); }
 }
 
+// 寝かせた タイヤ1本(上から見て 黒い輪・まん中は あな)。cx, cz = まん中、y0 = 下の高さ
+function flatTire(K, P, cx, y0, cz, r, h) {
+  const T = K.body('cr_flattire', { snd: 'tire_bounce' }), n = 8, c = 2 * r / n;
+  for (let j = 0; j < n; j++) {
+    const z = cz - r + (j + 0.5) * c; let run = null;
+    const flush = () => { if (run) { P.b(T, cx + (run[0] + run[1]) / 2, y0, z, run[1] - run[0], h, c, 'rubber', 0x18181a, [0.3, h, c]); run = null; } };
+    for (let i = 0; i < n; i++) {
+      const x = -r + (i + 0.5) * c, d = Math.hypot(x, z - cz), on = d < r - c * 0.15 && d > r * 0.5;
+      if (on) { if (run) run[1] = x + c / 2; else run = [x - c / 2, x + c / 2]; } else flush();
+    }
+    flush();
+  }
+  P.b(T, cx, y0 + h - 0.012, cz - r * 0.62, r * 0.5, 0.016, 0.03, 'paint', 0xd8d8d0, 1);   // 白い文字の帯(タイヤの横の 印)
+}
 // 車1台。正面が +z。o: { color, glass, leather, rim, caliper, roof }
 function car(K, P, o) {
   const L = 4.7, W = 2.0, R = 0.35, yb = 0.12, zf = 1.43, zr = -1.45, ra = R + 0.08;
-  const dx = 0.1, dz = 0.08, nx = Math.round(W / dx), nz = Math.round(L / dz);
-  const col = o.color || 0xb3101c, tint = o.glass || 0x1c2833;
+  const dx = 0.1, dz = o.lite ? 0.1 : 0.05, nx = Math.round(W / dx), nz = Math.round(L / dz);
+  const col = o.color || 0xb3101c, tint = o.glass || 0x22323f;
   const T = (z) => (z + L / 2) / L, gss = (d) => Math.exp(-(d / 0.6) * (d / 0.6));
   const bump = (z) => Math.max(gss(z - zf), gss(z - zr));
   // 形は「平らな面+くっきりした角」で作る(箱で 曲面を まねると 段々の しま模様に なるため)。
   //   ボンネット・トランク・屋根は 平ら、横は まっすぐ立つ。角だけ 2〜3段 落として 丸く見せる
   // 上から見た 車のはば(前後の 角は 段で 落とす・タイヤの所は 少し ふくらむ)
   const inF = (z) => Math.max(...[zf, zr].map((az) => (Math.abs(z - az) < 0.62 ? 1 : 0)));
-  const hwAt = (z) => lerp([[0, 0.84], [0.02, 0.9], [0.05, 0.94], [0.9, 0.94], [0.955, 0.9], [0.985, 0.82], [1, 0.74]], T(z)) + 0.04 * inF(z);
+  const hwAt = (z) => lerp([[0, 0.84], [0.03, 0.92], [0.06, 0.94], [0.93, 0.94], [0.975, 0.9], [1, 0.8]], T(z)) + 0.04 * inF(z);
   // まん中の 車体の上の線(後ろ→前): 平らな トランク → 平らで 長い ボンネット → 前の はしだけ 落とす
-  const hcAt = (z) => lerp([[0, 0.66], [0.025, 0.72], [0.06, 0.76], [0.62, 0.76], [0.66, 0.74], [0.95, 0.72], [0.975, 0.68], [1, 0.64]], T(z));
+  const hcAt = (z) => lerp([[0, 0.66], [0.025, 0.72], [0.06, 0.76], [0.62, 0.76], [0.66, 0.74], [0.95, 0.72], [1, 0.66]], T(z));
   // 車体の上の高さ: 横の はしで 2段 落とす(肩)。タイヤの上は 1段 高い(くっきりした フェンダー)
-  const hbAt = (ax, z) => { const hw = hwAt(z), u = ax / hw; let h = hcAt(z); if (u > 0.9) h -= 0.04; if (u > 0.97) h -= 0.04; return h; };
+  const hbAt = (ax, z) => { const hw = hwAt(z), u = ax / hw; let h = hcAt(z); if (u > 0.93) h -= 0.04; return h; };
   // ガラスの屋根の線: 前のガラスは 寝かせ、屋根は 低く 平ら、後ろへ なだらかに 下がる(ファストバック)
   const ROOF = [[0.08, 0.76], [0.16, 0.82], [0.24, 0.89], [0.32, 0.97], [0.4, 1.04], [0.44, 1.08], [0.54, 1.08], [0.58, 1.02], [0.62, 0.94], [0.655, 0.84], [0.67, 0.78]];
   const CW = 0.72;   // 屋根の はば(半分)
@@ -220,25 +234,156 @@ function car(K, P, o) {
     P.b(IN, -0.3 + cx, floorY + 0.3 + cy - h / 2, zd - 0.145, w, h, 0.04, 'plastic', cx === 0 && cy === 0 ? 0x3a3b3e : 0x222326, 1);   // ハンドル(輪)
   P.b(IN, 0.15, floorY + 0.36, zd - 0.105, 0.24, 0.1, 0.012, 'screen', 0x4a8ad0, 1);   // 画面
   // タイヤ4本
-  for (const az of [zf, zr]) for (const sx of [-1, 1]) tire(K, P, sx * (W / 2 - 0.16), az, sx, R, o);
+  if (!o.noTires) for (const az of [zf, zr]) for (const sx of [-1, 1]) tire(K, P, sx * (W / 2 - 0.16), az, sx, R, o);
+  else for (const az of [zf, zr]) for (const sx of [-1, 1]) {   // リフトの上: タイヤを外して ブレーキの円盤と 黒い軸だけ(フェンダーの下に 見える)
+    const D = K.body('cr_brake', { stick: true, snd: 'metal' }), xs = sx * (W / 2 - 0.42);
+    P.b(D, sx * 0.5, yb - 0.04, az, 0.3, 0.28, 0.1, 'metal', DARK, 1);   // 軸(床下の台に つく)
+    P.b(D, xs + sx * 0.08, R - 0.12, az, 0.05, 0.24, 0.24, 'chrome', 0x9a9ea4, 1);
+    P.b(D, xs + sx * 0.1, R - 0.05, az - 0.15, 0.05, 0.1, 0.07, 'paint', o.caliper || 0xd4a640, 1);
+  }
 }
 
 export default {
   id: 'v2-cars', no: 9,
-  title: '高級車ショールーム', sub: 'ピカピカの 車を',
-  color: '#6a2a2a', time: 60, hp: 1.45, backdrop: 'dusk',
-  camera: { pos: [1.15, 1.8, -1.0], look: [-0.3, 0.5, -5.7], fov: 56 },
+  title: '高級車ショールーム', sub: 'ショールーム → 整備工場 → タイヤ倉庫',
+  color: '#6a2a2a', hp: 1.45, backdrop: 'dusk', starTime: 12,
+  camera: { pos: [0.35, 2.2, 1.7], look: [-0.1, 0.25, -5.3], fov: 62 },
   light: { sky: '#ffe8d6', ground: '#5a4a44', skyPower: 0.8, sunPower: 0.6, sunColor: '#ffb070', sun: [-1, 0.45, -0.6], bg: '#2a1c22',
-    points: [{ pos: [0.8, 3.2, -3.6], color: '#fff4e8', power: 12, distance: 8 }, { pos: [0, 3.1, -10.4], color: '#ffe8d4', power: 13, distance: 8 }] },
-  spot: { pos: [1.2, 4.3, -2.6], target: [0, 0.4, -5.5], power: 90, angle: 0.95 },
+    points: [{ pos: [0.8, 3.2, -3.6], color: '#fff4e8', power: 12, distance: 8 }, { pos: [3.0, 3.6, -14.6], color: '#fff0dc', power: 13, distance: 12 }] },
+  spot: { pos: [1.2, 4.3, -2.6], target: [0, 0.4, -5.3], power: 90, angle: 0.95 },
   blast: 0.74,   // 1発で 車の板が ごっそり欠けるように 大きめ
   bgm: { tempo: 104, key: 'A', mood: 'elegant' },
-  room: { x0: -2.75, x1: 2.75, zf: 0.9, zb: -15.2, h: 4.6, wall: 0xe8e6e2, baseColor: 0x3a3a3e,
-    windowsL: [[-14.4, -11.0], [-10.3, -6.9], [-6.2, -2.8]], windowsR: [[-14.4, -11.0]], winY: [0.15, 4.0], glass: 0xd8e8f2,
-    floor: { mat: 'marble', colors: [0xe2e2e4, 0xc9cace], tile: 1.0 },
-    pillarX: [-2.45, 2.45], pillarZ: [-8.6, -13.6], pillarColor: 0xf0efec, pillarMat: 'plaster', pillarSize: 0.42,
-    beamColor: 0xdedcd8, ceilColor: 0xf2f1ee, lampX: [-1.5, 1.5], lampZ: [-3.0, -5.6], lampColor: 0xfff8ec },
   props: {
+    // ---- 整備工場 ----
+    // 2本柱のリフト(青い柱+上の はり+車を 乗せる 腕4本)。車は o.y = 1.5 で 腕の上に 乗せる
+    cr_lift(K, P, o) {
+      const y = o.lift || 1.5, H = 3.5, col = 0x1f4f9a;
+      for (const sx of [-1, 1]) {
+        const C = K.body('cr_liftpost', { snd: 'metal' }), x = sx * 1.5;
+        P.b(C, x, 0, 0, 0.6, 0.05, 0.7, 'metal', 0x4a4c50, [0.3, 0.05, 0.35]);
+        P.b(C, x, 0.05, 0, 0.32, H - 0.05, 0.42, 'paint', col, [0.32, 0.35, 0.42]);
+        P.b(C, x - sx * 0.17, 0.3, 0, 0.03, H - 0.6, 0.12, 'metal', 0x2a2c30, [0.03, 0.4, 0.12]);   // 内側の 溝
+        P.b(C, x + sx * 0.17, 1.2, 0.12, 0.024, 0.26, 0.14, 'paint', 0xe0b020, 1);   // 黄色の 注意の札
+        P.b(C, x, 0.9, -0.22, 0.04, H - 1.2, 0.04, 'rubber', 0x111214, [0.04, 0.4, 0.04]);   // 油の管
+        const A = K.body('cr_liftarm', { stick: true, snd: 'metal' });
+        P.b(A, x - sx * 0.27, y - 0.2, 0, 0.3, 0.3, 2.1, 'metal', 0x2a2c30, [0.3, 0.3, 0.35]);   // 柱を 上下する台(前後に のびて 腕を 支える)
+        for (const z of [-0.95, 0.95]) {
+          P.b(A, sx * 0.84, y - 0.13, z, 1.02, 0.13, 0.14, 'metal', 0x3a3c40, [0.34, 0.13, 0.14]);
+          P.b(A, sx * 0.42, y - 0.02, z, 0.2, 0.02, 0.2, 'rubber', 0x111214, 1);   // 受けの ゴム
+        }
+      }
+      const T = K.body('cr_lifttop', { snd: 'metal' }); P.b(T, 0, H, 0, 3.32, 0.18, 0.42, 'paint', col, [0.4, 0.18, 0.42]);
+      P.b(T, 0, H - 0.1, 0.215 - 0.012, 1.4, 0.112, 0.024, 'paint', 0xf2f2f0, [0.35, 0.1, 0.02]);   // 白い 札
+    },
+    // 赤い 工具の たな(引き出し 7段・銀の 取っ手・上に 工具)
+    cr_tools(K, P, o) {
+      const w = o.w || 1.4, B = K.body('cr_toolbox', { snd: 'metal' }), red = o.color || 0xb01a20;
+      for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) P.b(B, x, 0, 0, 0.1, 0.1, 0.1, 'rubber', 0x111214, 1);   // 車輪
+      P.b(B, 0, 0.1, 0, w, 1.0, 0.6, 'paint', red, [w / 3, 0.25, 0.3]);
+      const hs = [0.08, 0.08, 0.1, 0.1, 0.12, 0.16, 0.2];
+      let y = 0.14;
+      for (const hh of hs) {
+        const D = K.body('cr_drawer', { stick: true, snd: 'metal' });
+        P.b(D, 0, y, 0.3 - 0.012 + 0.006, w - 0.08, hh - 0.012, 0.024, 'paint', 0xc82228, [w / 4, hh, 0.024]);
+        P.b(D, 0, y + hh - 0.03, 0.3 + 0.012, w - 0.3, 0.014, 0.02, 'chrome', 0xd8dce2, [w / 4, 0.014, 0.02]);
+        y += hh;
+      }
+      P.b(B, 0, 1.1, 0, w + 0.04, 0.03, 0.64, 'rubber', 0x1a1b1e, [w / 3, 0.03, 0.32]);
+      const L = K.body('cr_toolbox2', { snd: 'metal' });
+      P.b(L, 0, 1.13, -0.05, w - 0.1, 0.5, 0.5, 'paint', red, [w / 3, 0.25, 0.25]);
+      for (let k = 0; k < 3; k++) P.b(L, 0, 1.2 + k * 0.14, 0.2 + 0.006, w - 0.2, 0.11, 0.024, 'paint', 0xc82228, [w / 3, 0.11, 0.024]);
+      const Tl = K.body('cr_wrench', { snd: 'metal' });
+      for (let k = 0; k < 5; k++) P.b(Tl, -0.4 + k * 0.18, 1.63, 0, 0.04, 0.02, 0.3 - k * 0.03, 'chrome', 0xc4c8ce, 1);
+    },
+    // 作業台(木の天板・万力)+ うしろの壁に 穴あき板と 工具
+    cr_bench(K, P, o) {
+      const w = o.w || 2.2, B = K.body('cr_bench', { snd: 'wood' });
+      for (const x of [-w / 2 + 0.06, w / 2 - 0.06]) for (const z of [-0.28, 0.28]) P.b(B, x, 0, z, 0.06, 0.86, 0.06, 'metal', 0x3a3c40, [0.06, 0.29, 0.06]);
+      P.b(B, 0, 0.3, 0, w, 0.04, 0.6, 'metal', 0x3a3c40, [w / 4, 0.04, 0.3]);
+      P.b(B, 0, 0.86, 0, w + 0.06, 0.06, 0.66, 'wood', 0x8a5e36, [w / 5, 0.06, 0.33]);
+      const V = K.body('cr_vise', { snd: 'metal' }); P.b(V, w / 2 - 0.3, 0.92, 0.22, 0.18, 0.14, 0.22, 'paint', 0x2a4a7a, 1); P.b(V, w / 2 - 0.3, 1.06, 0.22, 0.1, 0.05, 0.3, 'metal', 0x6a6c70, 1);
+      const Pg = K.body('cr_pegboard', { stick: true, snd: 'wood' });
+      P.b(Pg, 0, 0.9, -0.3, w, 1.3, 0.03, 'wood', 0xb89a70, [w / 5, 0.3, 0.03]);
+      for (let k = 0; k < 9; k++) {
+        const T = K.body('cr_hangtool', { stick: true, snd: 'metal' }), x = -w / 2 + 0.2 + k * (w - 0.4) / 8;
+        P.b(T, x, 1.3 + (k % 3) * 0.25, -0.28, 0.05, 0.28 - (k % 2) * 0.08, 0.04, k % 4 ? 'chrome' : 'paint', k % 4 ? 0xc4c8ce : 0xd03a20, 1);
+      }
+      const O = K.body('cr_oilcan', { snd: 'metal' }); for (let k = 0; k < 3; k++) P.b(O, -w / 2 + 0.25 + k * 0.2, 0.92, -0.05, 0.14, 0.24, 0.1, 'paint', [0x2a6a3a, 0xe0b020, 0x1f4f9a][k], 1);
+    },
+    // ドラム缶(8角に近い つつ+2本の 帯)
+    cr_drum(K, P, o) {
+      const D = K.body('cr_drum', { snd: 'barrel' }), r = 0.29, h = 0.88, c = o.color || 0x1f4f9a;
+      P.b(D, 0, 0, 0, r * 2, h, r * 1.2, 'paint', c, [r, h / 3, r * 0.6]);
+      for (const s of [-1, 1]) P.b(D, 0, 0, s * r * 0.8, r * 1.2, h, r * 0.4 + 0.012, 'paint', c, [r * 0.6, h / 3, r * 0.4]);
+      for (const y of [0.28, 0.58]) P.b(D, 0, y, 0, r * 2 + 0.02, 0.03, r * 1.2 + 0.02, 'paint', 0x14325e, [r, 0.03, r * 0.6]);
+      P.b(D, r * 0.4, h, 0.1, 0.08, 0.025, 0.08, 'metal', 0x8a8c90, 1);
+    },
+    // 寝かせた タイヤの 山(o.n 本・ずらして 積む)
+    cr_tires(K, P, o) { const n = o.n || 4, r = o.r || 0.33; for (let k = 0; k < n; k++) flatTire(K, P, (k % 2) * 0.03 - 0.015, k * 0.24, (k % 3) * 0.02, r, 0.24); },
+    // 立てた タイヤ1本(床に)
+    cr_tire1(K, P, o) { tire(K, P, 0, 0, 1, 0.34, { n: 10, rim: o.rim || 0x9a9ea4, caliper: 0x3a3c40 }); },
+    // 空気を入れる 機械(赤い タンク+黒い 管の 巻き)
+    cr_comp(K, P, o) {
+      const C = K.body('cr_comp', { snd: 'metal' });
+      P.b(C, 0, 0, 0, 0.9, 0.08, 0.5, 'metal', 0x3a3c40, [0.45, 0.08, 0.5]);
+      P.b(C, 0, 0.08, 0, 0.84, 0.42, 0.42, 'paint', 0xc0201a, [0.28, 0.21, 0.21]);
+      P.b(C, -0.1, 0.5, 0, 0.4, 0.26, 0.3, 'metal', 0x2a2c30, [0.2, 0.26, 0.3]);
+      P.b(C, 0.28, 0.5, 0.05, 0.12, 0.12, 0.12, 'chrome', 0xc4c8ce, 1);
+      const R = K.body('cr_reel', { stick: true, snd: 'soft' });
+      P.b(R, 0, 1.4, 0, 0.5, 0.5, 0.14, 'paint', 0xe0b020, [0.25, 0.25, 0.14]); P.b(R, 0, 1.5, 0.08, 0.3, 0.3, 0.04, 'rubber', 0x111214, 1);
+      P.b(R, 0.23, 0.5, 0.0, 0.04, 0.92, 0.04, 'rubber', 0x111214, [0.04, 0.33, 0.04]);
+      P.b(R, 0, 1.9, -0.06, 0.06, 0.1, 0.06, 'metal', 0x3a3c40, 1);
+    },
+    // 壁の 工具の 棚(金属の たな 4段+箱)
+    cr_shelf(K, P, o) {
+      const w = o.w || 1.8, h = 2.2, d = 0.5, F = K.body('cr_shelfframe', { snd: 'metal' });
+      for (const x of [-w / 2 + 0.03, w / 2 - 0.03]) for (const z of [-d / 2 + 0.03, d / 2 - 0.03]) P.b(F, x, 0, z, 0.05, h, 0.05, 'metal', 0x5a6068, [0.05, 0.37, 0.05]);
+      const cols = [0x1f4f9a, 0xe0b020, 0xc0201a, 0x2a6a3a, 0x8a8c90];
+      for (let k = 0; k < 4; k++) {
+        const y = 0.12 + k * 0.56, S = K.body('cr_shelfboard', { stick: true, snd: 'metal' });
+        P.b(S, 0, y, 0, w - 0.02, 0.03, d - 0.02, 'metal', 0x7a8088, [w / 4, 0.03, d / 2]);
+        for (let m = 0; m < 4; m++) { const Bx = K.body('cr_bin', { snd: 'plastic' }); P.b(Bx, -w / 2 + 0.24 + m * (w - 0.4) / 3, y + 0.03, 0.02, 0.36, 0.22 + (m % 2) * 0.08, 0.38, 'plastic', cols[(k + m) % 5], [0.18, 0.15, 0.19]); }
+      }
+    },
+    // 床の 黄色い線(数えない)
+    cr_lines(K, P, o) {
+      const L = K.body('cr_lines', { cnt: false }), w = o.w || 4, d = o.d || 6, t = 0.1;
+      for (const s of [-1, 1]) { P.b(L, s * (w / 2 - t / 2), 0, 0, t, 0.006, d, 'paint', 0xe0b020, [t, 0.006, 0.5]); P.b(L, 0, 0, s * (d / 2 - t / 2), w - 2 * t, 0.006, t, 'paint', 0xe0b020, [0.5, 0.006, t]); }
+    },
+    // ---- タイヤ倉庫 ----
+    // 3段の 棚(青い柱・オレンジの はり)に 寝かせた タイヤの 山。長い向きは x(o.w)
+    cr_rack(K, P, o) {
+      const w = o.w || 3.0, d = 1.0, lv = [0.12, 1.25, 2.38], H = 3.4, bays = Math.round(w / 1.5);
+      for (let b = 0; b <= bays; b++) for (const z of [-d / 2 + 0.05, d / 2 - 0.05]) { const U = K.body('cr_upright', { snd: 'metal' }); P.b(U, -w / 2 + b * w / bays + (b === 0 ? 0.05 : b === bays ? -0.05 : 0), 0, z, 0.08, H, 0.08, 'paint', 0x1f4f9a, [0.08, 0.42, 0.08]); }
+      for (const y of lv) {
+        const Bm = K.body('cr_beam', { stick: true, snd: 'metal' });
+        for (const z of [-d / 2 + 0.05, d / 2 - 0.05]) P.b(Bm, 0, y, z, w - 0.18, 0.12, 0.06, 'paint', 0xe06a10, [0.5, 0.12, 0.06]);
+        P.b(Bm, 0, y + 0.12, 0, w - 0.18, 0.03, d - 0.1 + 0.024, 'metal', 0x8a9098, [0.5, 0.03, 0.4]);
+        const per = Math.max(2, Math.floor((w - 0.2) / 0.72));
+        for (let m = 0; m < per; m++) { const n = y > 2 ? 2 : 3; for (let k = 0; k < n; k++) flatTire(K, P, -w / 2 + 0.1 + (m + 0.5) * (w - 0.2) / per, y + 0.15 + k * 0.24, 0, 0.32, 0.24); }
+      }
+      const Lb = K.body('cr_racklabel', { stick: true }); P.b(Lb, -w / 2 + 0.4, lv[1] + 0.03, d / 2 - 0.02 + 0.012, 0.3, 0.07, 0.012, 'paper', 0xf2f2ee, 1);
+    },
+    // フォークリフト(黄色の 車体・黒い おもり・柱・つめの上に パレットと タイヤ)。前は +z
+    cr_fork(K, P, o) {
+      const B = K.body('cr_fork', { once: 'car_alarm', snd: 'car_crush' }), y = 0xe8b010;
+      for (const x of [-0.5, 0.5]) for (const z of [-0.55, 0.55]) P.b(B, x, 0, z, 0.22, 0.44, 0.44, 'rubber', 0x141416, [0.22, 0.22, 0.22]);
+      P.b(B, 0, 0.2, 0, 0.78, 0.5, 1.7, 'paint', y, [0.26, 0.25, 0.34]);
+      P.b(B, 0, 0.7, -0.6, 0.98, 0.5, 0.5, 'paint', 0x2a2b2e, [0.33, 0.25, 0.25]);   // おもり
+      P.b(B, 0, 0.7, 0.1, 0.5, 0.36, 0.5, 'fabric', 0x1a1b1e, [0.25, 0.18, 0.25]);    // いす
+      for (const x of [-0.36, 0.36]) for (const z of [-0.3, 0.55]) P.b(B, x, 0.7, z, 0.05, 1.3, 0.05, 'metal', 0x2a2b2e, [0.05, 0.33, 0.05]);
+      P.b(B, 0, 2.0, 0.12, 0.96, 0.05, 0.92, 'metal', 0x2a2b2e, [0.32, 0.05, 0.31]);   // 屋根
+      P.b(B, 0, 0.7, 0.55 - 0.012, 0.3, 0.5, 0.05, 'metal', 0x2a2b2e, 1);
+      P.b(B, 0, 0.95, 0.4, 0.3, 0.05, 0.1, 'plastic', 0x1a1b1e, 1);   // ハンドル
+      const M = K.body('cr_mast', { stick: true, snd: 'metal' });
+      for (const x of [-0.32, 0.32]) P.b(M, x, 0.2, 0.86, 0.1, 2.3, 0.1, 'metal', 0x3a3c40, [0.1, 0.38, 0.1]);
+      P.b(M, 0, 2.5, 0.86, 0.74, 0.08, 0.1, 'metal', 0x3a3c40, [0.37, 0.08, 0.1]);
+      P.b(M, 0, 0.2, 0.86, 0.54, 0.1, 0.1, 'metal', 0x3a3c40, [0.27, 0.1, 0.1]);
+      for (const x of [-0.22, 0.22]) P.b(M, x, 0, 1.38, 0.1, 0.05, 1.0, 'metal', 0x2a2b2e, [0.1, 0.05, 0.5]);   // つめ
+      const Pl = K.body('cr_pallet', { snd: 'wood' }); P.b(Pl, 0, 0.05, 1.4, 1.0, 0.12, 1.0, 'wood', 0xa07a4a, [0.33, 0.12, 0.33]);
+      for (let k = 0; k < 2; k++) flatTire(K, P, 0, 0.17 + k * 0.24, 1.4, 0.32, 0.24);
+      const W = K.body('cr_beacon', { stick: true }); P.b(W, 0, 2.05, -0.2, 0.1, 0.08, 0.1, 'led', 0xff9a20, 1);
+    },
     cr_car(K, P, o) { car(K, P, o); },   // 車1台(ほかの場所にも置ける。o.y で台の高さ)
     // 展示台(黒い つやのある低い台・前のふちに 光る線)。手前の床を うめる
     cr_stage(K, P, o) {
@@ -392,25 +537,69 @@ export default {
       for (const [x, y, z, s] of [[0, 0.55, 0, 0.3], [0, 0.85, 0, 0.42], [0.1, 1.27, 0.05, 0.32], [-0.08, 1.59, -0.04, 0.22]]) P.b(L, x, y, z, s, s, s, 'fabric', 0x2f6a3a, [s / 2, s / 2, s / 2]);
     },
   },
-  items: [
-    // まん中: 回転台の上の 赤いスポーツカー(正面を こちらに)と 上の照明のわく
-    ['cr_turn', 0, -5.5, 0, { r: 2.2 }],
-    ['cr_car', 0, -5.5, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640 }],
-    ['cr_rig', 0, -5.5, 0, { w: 4.4, d: 2.6, y0: 3.4, rods: [-0.3, 0.3] }],
-    ['cr_rope', 0, -2.95, 0, { n: 3, sp: 1.05 }],
-    ['cr_pendant', -0.2, -3.5, 0, { w: 2.0, y0: 3.0 }], ['cr_pendant', 0, -9.9, 0, { w: 2.2, y0: 3.6 }],
-    // 手前: 左に 受付、右に パンフレットの台と タイヤの見本
-    ['cr_desk', -1.55, -1.9, 0, { l: 1.8 }],
-    ['cr_brochure', 2.05, -1.0, 0],
-    ['cr_wheel', 1.95, -2.4, 2, { caliper: 0xc0202a }],
-    ['cr_wheel', -1.95, -7.9, 0, { rim: 0x2a2b2e, caliper: 0xd4a640 }],
-    ['cr_plant', 2.4, -4.3, 0], ['cr_plant', 2.4, -7.6, 0],
-    // 奥: ガラスの壁 → 2階の ラウンジ(ソファ)→ いちばん奥に 夕焼けの 光る壁
-    ['cr_glasswall', 0, -9.3, 0, { w: 5.46, h: 2.7, n: 3 }],
-    ['cr_gallery', 0, -12.4, 0, { w: 4.4, d: 5.6, y0: 1.4 }],
-    ['cr_sofa', 0, -13.3, 0, { y: 1.73, w: 2.2 }],
-    ['cr_plant', -1.7, -11.2, 0, { y: 1.73 }], ['cr_plant', 1.7, -11.2, 0, { y: 1.73 }],
-    ['cr_rig', 0, -12.2, 0, { w: 4.4, d: 2.0, y0: 3.6, rods: [-0.3, 0.3], rz: -0.7 }],
-    ['cr_led', 0, -15.2, 0, { y: 1.75, w: 4.4, h: 2.5 }],
+  areas: [
+    // エリア1: 夕方の ショールーム。▼は まん中の 赤い車
+    { time: 40,
+      goal: { pct: 0.26, text: 'ショールームを こわせ', target: '車' },
+      room: { x0: -3.4, x1: 3.4, zf: 0.9, zb: -9.6, h: 4.6, wall: 0xe8e6e2, baseColor: 0x3a3a3e, skip: ['B'],
+        windowsL: [[-8.6, -5.4], [-4.6, -1.4]], winY: [0.15, 4.0], glass: 0xd8e8f2,
+        floor: { mat: 'marble', colors: [0xe2e2e4, 0xc9cace], tile: 1.0 },
+        pillarX: [-3.0, 3.0], pillarZ: [-0.4, -9.0], pillarColor: 0xf0efec, pillarMat: 'plaster', pillarSize: 0.42,
+        beamColor: 0xdedcd8, ceilColor: 0xf2f1ee, lampX: [-1.6, 1.6], lampZ: [-1.6, -8.2], lampColor: 0xfff8ec },
+      items: [
+        ['cr_turn', 0, -5.3, 0, { r: 2.2, free: true }],
+        ['cr_car', 0, -5.3, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640, target: 0.35 }],
+        ['cr_rig', 0, -5.3, 0, { w: 4.4, d: 2.6, y0: 3.4, rods: [-0.3, 0.3], free: true }],
+        ['cr_rope', 0, -2.75, 0, { n: 3, sp: 1.05 }],
+        ['cr_pendant', -0.2, -3.3, 0, { w: 2.0, y0: 3.0 }], ['cr_pendant', 0, -8.4, 0, { w: 2.2, y0: 3.3, free: true }],
+        ['cr_desk', -1.55, -1.7, 0, { l: 1.6 }],
+        ['cr_brochure', 1.75, -1.2, 0],
+        ['cr_wheel', 2.5, -2.9, 2, { caliper: 0xc0202a }],
+        ['cr_wheel', -2.6, -8.2, 0, { rim: 0x2a2b2e, caliper: 0xd4a640 }],
+        ['cr_sofa', 2.45, -7.6, 3, { w: 1.6 }],
+        ['cr_plant', 2.9, -4.3, 0], ['cr_plant', -2.9, -6.6, 0],
+      ] },
+    // エリア2: 奥の壁が はじけて 整備工場。▼は リフトの上の 車と 工具の たな
+    { time: 39, camera: { pos: [0.5, 1.85, -9.2], look: [-0.2, 1.25, -17.5] }, moveTime: 1.8,
+      spot: { pos: [0.4, 4.6, -12.0], target: [0, 0.8, -15.0], power: 80 },
+      hint: '整備工場だ! リフトの 車を こわせ',
+      goal: { pct: 0.26, items: 0.85, text: '整備工場を こわせ', target: 'リフトの車と工具' },
+      wall: { x: 0, z: -9.75, w: 6.8, h: 4.85, color: 0xdedcd8 },
+      room: { x0: -3.4, x1: 3.4, zf: -9.6, zb: -19.6, h: 5.0, wall: 0x8a9096, wallMat: 'concrete', baseColor: 0x2a2c30, skip: ['R'],
+        floor: { mat: 'concrete', colors: [0x8a8c8e, 0x828486], tile: 1.2 },
+        windowsL: [[-17.8, -15.2], [-14.2, -11.6]], winY: [2.6, 4.4], glass: 0xc8d8e4,
+        pillarX: [-3.0], pillarZ: [-12.6, -19.0], pillarMat: 'concrete', pillarColor: 0x9a9ca0, pillarSize: 0.4,
+        beamColor: 0x7a7e84, ceilColor: 0x6a6e74, lampX: [-1.4, 1.4], lampZ: [-11.4, -14.8, -18.0], lampColor: 0xe8f4ff },
+      items: [
+        ['cr_lines', 0, -15.0, 0, { w: 4.2, d: 5.6 }],
+        ['cr_lift', 0, -15.0, 0],
+        ['cr_car', 0, -15.0, 0, { y: 1.5, lite: true, noTires: true, color: 0x1e4a8a, leather: 0x2a2b2e, caliper: 0xc0202a, target: 0.45 }],
+        ['cr_tools', 2.6, -16.9, 0, { target: 0.3 }],
+        ['cr_bench', 0, -18.7, 0, { w: 2.6, free: true }],
+        ['cr_shelf', -3.05, -16.8, 1, { w: 1.8 }],
+        ['cr_comp', -2.9, -12.0, 1],
+        ['cr_tires', 2.6, -11.0, 0, { n: 5 }], ['cr_tires', 2.75, -11.75, 0, { n: 3 }], ['cr_tires', -2.6, -14.0, 0, { n: 4 }],
+        ['cr_tire1', 1.75, -12.6, 2, { free: true }], ['cr_tire1', -1.75, -17.5, 0, { free: true }],
+        ['cr_drum', 2.4, -19.0, 0, { free: true }], ['cr_drum', 2.95, -18.8, 0, { color: 0xc0201a, free: true }],
+      ] },
+    // エリア3: 右を向くと タイヤ倉庫。▼は 手前の 棚2つと フォークリフト
+    { time: 32, camera: { pos: [1.3, 1.85, -14.6], look: [12.5, 1.4, -14.6] }, moveTime: 2.0,
+      spot: { pos: [6.0, 4.6, -14.6], target: [8.5, 0.5, -14.6], power: 80 },
+      hint: 'タイヤ倉庫だ! 棚ごと くずせ',
+      goal: { pct: 0.28, text: 'タイヤ倉庫を こわせ', target: '棚とフォークリフト' },
+      wall: { x: 3.55, z: -14.6, rot: 1, w: 9.8, h: 5.25, color: 0x8a9096, mat: 'concrete' },
+      room: { x0: 3.4, x1: 13.0, zf: -9.6, zb: -19.6, h: 5.0, wall: 0x7a6e60, wallMat: 'concrete', baseColor: 0x2a2620, skip: ['L'],
+        floor: { mat: 'concrete', colors: [0x7a7a78, 0x727270], tile: 1.4 },
+        windowsR: [[-18.4, -15.6], [-13.6, -10.8]], winY: [3.0, 4.6], glass: 0xc8d8e4,
+        pillarX: [8.2], pillarZ: [-10.2, -19.0], pillarMat: 'concrete', pillarColor: 0x9a9ca0, pillarSize: 0.4,
+        beamColor: 0x6a5e50, ceilColor: 0x5a5048, lampX: [6.0, 10.4], lampZ: [-12.2, -17.0], lampColor: 0xfff0d8 },
+      items: [
+        ['cr_rack', 9.0, -12.2, 3, { w: 3.0, target: 0.3 }], ['cr_rack', 9.0, -17.0, 3, { w: 3.0, target: 0.3 }],
+        ['cr_rack', 12.3, -12.2, 3, { w: 3.0, free: true }], ['cr_rack', 12.3, -17.0, 3, { w: 3.0, free: true }],
+        ['cr_fork', 6.6, -14.0, 0, { target: 0.45 }],
+        ['cr_tires', 5.0, -11.0, 0, { n: 5 }], ['cr_tires', 5.7, -10.8, 0, { n: 4 }], ['cr_tires', 4.6, -18.4, 0, { n: 6 }],
+        ['cr_tires', 9.0, -14.75, 0, { n: 6 }], ['cr_tires', 9.7, -14.4, 0, { n: 4 }],
+        ['cr_drum', 7.4, -18.9, 0], ['cr_drum', 7.9, -18.9, 0, { color: 0x2a6a3a }],
+      ] },
   ],
 };
