@@ -22,6 +22,9 @@ NV = ", no voice, no people, no music"
 # 名前: (説明, 秒, 何種類)
 SOUNDS = {
     # --- 2026-12-20 エリア制・車・細かいガラス ---
+    "barrel_burst": ("a big wooden wine barrel bursting apart, wooden staves cracking and iron hoops clattering and ringing on the floor" + NV, 1.6, 2),
+    "karaoke_die": ("karaoke machine smashed, electric sparks crackle and buzz, the speaker hums and the electronics power down with a falling whine" + NV, 1.8, 1),
+    "room_collapse": ("an entire room collapsing at once, ceiling and walls caving in with a long thunderous rumble of falling concrete and debris" + NV, 3.0, 2),
     "wall_burst": ("an interior wall bursting open in a huge explosion of bricks and plaster, deep boom then rubble crashing down" + NV, 2.2, 2),
     "safe_clang": ("heavy steel bank safe struck hard, deep dull metallic clang with ringing resonance" + NV, 1.0, 3),
     "server_spark": ("server rack smashed, electrical sparks crackling and buzzing with small metal parts falling" + NV, 1.4, 2),

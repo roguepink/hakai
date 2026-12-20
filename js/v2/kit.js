@@ -35,9 +35,11 @@ export function makeKit() {
     const f = PREFABS[kind]; if (!f) { console.warn('知らない物', kind); return; }
     const b0 = K.bodies.length;
     f(K, K.at(x, z, rot, opt && opt.y), opt || {}, x, z, rot || 0);
-    if (opt && opt.target) {   // ねらう物: この物の かたまり全部を 1つとして数える。target に 0.6 などで「何割こわせば よいか」
-      const tg = ++K.tgN;
-      for (let i = b0; i < K.bodies.length; i++) if (K.bodies[i].cnt) { K.bodies[i].tg = tg; K.bodies[i].tgPct = typeof opt.target === 'number' ? opt.target : 0.6; }
+    // 物1つ(K.add 1回)を 1つとして数える(のこり ○個)。部屋・間の壁・数えない物(opt.free)は のぞく
+    // target をつけると ▼の物(エリアの主役)。数字は「何割こわせば こわれた とするか」
+    if (kind !== 'room' && kind !== 'partition' && !(opt && opt.free)) {
+      const tg = ++K.tgN, pct = opt && typeof opt.target === 'number' ? opt.target : 0.28;
+      for (let i = b0; i < K.bodies.length; i++) if (K.bodies[i].cnt) { K.bodies[i].tg = tg; K.bodies[i].tgPct = pct; K.bodies[i].tgMark = !!(opt && opt.target); }
     }
   };
   return K;

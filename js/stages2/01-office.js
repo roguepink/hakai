@@ -7,12 +7,12 @@ let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 export default {
   id: 'v2-office', no: 1,
   title: '月曜のオフィス', sub: 'オフィス → 社長室 → サーバー室',
-  color: '#2c4a7a', hp: 1.3, backdrop: 'night', starTime: 12,
-  camera: { pos: [0, 1.62, 0.35], look: [0, 1.12, -7], fov: 60 },
+  color: '#2c4a7a', hp: 1.3, backdrop: 'night', starTime: 15,
+  camera: { pos: [0, 1.85, 0.6], look: [0, 0.95, -7], fov: 66 },
   light: { sky: '#e8ecf4', ground: '#4a4640', skyPower: 0.62, sunPower: 0.0, bg: '#07080c',
     points: [{ pos: [0, 2.2, -3.0], color: '#fff3de', power: 6, distance: 11 }, { pos: [0, 2.2, -12.5], color: '#fff3de', power: 6, distance: 12 }] },
   spot: { pos: [0, 3.0, -3.5], target: [0, 0, -5.5], power: 60, angle: 1.15 },
-  blast: 0.52,
+  blast: 0.6,
   bgm: { tempo: 112, key: 'D', mood: 'light' },
   props: {
     // 金庫(厚い鉄の箱・ダイヤル・取っ手)。かたい
@@ -127,29 +127,35 @@ export default {
   },
   areas: [
     // ---- エリア1: オフィス(机の島・自動販売機・コピー機)----
-    { time: 28,
-      goal: { pct: 0.22, text: 'オフィスを こわせ', target: '自販機とコピー機' },
+    { time: 42,
+      goal: { pct: 0.17, text: 'オフィスを こわせ', target: '自販機とコピー機' },
       room: { x0: -4, x1: 4, zf: 0.8, zb: -9.3, h: 3.3, wall: 0xc9c5bc, skip: ['B'],
         windowsL: [[-8.0, -5.4], [-4.4, -2.0]],
         pillarX: [-2.3, 2.3], pillarZ: [-0.9, -4.6, -8.4], lampX: [-1.15, 1.15], lampZ: [-1.0, -4.0, -7.0] },
       items: [
-        ['desk', -1.05, -1.9, 0, { i: 0, mug: 0xd9d4c8 }], ['desk', 1.05, -1.9, 0, { i: 1 }],
-        ['chair', -1.05, -1.15, 0], ['chair', 1.05, -1.15, 0, { color: 0x3b3f46 }],
-        ['desk', -1.05, -5.0, 0, { i: 2 }], ['desk', 1.05, -5.0, 0, { i: 3, mug: 0x8a3a30 }],
-        ['chair', -1.05, -4.25, 0, { color: 0x3b3f46 }], ['chair', 1.05, -4.25, 0],
-        ['boxes', 0, -7.4, 0, { n: 4 }],
-        ['cabinet', -3.66, -1.2, 1], ['cabinet', -3.66, -1.68, 1, { color: 0x7f817c }], ['cabinet', -3.66, -2.16, 1],
-        ['bookshelf', -3.8, -5.2, 1, { w: 1.2 }],
-        ['copier', -2.0, -7.9, 0, { target: 0.5 }],
-        ['vending', 2.0, -8.5, 0, { target: 0.5 }], ['water', 3.75, -2.75, 3], ['cabinet', 3.66, -1.6, 3],
-        ['cabinet', 3.66, -4.1, 3], ['cabinet', 3.66, -4.58, 3, { color: 0x7f817c }], ['cabinet', 3.66, -5.06, 3],
-        ['rack', 3.5, -6.6, 3], ['rack', 3.5, -7.25, 3],
+        // 手前の島(画面のまん中に入るように 寄せる)
+        ['desk', -0.62, -3.1, 0, { i: 0, mug: 0xd9d4c8 }], ['desk', 0.62, -3.1, 0, { i: 1 }],
+        ['chair', -0.62, -2.35, 0], ['chair', 0.62, -2.35, 0, { color: 0x3b3f46 }],
+        // まん中の島
+        ['desk', -1.15, -5.1, 0, { i: 2 }], ['desk', 1.15, -5.1, 0, { i: 3, mug: 0x8a3a30 }],
+        ['chair', -1.15, -4.35, 0, { color: 0x3b3f46 }], ['chair', 1.15, -4.35, 0],
+        // 奥の島
+        ['desk', -1.7, -7.0, 0, { i: 4, mon: 1 }], ['desk', 1.7, -7.0, 0, { i: 5 }],
+        ['chair', -1.7, -6.25, 0], ['chair', 1.7, -6.25, 0, { color: 0x3b3f46 }],
+        ['boxes', 0, -7.2, 0, { n: 4 }],
+        // 奥の壁ぎわ(主役の 自販機・コピー機)
+        ['copier', -2.5, -8.4, 0, { target: 0.4 }], ['cabinet', -1.5, -8.9, 0], ['cabinet', -1.02, -8.9, 0, { color: 0x7f817c }],
+        ['water', -0.4, -8.95, 0], ['bookshelf', 0.75, -8.95, 0, { w: 1.2 }],
+        ['vending', 2.6, -8.6, 0, { target: 0.4 }],
+        // 左右の壁ぎわ(奥のほうだけ 画面に入る)
+        ['bookshelf', -3.8, -7.2, 1, { w: 1.2 }], ['rack', 3.5, -7.0, 3], ['rack', 3.5, -6.35, 3],
+        ['cabinet', -3.66, -5.6, 1], ['cabinet', 3.66, -5.4, 3, { color: 0x7f817c }],
       ] },
     // ---- エリア2: 社長室(奥の壁の向こう)----
-    { time: 18, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
+    { time: 30, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
       spot: { pos: [0, 3.0, -11.5], target: [0, 0, -13.5], power: 60 },
       hint: '社長室だ! 金庫を こわせ',
-      goal: { pct: 0.3, text: '社長室を こわせ', target: '金庫' },
+      goal: { pct: 0.18, text: '社長室を こわせ', target: '金庫' },
       wall: { x: 0, z: -9.45, w: 8, h: 3.55, color: 0xb8b2a6 },
       room: { x0: -4, x1: 4, zf: -9.3, zb: -16.3, h: 3.3, wall: 0x8a6a52, skip: ['R'], baseColor: 0x2a1a12,
         floor: { mat: 'carpet', colors: [0x5a1a1e, 0x521820], tile: 0.7 },
@@ -157,7 +163,7 @@ export default {
         pillarX: [-2.3, 2.3], pillarZ: [-9.95, -15.6], lampX: [-1.15, 1.15], lampZ: [-11.0, -14.0], lampColor: 0xffe6b8 },
       items: [
         ['of_ceoDesk', 0, -13.0, 0], ['of_ceoChair', 0, -14.2, 0],
-        ['of_safe', -1.75, -15.5, 0, { target: 0.55 }], ['of_safe', 1.75, -15.5, 0, { target: 0.55, w: 0.7, h: 1.0 }],
+        ['of_safe', -1.75, -15.5, 0, { target: 0.45 }], ['of_safe', 1.75, -15.5, 0, { target: 0.45, w: 0.7, h: 1.0 }],
         ['of_portrait', 0, -16.285, 0],
         ['bookshelf', -3.8, -11.2, 1, { w: 1.2 }], ['bookshelf', -3.8, -12.5, 1, { w: 1.2 }],
         ['of_tank', -3.4, -14.3, 1],
@@ -167,17 +173,17 @@ export default {
         ['of_plant', -3.3, -9.95, 0], ['of_plant', 3.3, -15.7, 0], ['of_trophy', 3.55, -10.1, 3],
       ] },
     // ---- エリア3: サーバー室(右の壁の向こう)----
-    { time: 16, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
+    { time: 30, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
       spot: { pos: [8, 3.0, -12.8], target: [8.5, 0, -12.8], power: 55 },
       hint: 'サーバー室! 光る棚を こわせ',
-      goal: { pct: 0.3, text: 'サーバー室を こわせ', target: 'サーバー' },
+      goal: { pct: 0.22, text: 'サーバー室を こわせ', target: 'サーバー' },
       wall: { x: 4.15, z: -12.8, rot: 1, w: 7.0, h: 3.55, color: 0x9a9890 },
       room: { x0: 4, x1: 12, zf: -9.3, zb: -16.3, h: 3.3, wall: 0x9aa0a6, skip: ['L'],
         floor: { mat: 'marble', colors: [0x9ea4aa, 0x8e949a], tile: 0.6 },
         pillarX: [8.0], pillarZ: [-9.9, -15.7], lampX: [6.2, 9.8], lampZ: [-11.0, -14.6], lampColor: 0xe0f0ff },
       items: [
-        ['of_server', 9.5, -10.6, 3, { target: 0.5 }], ['of_server', 9.5, -11.4, 3], ['of_server', 9.5, -12.2, 3, { target: 0.5 }],
-        ['of_server', 9.5, -13.4, 3], ['of_server', 9.5, -14.2, 3, { target: 0.5 }], ['of_server', 9.5, -15.0, 3],
+        ['of_server', 9.5, -10.6, 3, { target: 0.4 }], ['of_server', 9.5, -11.4, 3], ['of_server', 9.5, -12.2, 3, { target: 0.4 }],
+        ['of_server', 9.5, -13.4, 3], ['of_server', 9.5, -14.2, 3, { target: 0.4 }], ['of_server', 9.5, -15.0, 3],
         ['of_server', 11.4, -11.0, 3, { h: 2.3 }], ['of_server', 11.4, -12.0, 3, { h: 2.3 }], ['of_server', 11.4, -13.6, 3, { h: 2.3 }], ['of_server', 11.4, -14.6, 3, { h: 2.3 }],
         ['of_ups', 6.6, -10.2, 3], ['of_ups', 6.6, -15.4, 3],
         ['of_tray', 9.5, -12.8, 0, { len: 6.4 }],

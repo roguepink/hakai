@@ -164,7 +164,7 @@ export const Game = {
     this.buildStage(st);
     await bgmP;
     Score.reset(World.total);
-    this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.cleared = false;
+    this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false;
     { const ja = parseInt(hashValue('area') || '0', 10) - 1;   // 確かめ用: #area=2 で 2つ目のエリアから
       if (ja > 0 && ja < this.areas.length) { this.areaNo = ja; this.areasDone = ja; const c = Object.assign({}, st.camera, this.areas[ja].camera); Engine.basePos.fromArray(c.pos); Engine.baseLook.fromArray(c.look); World.openTo(ja, Engine.basePos); const sp = this.areas[ja].spot; if (sp) { this.spot.position.fromArray(sp.pos); this.spot.target.position.fromArray(sp.target); } } }
     this.timeLeft = (this.areas[this.areaNo].time || st.time || CONFIG.STAGE_TIME); this.timeMax = this.timeLeft; this.countT = CONFIG.COUNTDOWN; this.shots = 0; this.misses = 0; this.snapped = 0; this.collapses = 0; this.finalSlow = false;
@@ -173,7 +173,7 @@ export const Game = {
     this.state = 'countdown'; this._loading = false;
   },
   beginPlay() {
-    this.state = 'play'; Input.enabled = true; Input.clear(); UI.countdown(null); this._playT = 0;
+    this.state = 'play'; Input.enabled = true; Input.clear(); UI.countdown(null); this._playT = 0; this._scopeArea(this.areaNo);
     Audio.startBGM(CONFIG.BGM_VOL * 0.8);
     if (!Records.hintShown()) { UI.hint('どこでも タップ! なぞると 連射', 2.8); Records.setHintShown(); }
   },
@@ -197,7 +197,7 @@ export const Game = {
     }
     const box = {};
     for (let i = 0; i < World.N; i++) {
-      const t = World.bodies[World.body[i]].tg; if (!t) continue;
+      const t = World.bodies[World.body[i]].tg; if (!t || !World.tgMark[t]) continue;
       const b = box[t] || (box[t] = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y1: -1e9 });
       b.x0 = Math.min(b.x0, World.cx[i]); b.x1 = Math.max(b.x1, World.cx[i]); b.z0 = Math.min(b.z0, World.cz[i]); b.z1 = Math.max(b.z1, World.cz[i]); b.y1 = Math.max(b.y1, World.cy[i] + World.hy[i]);
     }
@@ -211,7 +211,7 @@ export const Game = {
     if (!this.marks) return;
     this._mT = (this._mT || 0) + dt;
     for (const m of this.marks) {
-      const done = World.tgGone[m.t] >= World.tgTot[m.t] * World.tgPct[m.t];
+      const done = World.tgDone(m.t);
       if (done && !m.done) { m.done = true; m.k = 1; Audio.play('star'); }
       if (m.done) { m.k -= dt * 3; m.s.scale.setScalar(Math.max(0, 0.075 * (1 + (1 - m.k)))); m.s.material.opacity = Math.max(0, m.k); m.s.visible = m.k > 0; continue; }
       m.s.visible = m.a === this.areaNo && this.state !== 'result';
@@ -219,11 +219,24 @@ export const Game = {
     }
   },
 
+  // エリアに入ったとき: 画面に 見えない物は 数えない(縦長の画面で 左右に はみ出す物)
+  _scopeArea(a) {
+    const cam = Engine.camera.clone(); cam.position.copy(Engine.basePos); cam.lookAt(Engine.baseLook); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const v = new THREE.Vector3();
+    for (const t in World.tgTot) {
+      if (World.tgArea[t] !== a || World.tgMark[t]) continue;
+      const B = World.tgBox[t]; let seen = 0;
+      for (const [x, y, z] of [[(B[0] + B[1]) / 2, (B[2] + B[3]) / 2, (B[4] + B[5]) / 2], [B[0], B[3], (B[4] + B[5]) / 2], [B[1], B[3], (B[4] + B[5]) / 2]]) {
+        v.set(x, y, z).project(cam); if (Math.abs(v.x) < 0.92 && v.y > -0.9 && v.y < 0.8 && v.z < 1) seen++;
+      }
+      World.tgSkip[t] = seen === 0;
+    }
+  },
   _autoTarget() {
     const a = this.areaNo, c = [];
     for (let k = 0; k < 60; k++) {
       const i = (Math.random() * World.N) | 0, b = World.bodies[World.body[i]];
-      if (!b.tg || World.tgArea[b.tg] !== a || World.state[i] !== 0 || World.tgGone[b.tg] >= World.tgTot[b.tg] * World.tgPct[b.tg]) continue;
+      if (!b.tg || World.tgArea[b.tg] !== a || World.state[i] !== 0 || World.tgDone(b.tg)) continue;
       const v = new THREE.Vector3(World.cx[i], World.cy[i], World.cz[i]).project(Engine.camera);
       if (Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95 && v.z < 1) { c.push([(v.x + 1) / 2 * Engine.w, (1 - v.y) / 2 * Engine.h]); if (c.length > 2) break; }
     }
@@ -231,25 +244,29 @@ export const Game = {
   },
 
   // ---------- エリア ----------
-  areaGoal(a) { const A = this.areas[a] || {}; return (A.goal && A.goal.pct != null) ? A.goal.pct : 0.4; },
-  areaProgress() {   // 0〜1(目標まで)
-    const a = this.areaNo, g = this.areaGoal(a), r = World.areaRatio(a), tA = World.targetsAll(a), tL = World.targetsLeft(a);
-    const pr = Math.min(1, r / g), pt = tA ? (tA - tL) / tA : 1;
-    return tA ? Math.min(pr, 1) * 0.5 + pt * 0.5 : pr;
-  },
+  // エリアの目標 = 物を 何個 こわすか(物ぜんぶの goal.items 割・ふつうは 9割)。▼の物は ぜんぶ
+  areaNeed(a) { const A = this.areas[a] || {}, all = World.targetsAll(a, true); return Math.max(1, Math.ceil(all * ((A.goal && A.goal.items) || 0.9))); },
+  areaLeftItems(a) { const all = World.targetsAll(a, true), left = World.targetsLeft(a, true); return Math.max(0, this.areaNeed(a) - (all - left)); },
+  areaProgress() { const a = this.areaNo, need = this.areaNeed(a); return Math.min(1, (need - this.areaLeftItems(a)) / need); },
   goalText() {
     const A = this.areas[this.areaNo] || {}, tL = World.targetsLeft(this.areaNo), n = this.areas.length;
-    const head = 'エリア' + (this.areaNo + 1) + '/' + n;
-    if (this.moveT > 0) return head + ' つぎへ!';
-    const g = A.goal || {};
-    if (tL > 0) return head + ' ▼' + (g.target || '') + ' あと' + tL;
-    if (World.areaRatio(this.areaNo) < this.areaGoal(this.areaNo)) return head + ' もっと こわせ!';
-    return head;
+    const head = n > 1 ? 'エリア' + (this.areaNo + 1) + '/' + n + ' ' : '';
+    if (this.moveT > 0 || this.crumbleT > 0) return head + 'つぎへ!';
+    const g = A.goal || {}, li = this.areaLeftItems(this.areaNo);
+    return head + 'のこり' + li + '個' + (tL > 0 ? ' ▼あと' + tL : '');
   },
   _checkArea() {
     if (this.cleared || !this.areas) return;
     const a = this.areaNo;
-    if (World.areaRatio(a) < this.areaGoal(a) || World.targetsLeft(a) > 0) return;
+    if (this.crumbleT > 0) return;
+    if (this.areaLeftItems(a) > 0 || World.targetsLeft(a) > 0) return;
+    // ほぼ ぜんぶ こわした → のこりが まるごと くずれ落ちる(見せ場)→ 壁が はじけて 次へ
+    this.crumbleT = 1.5; Input.enabled = false; Input.clear();
+    World.collapseArea(a, Engine.basePos); Engine.shake(1.0); Sound.play('ceiling_fall', { vol: 1 }); Sound.play('crumble', { vol: 0.9 });
+    UI.big(this.areas.length > 1 && a + 1 < this.areas.length ? 'エリア クリア!' : 'ぜんぶ こわした!', '', 1.4);
+  },
+  _afterCrumble() {
+    const a = this.areaNo;
     this.areasDone = a + 1;
     const last = a + 1 >= this.areas.length;
     const bonus = Math.round(this.timeLeft) * 100;
@@ -257,13 +274,13 @@ export const Game = {
     if (last) {
       this.cleared = true;
       Score.score += Math.round(this.timeLeft) * 400;
-      UI.big('ぜんぶ クリア!', '+' + (Math.round(this.timeLeft) * 500) + '点', 1.6);
+      UI.big('クリア!', '+' + (Math.round(this.timeLeft) * 500) + '点', 1.6);
       Audio.play('star'); this.finish(true); return;
     }
     const N = this.areas[a + 1];
     const add = N.time != null ? N.time : 20;
     this.timeLeft += add; this.timeMax = Math.max(this.timeMax, this.timeLeft);
-    UI.big('エリア クリア!', '+' + add + '秒', 1.4); Audio.play('star');
+    UI.big('つぎの へやへ!', '+' + add + '秒', 1.2); Audio.play('star');
     // 間の壁が はじけ飛んで、カメラが 次へ動く
     this.areaNo = a + 1; this.moveT = 0.0001; this.moveDur = N.moveTime || 1.6;
     this._camFrom = { p: Engine.basePos.clone(), l: Engine.baseLook.clone() };
@@ -279,7 +296,7 @@ export const Game = {
     Engine.basePos.lerpVectors(this._camFrom.p, this._camTo.p, e);
     Engine.baseLook.lerpVectors(this._camFrom.l, this._camTo.l, e);
     if (k >= 1) {
-      this.moveT = 0; Input.enabled = true; Input.clear();
+      this.moveT = 0; Input.enabled = true; Input.clear(); this._scopeArea(this.areaNo);
       if (this._spotTo) { const s = this._spotTo; this.spot.position.fromArray(s.pos); this.spot.target.position.fromArray(s.target); if (s.power) { this.spotBase = s.power; } this._spotTo = null; }
       const A = this.areas[this.areaNo]; if (A.hint) UI.hint(A.hint, 2.4);
     }
@@ -304,7 +321,7 @@ export const Game = {
   },
   _statsLine() {
     const r = Engine.renderer.info.render;
-    return { ratio: +World.ratio().toFixed(3), score: Score.score, shots: this.shots, misses: this.misses, missRate: this.shots ? +(this.misses / this.shots).toFixed(3) : 0, snapped: this.snapped, collapses: this.collapses, area: this.areaNo, areasDone: this.areasDone, cleared: this.cleared, areaRatio: this.areas ? +World.areaRatio(this.areaNo).toFixed(3) : 0, tLeft: this.areas ? World.targetsLeft(this.areaNo) : 0,
+    return { ratio: +World.ratio().toFixed(3), score: Score.score, shots: this.shots, misses: this.misses, missRate: this.shots ? +(this.misses / this.shots).toFixed(3) : 0, snapped: this.snapped, collapses: this.collapses, area: this.areaNo, areasDone: this.areasDone, cleared: this.cleared, areaRatio: this.areas ? +World.areaRatio(this.areaNo).toFixed(3) : 0, tLeft: this.areas ? World.targetsLeft(this.areaNo) : 0, itemsLeft: this.areas ? this.areaLeftItems(this.areaNo) : 0,
       chunks: World.N, destroyed: World.destroyed, total: World.total, dyn: World.dynCount(), frags: World.liveFrags(), drawCalls: r.calls, tris: r.triangles, fps: Math.round(Engine.fps), ms: +this._frameMs.toFixed(2), quality: Engine.quality };
   },
 
@@ -403,7 +420,8 @@ export const Game = {
       if (this.countT <= 0) { UI.countdown('こわせ!'); Audio.play('go'); this.beginPlay(); setTimeout(() => UI.countdown(null), 500); }
       else { const t = String(Math.max(1, n)); if (t !== this._cd) { this._cd = t; UI.countdown(t); Audio.play('count'); } }
     }
-    if (st === 'play' && this.moveT > 0) { this._moveStep(dt); }
+    if (st === 'play' && this.crumbleT > 0) { this.crumbleT -= dt; if (this.crumbleT <= 0) { this.crumbleT = 0; this._afterCrumble(); } }
+    else if (st === 'play' && this.moveT > 0) { this._moveStep(dt); }
     else if (st === 'play') {
       this._playT += dt;
       this.timeLeft -= dt;
@@ -434,7 +452,7 @@ export const Game = {
       while (this.autoT >= 1 / rate) {
         this.autoT -= 1 / rate;
         const top = 90 * Engine.s;
-        const tp = Math.random() < 0.45 && this._autoTarget();   // 半分ちかくは ねらう物を ねらう(人が遊ぶのに近づける)
+        const tp = Math.random() < (parseFloat(hashValue('aim')) || 0.6) && this._autoTarget();   // 人のように のこっている物を ねらう(#aim=0.6)   // 半分ちかくは ねらう物を ねらう(人が遊ぶのに近づける)
         if (tp) this.shoot(tp[0], tp[1]);
         else this.shoot(15 + Math.random() * (Engine.w - 30), top + Math.random() * (Engine.h - top - 15));
       }
@@ -460,7 +478,7 @@ export const Game = {
       if (this._flashT > 0) { this._flashT -= realDt; if (this._flashT <= 0) Engine.points[0].intensity = 0; }
       this._updateMarks(realDt);
       Engine.updateCamera(realDt);
-      if (this.state === 'play' || this.state === 'countdown' || this.state === 'finish') UI.hud(Score.score, this.timeLeft, this.areas && this.areas.length > 1 ? this.areaProgress() : World.ratio(), Score.combo, Score.comboLeft(), realDt, this.goalText && this.areas && this.areas.length > 1 ? this.goalText() : '', this.timeMax);
+      if (this.state === 'play' || this.state === 'countdown' || this.state === 'finish') UI.hud(Score.score, this.timeLeft, this.areas ? this.areaProgress() : World.ratio(), Score.combo, Score.comboLeft(), realDt, this.areas ? this.goalText() : '', this.timeMax);
       if (Engine.shouldRender(realDt)) Engine.render();
       const ms = performance.now() - t0;
       if (this.state === 'play') { const q = Engine.measure(ms, realDt); if (q) this._applyQuality(); }

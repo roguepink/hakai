@@ -115,9 +115,9 @@ export const World = {
     this.state = new Uint8Array(N); this.body = new Int32Array(N); this.mat = new Array(N); this.slot = new Int32Array(N);
     this.anchor = new Uint8Array(N); this.cnt = new Uint8Array(N); this.hp = new Uint8Array(N); this.slack = new Float32Array(N); this.col = new Float32Array(N * 3); this.grpOf = new Array(N);
     this.total = 0; this.destroyed = 0; this.lampsTotal = 0; this._rq = [];
-    this.areaOf = new Uint8Array(N); this.atot = new Int32Array(16); this.adest = new Int32Array(16);   // エリアごとの数
+    this.areaOf = new Uint8Array(N); this.counted = new Uint8Array(N); this.atot = new Int32Array(16); this.adest = new Int32Array(16);   // エリアごとの数
     for (const b of this.bodies) { b.tot = 0; b.gone = 0; }
-    this.tgTot = {}; this.tgGone = {}; this.tgArea = {}; this.tgPct = {};
+    this.tgTot = {}; this.tgGone = {}; this.tgArea = {}; this.tgPct = {}; this.tgMark = {}; this.tgSkip = {}; this.tgBox = {};
     let s = 12345; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < N; i++) {
       const c = C[i];
@@ -128,7 +128,7 @@ export const World = {
         this.hp[i] = Math.max(1, Math.min(255, Math.floor(hv + rnd()))); }   // 何発で こわれるか(面ごとの倍率 hpMul・#hp=1.5 で試せる)
       const b = this.bodies[c.body];
       this.anchor[i] = (c.y0 <= 0.001 || b.fixed) ? 1 : 0;   // fixed = 天井を支える はり(エリアの間の壁の上)
-      this.cnt[i] = b.cnt ? 1 : 0; if (b.cnt) { this.total++; this.atot[c.area || 0]++; b.tot++; if (b.tg) { this.tgTot[b.tg] = (this.tgTot[b.tg] || 0) + 1; this.tgGone[b.tg] = 0; this.tgArea[b.tg] = c.area || 0; this.tgPct[b.tg] = b.tgPct; } }
+      this.cnt[i] = b.cnt ? 1 : 0; if (b.cnt) { this.total++; this.atot[c.area || 0]++; b.tot++; if (b.tg) { this.tgTot[b.tg] = (this.tgTot[b.tg] || 0) + 1; this.tgGone[b.tg] = 0; this.tgArea[b.tg] = c.area || 0; this.tgPct[b.tg] = b.tgPct; this.tgMark[b.tg] = b.tgMark; const B = this.tgBox[b.tg] || (this.tgBox[b.tg] = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]); B[0] = Math.min(B[0], c.x0); B[1] = Math.max(B[1], c.x1); B[2] = Math.min(B[2], c.y0); B[3] = Math.max(B[3], c.y1); B[4] = Math.min(B[4], c.z0); B[5] = Math.max(B[5], c.z1); } }
       this.areaOf[i] = c.area || 0;
       if (c.mat === 'lamp') this.lampsTotal++;
       const jit = (MAT[c.mat] || {}).jit || 0, k = 1 + (rnd() - 0.5) * 2 * jit;
@@ -557,11 +557,27 @@ export const World = {
   // 着地した重い物が 下の物を少し壊す(連鎖)
   ratio() { return this.total ? Math.min(1, this.destroyed / this.total) : 0; },
   // 1つ壊れた(数える物): 全体・エリア・物ごと
-  _gone(i) { this.destroyed++; this.adest[this.areaOf[i]]++; const b = this.bodies[this.body[i]]; b.gone++; if (b.tg) this.tgGone[b.tg]++; },
+  _gone(i) { if (this.counted[i]) return; this.counted[i] = 1; this.destroyed++; this.adest[this.areaOf[i]]++; const b = this.bodies[this.body[i]]; b.gone++; if (b.tg) this.tgGone[b.tg]++; },
   areaRatio(a) { return this.atot[a] ? Math.min(1, this.adest[a] / this.atot[a]) : 1; },
   // 目標の物(body の target)。のこりの数
-  targetsLeft(a) { let n = 0; for (const t in this.tgTot) if (this.tgArea[t] === a && this.tgGone[t] < this.tgTot[t] * this.tgPct[t]) n++; return n; },
-  targetsAll(a) { let n = 0; for (const t in this.tgTot) if (this.tgArea[t] === a) n++; return n; },
+  tgDone(t) { return this.tgTot[t] < 4 || this.tgSkip[t] || this.tgGone[t] >= this.tgTot[t] * this.tgPct[t]; },
+  // ▼の物(mark = true)か、物ぜんぶ(mark = false)の のこりの数
+  targetsLeft(a, all) { let n = 0; for (const t in this.tgTot) if (this.tgArea[t] === a && (all || this.tgMark[t]) && !this.tgDone(t)) n++; return n; },
+  targetsAll(a, all) { let n = 0; for (const t in this.tgTot) if (this.tgArea[t] === a && (all || this.tgMark[t]) && this.tgTot[t] >= 4 && !this.tgSkip[t]) n++; return n; },
+  // エリアの のこりを ぜんぶ くずす(クリアの見せ場)。床・はり・柱の根もとは のこす
+  collapseArea(a, from) {
+    let n = 0;
+    for (let i = 0; i < this.N; i++) {
+      if (this.state[i] !== ST_STATIC || this.areaOf[i] !== a) continue;
+      const b = this.bodies[this.body[i]];
+      if (b.fixed || b.opensTo != null || !this.cnt[i]) continue;
+      if (Math.random() < 0.5) { this.state[i] = ST_GONE; this._hide(i); if (this.cnt[i]) this._gone(i); if (this.events && this.events.onPoof && Math.random() < 0.12) this.events.onPoof(_w.set(this.cx[i], this.cy[i], this.cz[i]), this.mat[i]); }
+      else { const dx = this.cx[i] - from.x, dz = this.cz[i] - from.z, L = Math.hypot(dx, dz) || 1; this._toDyn(i, dx / L * Math.random() * 2, Math.random() * 1.5, dz / L * Math.random() * 2, 4); }
+      n++;
+    }
+    if (n) this.dirty = true;
+    return n;
+  },
   // 次のエリアへの壁(body の opensTo = エリア番号)を はじき飛ばす
   openTo(a, from) {
     let n = 0;
