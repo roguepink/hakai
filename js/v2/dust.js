@@ -2,6 +2,7 @@
 //   壊れた所から ふわっと広がり、ゆっくり上がって消える。大きな崩れでは部屋がかすむ。
 import * as THREE from '../../vendor/three/build/three.module.js';
 
+const _white = new THREE.Color(1, 1, 1);
 export const Dust = {
   pts: null, N: 0, next: 0, pos: null, vel: null, size: null, grow: null, alpha: null, a0: null, life: null, max: null, col: null,
 
@@ -34,13 +35,15 @@ export const Dust = {
     scene.add(this.pts);
   },
   setScale(h, fovDeg) { this.pts.material.uniforms.uScale.value = h / (2 * Math.tan(fovDeg * Math.PI / 360)) * (window.devicePixelRatio > 1 ? Math.min(2, window.devicePixelRatio) : 1); },
-  setLight(k) { this.pts.material.uniforms.uLight.value = k; },
+  setLight(k) { this.pts.material.uniforms.uLight.value = this.style && this.style.lift ? Math.max(k, 0.8) : k; },   // 明るい煙の面は 照明が こわれても 黒くしない
   clear() { for (let i = 0; i < this.N; i++) { this.life[i] = 0; this.alpha[i] = 0; this.pos[i * 3 + 1] = -50; } this._dirty = true; },
 
   // 雲を出す。p = 中心、n = 粒の数、opt { size, spread, color, alpha, life, up, dir(Vector3), speed }
   puff(p, n, opt) {
     opt = opt || {};
     const c = new THREE.Color(opt.color != null ? opt.color : 0xb8b2a8);
+    const S = this.style;   // 面ごとの 煙の見え方 { lift: 白に近づける割合, alpha: 濃さの倍率 }(明るい部屋で 黒い煙に 見えないように)
+    if (S && S.lift) c.lerp(_white, S.lift);
     const sz = opt.size || 0.5, sp = opt.spread || 0.25, life = opt.life || 2.2, up = opt.up != null ? opt.up : 0.35, spd = opt.speed || 0.8;
     for (let k = 0; k < n; k++) {
       const i = this.next; this.next = (this.next + 1) % this.N; const i3 = i * 3;
@@ -51,7 +54,7 @@ export const Dust = {
       const v = 0.85 + Math.random() * 0.25;
       this.col[i3] = c.r * v; this.col[i3 + 1] = c.g * v; this.col[i3 + 2] = c.b * v;
       this.size[i] = sz * (0.5 + Math.random() * 0.6); this.grow[i] = sz * (0.6 + Math.random() * 0.8);
-      this.a0[i] = (opt.alpha || 0.5) * (0.6 + Math.random() * 0.4); this.alpha[i] = 0;
+      this.a0[i] = (opt.alpha || 0.5) * (0.6 + Math.random() * 0.4) * (S && S.alpha || 1); this.alpha[i] = 0;
       this.life[i] = this.max[i] = life * (0.6 + Math.random() * 0.7);
     }
     this._dirty = true;

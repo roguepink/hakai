@@ -209,23 +209,23 @@ export default {
     },
     // 宝箱(ふたが開いて 金貨と宝石があふれる)。前 = +z
     pl_chest(K, P) {
-      const C = K.body('pl_chest', { snd: 'wood' }), w = 1.0, d = 0.62, h = 0.5;
+      const C = K.body('pl_chest', { snd: 'wood' }), w = 0.74, d = 0.46, h = 0.38;   // 手前で 大きすぎないように 小ぶり
       P.b(C, 0, 0, 0, w, h, d, 'wood', DARKWOOD, [0.25, 0.25, 0.31]);
       const B = K.body('pl_chestband', { stick: true, snd: 'gold_clang' });
-      for (const x of [-0.3, 0.3]) P.b(B, x, 0, d / 2, 0.08, h, 0.03, GM, GOLD, [0.08, 0.25, 0.03]);
-      P.b(B, 0, h - 0.06, d / 2, w, 0.06, 0.03, GM, GOLD, [0.25, 0.06, 0.03]);
-      P.b(B, 0, h - 0.24, d / 2 + 0.015, 0.12, 0.14, 0.03, GM, GOLDL, 1);   // 錠前
+      for (const x of [-0.22, 0.22]) P.b(B, x, 0, d / 2, 0.06, h, 0.03, GM, GOLD, [0.06, 0.19, 0.03]);
+      P.b(B, 0, h - 0.05, d / 2, w, 0.05, 0.03, GM, GOLD, [0.25, 0.05, 0.03]);
+      P.b(B, 0, h - 0.19, d / 2 + 0.015, 0.09, 0.11, 0.03, GM, GOLDL, 1);   // 錠前
       // ふた(うしろに 立てて開いている)
       const L = K.body('pl_chestlid', { snd: 'wood' });
-      P.b(L, 0, h, -d / 2 + 0.04, w, 0.5, 0.08, 'wood', DARKWOOD, [0.25, 0.25, 0.08]);
-      P.b(L, 0, h, -d / 2 + 0.085, w, 0.06, 0.01, GM, GOLD, [0.25, 0.06, 0.01]);
+      P.b(L, 0, h, -d / 2 + 0.035, w, 0.38, 0.07, 'wood', DARKWOOD, [0.25, 0.19, 0.07]);
+      P.b(L, 0, h, -d / 2 + 0.075, w, 0.05, 0.01, GM, GOLD, [0.25, 0.05, 0.01]);
       // 中の 金貨の山(段々に小さく)と 宝石
       const G = K.body('pl_coins', { snd: 'gold_clang' });
-      P.b(G, 0, h, 0.03, w - 0.08, 0.08, d - 0.14, GM, GOLDL, [0.23, 0.08, 0.24]);
-      P.b(G, 0, h + 0.08, 0.03, w - 0.3, 0.08, d - 0.28, GM, GOLD, [0.23, 0.08, 0.17]);
-      P.b(G, 0.05, h + 0.16, 0.03, 0.3, 0.07, 0.2, GM, GOLDL, [0.15, 0.07, 0.2]);
+      P.b(G, 0, h, 0.03, w - 0.08, 0.07, d - 0.13, GM, GOLDL, [0.18, 0.07, 0.17]);
+      P.b(G, 0, h + 0.07, 0.03, w - 0.24, 0.07, d - 0.24, GM, GOLD, [0.18, 0.07, 0.12]);
+      P.b(G, 0.04, h + 0.14, 0.03, 0.22, 0.06, 0.14, GM, GOLDL, [0.11, 0.06, 0.14]);
       const J = K.body('pl_jewels', { snd: 'glass_small' });
-      for (const [x, z, c] of [[-0.3, 0.12, 0xc0102a], [0.3, -0.05, 0x1a3ab0], [-0.12, -0.1, 0x149a50], [0.36, 0.16, 0x8a2ac0]]) P.b(J, x, h + 0.08, z, 0.09, 0.08, 0.09, 'paint', c, 1);
+      for (const [x, z, c] of [[-0.22, 0.09, 0xc0102a], [0.22, -0.04, 0x1a3ab0], [-0.09, -0.07, 0x149a50], [0.26, 0.12, 0x8a2ac0]]) P.b(J, x, h + 0.07, z, 0.07, 0.06, 0.07, 'paint', c, 1);
     },
     // 床にこぼれた 金貨(低い山)
     pl_coinpile(K, P, o) {
@@ -327,7 +327,7 @@ export default {
         ['pl_curtain', 0, -12.6, 0, { x0: -2.6, x1: -1.6, y0: 0, free: true }], ['pl_curtain', 0, -12.6, 0, { x0: 1.6, x1: 2.6, y0: 0, free: true }],
         ['pl_mirror', -2.6, -8.1, 1, { w: 1.5, h: 2.4, y0: 0.9, free: true }], ['pl_mirror', 2.6, -8.1, 3, { w: 1.5, h: 2.4, y0: 0.9, free: true }],
         ['pl_wallrail', -2.6, -5.8, 1, { len: 2.0, free: true }], ['pl_wallrail', 2.6, -5.8, 3, { len: 2.0, free: true }],
-        ['pl_chest', -0.8, -2.75, 0], ['pl_bars', 0.78, -2.85, 0, { rows: 3, deep: 2, free: true }],
+        ['pl_chest', -0.72, -3.05, 0], ['pl_bars', 0.74, -3.0, 0, { rows: 3, deep: 2, free: true }],   // 手前の 宝箱は 小ぶりにして 少し奥へ
       ] },
     // エリア2: 奥の壁が はじけて 宝物庫。▼は 金の延べ棒の 大きな山と 宝箱
     { time: 19, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,

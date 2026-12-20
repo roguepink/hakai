@@ -137,7 +137,7 @@ export const Game = {
     Engine.camera.near = (st.camera && st.camera.near) || 0.45; Engine.camera.updateProjectionMatrix();   // 目の前まで飛んできた破片で 画面がふさがらないように
     const s = st.spot || {}; this.spot.position.fromArray(s.pos || [0, 3, -5]); this.spot.target.position.fromArray(s.target || [0, 0, -6]);
     this.spot.angle = s.angle || 1.1; this.spotBase = s.power || 60; this.spot.intensity = this.spotBase;
-    Dust.clear(); Fx.clear();
+    Dust.clear(); Fx.clear(); Dust.style = st.dust || null;   // 面の dust: { lift, alpha }
     Dust.setScale(Engine.h, Engine.camera.fov);
     this._lightK = 1;
     this.stats0 = { chunks: World.N, bodies: World.bodies.length };

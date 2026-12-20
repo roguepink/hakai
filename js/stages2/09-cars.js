@@ -85,7 +85,7 @@ function car(K, P, o) {
   const HOOD = K.body('cr_hood', { snd: 'car_crush', hpk: hk, dent: true, detach: 0.4 }), TRUNK = K.body('cr_trunk', { snd: 'car_crush', hpk: hk, dent: true, detach: 0.4 });
   const DOOR = { '-1': K.body('cr_door', { snd: 'car_crush', hpk: hk, dent: true, detach: 0.35 }), '1': K.body('cr_door', { snd: 'car_crush', hpk: hk, dent: true, detach: 0.35 }) };
   const BF = K.body('cr_bumper', { stick: true, snd: 'car_crush', hpk: hk, dent: true, detach: 0.35 }), BR = K.body('cr_bumper', { stick: true, snd: 'car_crush', hpk: hk, dent: true, detach: 0.35 });
-  const gl = (nm) => K.body(nm, { shatter: true, stick: true, snd: 'glass_big' });
+  const gl = (nm) => K.body(nm, { shatter: true, stick: true, snd: 'glass_big', crack: false });   // crack: false = 白くくもらず 1発で 薄いかけらに 割れる
   const GW = gl('cr_windshield'), GR = gl('cr_roofglass'), GB = gl('cr_rearglass'), GS = { '-1': gl('cr_sideglass'), '1': gl('cr_sideglass') };
   const gcell = [0.1, 0.08, 0.08];   // ガラスは 小さく切る(割れると 細かい破片が たくさん)
   const SEAM = K.body('cr_seam', { stick: true, snd: 'plastic' }), RAIL = K.body('cr_roofrail', { stick: true, snd: 'car_crush', hpk: hk, dent: true }), FEN = K.body('cr_fender', { stick: true, snd: 'car_crush', hpk: hk, dent: true });
@@ -155,7 +155,7 @@ function car(K, P, o) {
   }
   // まとめて 置く: 前後に のばし、そのあと 横に のばす(長方形)
   for (const g of segs.values()) {
-    const left = new Set(g.set), cl = g.cell || [0.22, Math.max(0.06, Math.min(0.3, g.y1 - g.y0)), 0.26];
+    const left = new Set(g.set), cl = g.cell || (g.B === C ? [0.22, Math.max(0.06, Math.min(0.3, g.y1 - g.y0)), 0.26] : [0.14, Math.max(0.06, Math.min(0.2, g.y1 - g.y0)), 0.15]);   // 外の板は 小さく切る(外れても 大きな箱にならない)
     const keys = [...left].sort((a, b) => a - b);
     for (const k0 of keys) {
       if (!left.has(k0)) continue;
@@ -250,7 +250,7 @@ export default {
   id: 'v2-cars', no: 9,
   title: '高級車ショールーム', sub: 'ショールーム → 整備工場 → タイヤ倉庫',
   color: '#6a2a2a', hp: 1.45, backdrop: 'dusk', starTime: 12,
-  camera: { pos: [1.84, 1.6, -0.56], look: [-0.45, 0.62, -5.6], fov: 66 },   // 車に 1m 近づく   // 斜め前から 車ぜんぶ(手前に ロープの柱・札・展示台)
+  camera: { pos: [1.84, 1.6, -0.56], look: [-0.45, 0.82, -5.6], fov: 66 },   // 車に 1m 近づく   // 斜め前から 車ぜんぶ(手前に ロープの柱・札・展示台)
   light: { sky: '#ffe8d6', ground: '#5a4a44', skyPower: 0.8, sunPower: 0.6, sunColor: '#ffb070', sun: [-1, 0.45, -0.6], bg: '#2a1c22',
     points: [{ pos: [0.8, 3.2, -3.6], color: '#fff4e8', power: 12, distance: 8 }, { pos: [3.0, 3.6, -14.6], color: '#fff0dc', power: 13, distance: 12 }] },
   spot: { pos: [1.2, 4.3, -2.6], target: [0, 0.4, -5.3], power: 90, angle: 0.95 },
@@ -591,7 +591,7 @@ export default {
     // 床の じゅうたん(こい灰色+赤い ふち)。手前の 白い床を うめる
     cr_mat(K, P, o) {
       const M = K.body('cr_mat', { cnt: false, snd: 'soft' }), w = o.w, d = o.d, b = 0.12;
-      P.b(M, 0, 0, 0, w - 2 * b, 0.03, d - 2 * b, 'carpet', 0x2a2b30, [0.6, 0.03, 0.6]);
+      P.b(M, 0, 0, 0, w - 2 * b, 0.03, d - 2 * b, 'carpet', 0x8c8780, [0.6, 0.03, 0.6]);   // 明るい グレー(画面の下が 暗く 沈まない)
       for (const s of [-1, 1]) { P.b(M, 0, 0, s * (d / 2 - b / 2), w, 0.03, b, 'carpet', 0x7a1018, [0.6, 0.03, b]); P.b(M, s * (w / 2 - b / 2), 0, 0, b, 0.03, d - 2 * b, 'carpet', 0x7a1018, [b, 0.03, 0.6]); }
     },
     // 案内の札(銀の台と柱+黒い板に 金と白の 字の帯)。前は +z
@@ -627,6 +627,7 @@ export default {
         ['cr_car', 0, -5.3, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640, hpk: 0.8, target: 0.55 }],
         ['cr_rig', 0, -5.3, 0, { w: 4.4, d: 2.6, y0: 3.4, rods: [-0.3, 0.3], free: true }],
         ['cr_mat', 1.1, -1.75, 0, { w: 2.8, d: 2.3, free: true }],
+        ['cr_tires', 0.75, -2.75, 0, { n: 2, r: 0.3 }], ['cr_tires', 1.55, -2.45, 0, { n: 3, r: 0.3 }],   // マットの上に 積んだ 新品の タイヤ(画面の下が 暗いマットだけに ならない)
         ['cr_wheel', 1.75, -3.95, 2, { rim: 0xdde1e6, caliper: 0xd4a640 }],
         ['cr_sign', -2.75, -2.9, 0],
         ['cr_pendant', -0.2, -3.3, 0, { w: 2.0, y0: 3.0 }], ['cr_pendant', 0, -8.4, 0, { w: 2.2, y0: 3.3, free: true }],

@@ -117,7 +117,7 @@ export const World = {
     this.state = new Uint8Array(N); this.body = new Int32Array(N); this.mat = new Array(N); this.slot = new Int32Array(N);
     this.anchor = new Uint8Array(N); this.cnt = new Uint8Array(N); this.hp = new Uint8Array(N); this.slack = new Float32Array(N); this.col = new Float32Array(N * 3); this.grpOf = new Array(N);
     this.total = 0; this.destroyed = 0; this.lampsTotal = 0; this._rq = []; this._rub = []; this._rubK = 0;
-    this._dqs = [];   // へこみ(車の板など dent の物): 見た目だけ 少し 押しこんで かたむける
+    this._dqs = []; this._dk = null;   // へこみ(車の板など dent の物): 見た目だけ 少し 押しこんで かたむける
     this.areaOf = new Uint8Array(N); this.counted = new Uint8Array(N); this.atot = new Int32Array(16); this.adest = new Int32Array(16);   // エリアごとの数
     for (const b of this.bodies) { b.tot = 0; b.gone = 0; }
     this.tgTot = {}; this.tgGone = {}; this.tgArea = {}; this.tgPct = {}; this.tgMark = {}; this.tgSkip = {}; this.tgBox = {}; this.tgHard = {};
@@ -402,7 +402,9 @@ export const World = {
         if (this.hp[i] > dmg) { this.hp[i] -= dmg; this._crack(i, p, n, res, k < 4); continue; }
       }
       const st = (MAT[mat] || MAT.plaster).st;   // 壁・柱・天井・床は 割れて ばらばらの大きさの破片になる(大きな箱のまま飛ばない)
-      const core = st || d < r * (opt.core || 0.55) || this.state[i] === ST_RUBBLE || mat === 'lamp' || mat === 'screen' || mat === 'led';
+      // dent の物(車の板など)は 箱のまま 飛ばさず、暗い色の 小さな かけらに 砕く(赤い箱が 山にならない)
+      const core = st || b.dent || d < r * (opt.core || 0.55) || this.state[i] === ST_RUBBLE || mat === 'lamp' || mat === 'screen' || mat === 'led';
+      if (b.dent) this._dentDark(i, 0.55);
       this._count(i, res);
       if (core) this._pulverize(i, p, n, opt.power || 1);
       else {
@@ -422,8 +424,9 @@ export const World = {
     res.chip++; res.pts += Math.round(M.pts * 0.3); res.byMat[mat] = (res.byMat[mat] || 0) + 1;
     const bn = this.bodies[this.body[i]].name; if (bn === 'pillar') res.pillar = (res.pillar || 0) + 1;
     this._bodySnd(i, res);
-    for (let c = 0; c < 3; c++) this.col[i * 3 + c] *= 0.8;
-    if (this.bodies[this.body[i]].dent) this._dent(i, n);
+    const dentB = this.bodies[this.body[i]].dent;
+    for (let c = 0; c < 3; c++) this.col[i * 3 + c] *= dentB ? 0.7 : 0.8;   // へこんだ板は ぐっと暗く(影になって つぶれて見える)
+    if (dentB) this._dent(i, n);
     const m = this.groupMesh[this.grpOf[i]]; _c.setRGB(this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]); m.setColorAt(this.slot[i], _c); m.instanceColor.needsUpdate = true;
     if (!chips) return;
     const cnt = M.st ? 4 : 3, isGlass = mat === 'screen';   // 1発ごとに かけらを 多めに(手ごたえ)
@@ -442,6 +445,12 @@ export const World = {
     const q = this._dqs[i] || (this._dqs[i] = new THREE.Quaternion());
     if (q.w > 0.985) { _dq.setFromEuler(_de.set((Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.2)); q.multiply(_dq); }
     this._writeStatic(i);
+  },
+  // へこんだ板の色を 暗くする(1回だけ)。外れて落ちる・砕けるときに 使う
+  _dentDark(i, k) {
+    if (!this._dk) this._dk = new Uint8Array(this.N); if (this._dk[i]) return; this._dk[i] = 1;
+    for (let c = 0; c < 3; c++) this.col[i * 3 + c] *= k;
+    const m = this.groupMesh[this.grpOf[i]]; _c.setRGB(this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]); m.setColorAt(this.slot[i], _c); m.instanceColor.needsUpdate = true;
   },
   // 部品が 外れる(detach の物): その物の かたまりが 決めた割合 こわれたら、のこりも まとめて 落ちる(ドア・ボンネット・バンパーなど)
   _detachBody(bid, n) {
@@ -470,7 +479,7 @@ export const World = {
     const ids = [];
     for (let i = 0; i < this.N; i++) if (this.body[i] === bid && this.state[i] !== ST_GONE && this.state[i] !== ST_DYN) ids.push(i);
     if (!ids.length) return;
-    if (!b.cracked && ids.length > 3) {   // 小さいグラス(かたまり 3つまで)は 1発で割れる
+    if (!b.cracked && ids.length > 3 && b.crack !== false) {   // 小さいグラス(かたまり 3つまで)と crack: false の物(車の窓)は 1発で割れる
       b.cracked = true; b._crackShot = this._shotId; b._tot = ids.length;
       res.chip++; res.crackGlass = (res.crackGlass || 0) + 1; res.byMat.glass = (res.byMat.glass || 0) + 1; this._bodySnd(ids[0], res);
       {   // ひびの貼り紙: 当たった所に いちばん近い かたまりと、板の 大きさ(ひびが 板から はみ出さない)
@@ -490,7 +499,7 @@ export const World = {
     // 2発目から: 当たった所のまわり(半径 0.6m)が 細かく割れる。のこりが 3割より少なくなったら ぜんぶ割れる(大きなガラスは 少しずつ)
     b._tot = b._tot || ids.length;
     let hitIds = ids.filter((i) => { const dx = this.cx[i] - p.x, dy = this.cy[i] - p.y, dz = this.cz[i] - p.z; return dx * dx + dy * dy + dz * dz < 0.36; });
-    if (!hitIds.length || ids.length - hitIds.length < b._tot * 0.3) hitIds = ids;
+    if (b.whole || !hitIds.length || ids.length - hitIds.length < b._tot * 0.3) hitIds = ids;   // whole = 1か所に当たると 板ぜんぶが 割れる(ケースのガラス)
     b._crackShot = this._shotId; b.broken = true;   // 割れはじめた(ひびの模様を すぐ消す)
     { let gx = 0, gy = 0, gz = 0; for (const i of hitIds) { gx += this.cx[i]; gy += this.cy[i]; gz += this.cz[i]; } const L = (res.glitter = res.glitter || []); if (L.length < 4) L.push([gx / hitIds.length, gy / hitIds.length, gz / hitIds.length, hitIds.length]); }   // きらきら(game2 が 光の粒を 出す)
     const per = Math.max(2, Math.min(14, Math.round(170 / hitIds.length)));   // 破片は 1回で 140個くらいまで(重くしない)
@@ -541,6 +550,7 @@ export const World = {
     if (wasStatic && this.cnt[i]) this._gone(i);
     if (wasStatic && this.mat[i] === 'lamp') this.lampsAlive--;
     this.state[i] = ST_DYN;
+    if (wasStatic && this.bodies[this.body[i]].dent) this._dentDark(i, 0.55);   // 外れた車の板は 暗く(つぶれた鉄の色)
     if (this.mat[i] === 'lamp' || this.mat[i] === 'screen' || this.mat[i] === 'led') {   // 落ちた照明・画面は 消える(暗い色に)
       const m = this.groupMesh[this.grpOf[i]]; _c.setRGB(0.12, 0.12, 0.13); m.setColorAt(this.slot[i], _c); m.instanceColor.needsUpdate = true;
     }

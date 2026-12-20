@@ -34,6 +34,7 @@ export default {
   id: 'v2-museum', no: 6,
   title: '美術館', sub: 'ガラスの ケースごと',
   color: '#4a4a5a', hp: 1.3, backdrop: 'day',
+  dust: { lift: 0.7, alpha: 0.55 },   // 煙は 薄く 明るい色(白い美術館で 黒いかたまりに 見えないように)
   starTime: 15,
   camera: { pos: [0, 1.6, 0.85], look: [0, 2.45, -8], fov: 80 },
   light: { sky: '#fbfaf6', ground: '#c9b79a', skyPower: 0.95, sunPower: 0.35, sunColor: '#fff6e6', sun: [-0.3, 1, 0.2], bg: '#cfd6de',
@@ -56,7 +57,7 @@ export default {
       P.b(B, 0, 0.08, 0, w, hb - 0.1, d, 'plaster', WHITE, [0.24, 0.2, 0.3]);
       P.b(B, 0, hb - 0.02, 0, w + 0.02, 0.02, d + 0.02, 'wood', 0xdedad2, [w / 3, 0.02, d / 2]);
       P.b(B, 0, hb, 0, w - 0.06, 0.03, d - 0.06, 'fabric', o.cloth || 0x2a2f3a, [w / 3, 0.03, d / 2]);   // 中の 紺の布
-      const G = K.body('case-glass', { shatter: true, stick: true, snd: 'glass_big' });
+      const G = K.body('case-glass', { shatter: true, stick: true, snd: 'glass_big', crack: false, whole: true });   // 弾が 通ったら(中の物を ねらっても)ケースの ガラスが まるごと 割れる
       const y = hb;
       P.b(G, 0, y, d / 2 - 0.01, w, hg, 0.02, 'glass', 0xe8f4fa, GC);
       P.b(G, 0, y, -d / 2 + 0.01, w, hg, 0.02, 'glass', 0xe8f4fa, GC);
