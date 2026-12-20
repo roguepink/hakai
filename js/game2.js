@@ -166,7 +166,7 @@ export const Game = {
     Score.reset(World.total);
     this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false;
     { const ja = parseInt(hashValue('area') || '0', 10) - 1;   // 確かめ用: #area=2 で 2つ目のエリアから
-      if (ja > 0 && ja < this.areas.length) { this.areaNo = ja; this.areasDone = ja; const c = Object.assign({}, st.camera, this.areas[ja].camera); Engine.basePos.fromArray(c.pos); Engine.baseLook.fromArray(c.look); World.openTo(ja, Engine.basePos); const sp = this.areas[ja].spot; if (sp) { this.spot.position.fromArray(sp.pos); this.spot.target.position.fromArray(sp.target); } } }
+      if (ja > 0 && ja < this.areas.length) { this.areaNo = ja; this.areasDone = ja; const c = Object.assign({}, st.camera, this.areas[ja].camera); Engine.basePos.fromArray(c.pos); Engine.baseLook.fromArray(c.look); for (let k = 0; k < ja; k++) { World.collapseArea(k, Engine.basePos); World.openTo(k + 1, Engine.basePos); } World.clearDyn && World.clearDyn(); const sp = this.areas[ja].spot; if (sp) { this.spot.position.fromArray(sp.pos); this.spot.target.position.fromArray(sp.target); } } }
     this.timeLeft = (this.areas[this.areaNo].time || st.time || CONFIG.STAGE_TIME); this.timeMax = this.timeLeft; this.countT = CONFIG.COUNTDOWN; this.shots = 0; this.misses = 0; this.snapped = 0; this.collapses = 0; this.finalSlow = false;
     Engine.resetMeasure(); Engine.timeScale = 1; Engine.slowT = 0; Engine.hitStopT = 0; Engine.renderMode = 'play';
     UI.show('play'); UI.hud(0, this.timeLeft, 0, 0, 0, 0); UI.countdown('3');
