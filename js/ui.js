@@ -5,7 +5,7 @@ import { Engine } from './engine.js';
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('ja-JP');
 const STAR = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-const ICONS = { office: '🖥', dishes: '🍽', music: '🎸', tvwall: '📺', warehouse: '📦', bowling: '🎳', lobby: '💎', museum: '🗿', showroom: '🚗', fireworks: '🎆' };
+const ICONS = { 'v2-office': '🖥', 'v2-bar': '🍸', 'v2-denki': '📺', 'v2-souko': '📦', 'v2-hotel': '💎', 'v2-museum': '🖼', 'v2-live': '🎸', 'v2-bowling': '🎳', 'v2-cars': '🚗', 'v2-palace': '👑' };
 
 export const UI = {
   h: {}, floats: [], fNext: 0, _bigT: 0, _quietT: 0, _comboBigT: 0, _hintT: 0, _lastScore: -1, _scoreBumpT: 0, _tickSec: -1, _screen: '',
@@ -90,7 +90,7 @@ export const UI = {
       const r = $('bigText').getBoundingClientRect();
       if (y > r.top - 30 * Engine.s && y < r.bottom + 30 * Engine.s) y = r.bottom + 40 * Engine.s;
     }
-    const m = Math.max((cls && cls.indexOf('chain') >= 0 ? 90 : 50) * Engine.s, el.offsetWidth / 2 + 6); el.style.left = Math.max(m, Math.min(Engine.w - m, x)) + 'px'; el.style.top = Math.max(90 * Engine.s, Math.min(Engine.h - 40, y)) + 'px';
+    const m = Math.max((cls && cls.indexOf('chain') >= 0 ? 90 : 50) * Engine.s, el.offsetWidth / 2 + 6); el.style.left = Math.max(m, Math.min(Engine.w - m, x)) + 'px'; el.style.top = Math.max(118 * Engine.s, Math.min(Engine.h - 40, y)) + 'px';   // 上の帯(コンボ・ボタン)と重ねない
     void el.offsetWidth; el.classList.add('go');
   },
   comboBig(n) { const now = performance.now(); if (now - (this._comboBigAt || 0) < 1000) return false; this._comboBigAt = now; const el = $('comboBig'); el.textContent = n + 'コンボ!'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); return true; },
@@ -131,7 +131,7 @@ export const UI = {
       card.className = 'card' + (open ? '' : ' locked') + (open && !best ? ' new' : '');
       card.style.setProperty('--c', st.color || '#334');
       card.innerHTML = open
-        ? `<span class="no">${no}</span><span class="ico">${ICONS[st.id] || '💥'}</span><span class="name">${st.title}</span>` +
+        ? `<span class="no">${no}</span><span class="ico">${ICONS[st.id] || '💥'}</span><span class="name${st.title.length > 8 ? ' long' : ''}">${st.title}</span>` +
           (best ? `<span class="rec"><span class="stars">${STAR(s)}</span> ${fmt(best)}</span>` : `<span class="rec newtag">NEW</span>`)
         : `<span class="no">${no}</span><span class="ico">🔒</span><span class="name">${st.title}</span><span class="rec"></span>`;
       card.addEventListener('click', () => {
@@ -141,7 +141,7 @@ export const UI = {
       });
       wrap.appendChild(card);
     });
-    $('selectTotal').textContent = '★ ' + starSum + ' / ' + stages.length * 3 + '   ぜんぶ壊した ' + perfect;
+    $('selectTotal').textContent = '★ ' + starSum + ' / ' + stages.length * 3 + '   ★3つの面 ' + perfect;
   },
   toast(text) { const el = $('toast'); el.textContent = text; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); },
 

@@ -47,7 +47,7 @@ button:active { transform: translateY(calc(var(--s) * 3px)); box-shadow: 0 calc(
 
 /* ---- 飛び出る字・大きな字 ---- */
 #floats, #fxLayer { position: fixed; inset: 0; pointer-events: none; z-index: 9; overflow: hidden; }
-.float { position: absolute; transform: translate(-50%, -50%); font-size: calc(var(--s) * 20px); font-weight: 900; color: #fff; text-shadow: 0 2px 0 #000, 0 0 4px #000; opacity: 0; white-space: nowrap; }
+.float { position: absolute; transform: translate(-50%, -50%); font-size: calc(var(--s) * 20px); font-weight: 900; color: #fff; text-shadow: 0 2px 0 #000, 0 0 4px #000; -webkit-text-stroke: calc(var(--s) * 1.2px) #000; paint-order: stroke fill; opacity: 0; white-space: nowrap; }
 .float.go { animation: floatUp .6s ease-out forwards; }
 .float.big { font-size: calc(var(--s) * 28px); color: var(--y); }
 .float.chain { color: var(--orange); }
@@ -60,7 +60,7 @@ button:active { transform: translateY(calc(var(--s) * 3px)); box-shadow: 0 calc(
 #comboBig { position: fixed; left: 50%; top: calc(var(--s) * 520px); transform: translate(-50%, -50%); font-size: calc(var(--s) * 40px); font-weight: 900; color: #fff6b0; -webkit-text-stroke: calc(var(--s) * 2.5px) #000; paint-order: stroke fill; text-shadow: 0 calc(var(--s) * 4px) 0 #000, 0 0 calc(var(--s) * 10px) rgba(0,0,0,.85); opacity: 0; pointer-events: none; z-index: 11; white-space: nowrap; }
 #comboBig.go { animation: comboBig 1s ease-out forwards; }
 @keyframes comboBig { 0% { opacity: 1; transform: translate(-50%, -50%) scale(1.4); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; transform: translate(-50%, -55%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -60%); } }
-.big { position: fixed; left: 50%; top: calc(var(--s) * 360px); transform: translate(-50%, -50%); font-size: calc(var(--s) * 44px); font-weight: 900; text-shadow: 0 4px 0 #000, 0 0 12px rgba(0,0,0,.8); pointer-events: none; z-index: 11; white-space: nowrap; animation: bigIn .4s ease-out; }
+.big { position: fixed; left: 50%; top: calc(var(--s) * 175px); transform: translate(-50%, -50%); font-size: calc(var(--s) * 38px); font-weight: 900; text-shadow: 0 4px 0 #000, 0 0 12px rgba(0,0,0,.8); pointer-events: none; z-index: 11; white-space: nowrap; animation: bigIn .4s ease-out; }
 .big.gold { color: var(--gold); animation: bigGold .5s ease-out; }
 @keyframes bigIn { 0% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 @keyframes bigGold { 0% { transform: translate(-50%, -50%) scale(2) rotate(-6deg); opacity: 0; } 60% { transform: translate(-50%, -50%) scale(1) rotate(2deg); } 100% { transform: translate(-50%, -50%) rotate(0); opacity: 1; } }
@@ -92,6 +92,7 @@ button:active { transform: translateY(calc(var(--s) * 3px)); box-shadow: 0 calc(
 .card .no { position: absolute; left: calc(var(--s) * 10px); top: calc(var(--s) * 6px); font-size: calc(var(--s) * 28px); font-weight: 900; text-shadow: 0 2px 0 rgba(0,0,0,.5); }
 .card .ico { position: absolute; right: calc(var(--s) * 10px); top: calc(var(--s) * 8px); font-size: calc(var(--s) * 30px); }
 .card .name { position: absolute; left: calc(var(--s) * 10px); top: calc(var(--s) * 46px); font-size: calc(var(--s) * 17px); font-weight: 800; text-shadow: 0 2px 0 rgba(0,0,0,.6); }
+.card .name.long { font-size: calc(var(--s) * 13.5px); top: calc(var(--s) * 50px); white-space: nowrap; }
 .card .rec { position: absolute; left: calc(var(--s) * 10px); bottom: calc(var(--s) * 6px); font-size: calc(var(--s) * 15px); font-weight: 800; }
 .card .stars { color: var(--gold); font-size: calc(var(--s) * 18px); }
 .card .newtag { color: var(--y); text-shadow: 0 0 8px var(--y); animation: glow 1.2s infinite alternate; }
@@ -140,7 +141,7 @@ button.grey { background: #44445a; color: #fff; box-shadow: 0 calc(var(--s) * 5p
 #btnAgain { width: calc(var(--s) * 160px); height: calc(var(--s) * 80px); font-size: calc(var(--s) * 20px); }
 #btnNext { width: calc(var(--s) * 190px); height: calc(var(--s) * 80px); font-size: calc(var(--s) * 24px); }
 #btnNext.gold { background: var(--gold); box-shadow: 0 calc(var(--s) * 5px) 0 #a8842a, 0 0 24px rgba(255,209,102,.6); }
-#btnResSelect { position: absolute; top: calc(var(--s) * 672px); background: none; color: #fff; box-shadow: none; font-size: calc(var(--s) * 16px); text-decoration: underline; padding: calc(var(--s) * 8px) calc(var(--s) * 16px); }
+#btnResSelect { position: absolute; top: calc(var(--s) * 672px); background: rgba(255,255,255,.12); color: #fff; box-shadow: none; border: 2px solid rgba(255,255,255,.7); border-radius: calc(var(--s) * 12px); font-size: calc(var(--s) * 18px); font-weight: 800; padding: calc(var(--s) * 10px) calc(var(--s) * 22px); }
 #btnResSelect.big-alt { background: var(--y); color: #1b1430; text-decoration: none; font-size: calc(var(--s) * 22px); width: calc(var(--s) * 300px); height: calc(var(--s) * 70px); box-shadow: 0 calc(var(--s) * 5px) 0 #b89a2a; }
 
 /* ---- 代わりの画面 ---- */

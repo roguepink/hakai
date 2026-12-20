@@ -124,6 +124,7 @@ export const Game = {
     for (const it of st.items) K.add(it[0], it[1], it[2], it[3] || 0, it[4] || {});
     World.load(K);
     Engine.setCamera(st.camera); Engine.setLight(st.light);
+    Engine.camera.near = (st.camera && st.camera.near) || 0.45; Engine.camera.updateProjectionMatrix();   // 目の前まで飛んできた破片で 画面がふさがらないように
     const s = st.spot || {}; this.spot.position.fromArray(s.pos || [0, 3, -5]); this.spot.target.position.fromArray(s.target || [0, 0, -6]);
     this.spot.angle = s.angle || 1.1; this.spotBase = s.power || 60; this.spot.intensity = this.spotBase;
     Dust.clear(); Fx.clear();
@@ -164,7 +165,7 @@ export const Game = {
   beginPlay() {
     this.state = 'play'; Input.enabled = true; Input.clear(); UI.countdown(null); this._playT = 0;
     Audio.startBGM(CONFIG.BGM_VOL * 0.8);
-    if (!Records.hintShown()) { UI.hint('どこでも タップ!', 2.5); Records.setHintShown(); }
+    if (!Records.hintShown()) { UI.hint('どこでも タップ! なぞると 連射', 2.8); Records.setHintShown(); }
   },
   pause() {
     if (this.state !== 'play' && this.state !== 'countdown') return;
