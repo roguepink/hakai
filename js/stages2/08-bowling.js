@@ -374,7 +374,7 @@ export default {
   },
   areas: [
     // ---- エリア1: レーン ----
-    { time: 26,
+    { time: 28,
       goal: { text: 'レーンを こわせ', target: '点数の板' },
       room: { x0: -2.95, x1: 2.95, zf: -2.9, zb: -12.8, h: 3.6, wall: 0x2c2650, baseColor: 0x0c0a18, skip: ['B'],
         floor: { mat: 'carpet', colors: [0x2a2d62, 0x34245e], tile: 0.8 },
@@ -397,7 +397,7 @@ export default {
         ['bw_wallNeon', -2.95, -6.4, 1, { c: [NEON[0], NEON[3]] }], ['bw_wallNeon', 2.95, -6.4, 3, { c: [NEON[1], NEON[2]] }],
       ] },
     // ---- エリア2: ピンを並べる機械の裏(奥の壁が はじける) ----
-    { time: 13, camera: { pos: [0, 2.3, -11.3], look: [0, 1.15, -19.5] }, moveTime: 2.0,
+    { time: 16, camera: { pos: [0, 2.3, -11.3], look: [0, 1.15, -19.5] }, moveTime: 2.0,
       spot: { pos: [0, 3.2, -13.4], target: [0, 0.6, -17.5], power: 70, angle: 0.95 },
       hint: '機械の裏だ! ピンの機械と 棚を こわせ',
       goal: { text: '機械の部屋を こわせ', target: 'ピンの機械と ピンの棚' },

@@ -405,7 +405,7 @@ export default {
         ['dk_banner', -2.2, -4.3, 0, { top: 3.9, c: 0xe8402a, free: true }], ['dk_banner', 2.2, -4.3, 0, { top: 3.9, c: 0x2a6ad8, free: true }],
       ] },
     // ---- エリア2: 奥の在庫置き場(テレビの壁が はじけて まっすぐ前へ) ----
-    { time: 14, camera: { pos: [0, 1.7, -6.8], look: [0, 1.05, -16.5] }, moveTime: 1.8,
+    { time: 17, camera: { pos: [0, 1.7, -6.8], look: [0, 1.05, -16.5] }, moveTime: 1.8,
       spot: { pos: [0, 3.6, -9.0], target: [0, 0.8, -14.0], power: 55 },
       hint: '在庫置き場だ! 箱の山と 修理台を こわせ',
       goal: { text: '在庫置き場を こわせ', target: '箱の山と修理台' },

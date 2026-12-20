@@ -614,7 +614,7 @@ export default {
   },
   areas: [
     // エリア1: 夕方の ショールーム。▼は まん中の 赤い車
-    { time: 42,
+    { time: 45,
       goal: { pct: 0.26, text: 'ショールームを こわせ', target: '車' },
       room: { x0: -3.4, x1: 3.4, zf: 0.9, zb: -9.6, h: 4.6, wall: 0xe8e6e2, baseColor: 0x3a3a3e, skip: ['B'],
         windowsL: [[-8.6, -5.4], [-4.6, -1.4]], winY: [0.15, 4.0], glass: 0xd8e8f2,
@@ -662,7 +662,7 @@ export default {
         ['cr_drum', 2.4, -19.0, 0, { free: true }], ['cr_drum', 3.0, -18.8, 0, { color: 0xc0201a, free: true }],
       ] },
     // エリア3: 右を向くと タイヤ倉庫。▼は 手前の 棚2つと フォークリフト
-    { time: 14, camera: { pos: [2.3, 1.85, -14.6], look: [12.5, 1.55, -14.6] }, moveTime: 2.0,
+    { time: 17, camera: { pos: [2.3, 1.85, -14.6], look: [12.5, 1.55, -14.6] }, moveTime: 2.0,
       spot: { pos: [6.0, 4.6, -14.6], target: [8.5, 0.5, -14.6], power: 80 },
       hint: 'タイヤ倉庫だ! まん中の 棚ごと くずせ',
       goal: { pct: 0.28, text: 'タイヤ倉庫を こわせ', target: '棚とフォークリフト' },

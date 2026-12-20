@@ -226,6 +226,14 @@ export const Game = {
   // ▼が 上の 時計や「どこでも タップ」の 帯に かくれないように: 高すぎるときは 物の 上に 下ろす(▼は 物の 前に 描く)
   _keepMarkBelowBar(m) {
     const cam = Engine.camera, lim = Engine.s * 212, bob = Math.sin(this._mT * 4) * 0.08;
+    // 左右の はし(画面の 端 から 44px より 外)に 出たら 内側へ 寄せる(▼は 物の 上の まま。0.5m まで)
+    if (m.x == null) { m.x = m.s.position.x; m.z = m.s.position.z; }
+    m.s.position.x = m.x; m.s.position.z = m.z;
+    { const sx = () => (_v.copy(m.s.position).project(cam).x + 1) / 2 * Engine.w, edge = 44 * Engine.s, x0 = sx();
+      if (_v.z < 1 && (x0 < edge || x0 > Engine.w - edge)) {
+        _v2.set(1, 0, 0).applyQuaternion(cam.quaternion); const dir = x0 < edge ? 1 : -1;
+        for (let k = 1; k <= 10; k++) { m.s.position.set(m.x + _v2.x * dir * 0.05 * k, m.s.position.y, m.z + _v2.z * dir * 0.05 * k); const x = sx(); if (x >= edge && x <= Engine.w - edge) break; }
+      } }
     const sy = (y) => { _v.set(m.s.position.x, y, m.s.position.z).project(cam); return (1 - _v.y) / 2 * Engine.h; };
     if (_v.set(m.s.position.x, m.s.position.y, m.s.position.z).project(cam).z > 1 || sy(m.s.position.y) >= lim) return;
     let lo = m.y0, hi = m.y;   // lo = 物の 下のほう(ここまでは 下ろしてよい)
