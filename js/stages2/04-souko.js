@@ -1,5 +1,8 @@
-// 4面「大きな倉庫」(v2)。天井の高い倉庫。通路の左右に 背の高い鉄の棚(パレットラック)、
-//   通路にフォークリフト(人は乗っていない)、つきあたりに 2段に積んだコンテナ。夕方の光が高い窓から入る。
+// 4面「大きな倉庫」(v2・エリア制)。天井の高い倉庫。夕方の光が高い窓から入る。
+//   エリア1 通路の手前: 左右に背の高い鉄の棚(パレットラック)、通路にフォークリフト(▼・人は乗っていない)。
+//   エリア2 通路の奥(まっすぐ前へ): 棚の続きと、つきあたりに2段に積んだコンテナ(▼)。
+//   エリア3 荷さばき場(右を向く): こちらを向いたトラック(▼・荷台に荷物)、シャッター、手押しの台車。
+//   カメラに映らない物・飾りは { free: true }(こわせるが「のこり○個」に数えない)
 //   棚の脚を撃つと その段が荷物ごと崩れる。棚の列の中に立つ鉄の柱4本を壊すと天井が落ちる。
 //   物の名前はほかの面とぶつからないように 頭に sk_ をつける(props は全部の面で共通の箱に入るため)
 let sd = 23; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -36,19 +39,14 @@ function load(K, P, cx, y0, cz, w, d, maxH, kind) {
 
 export default {
   id: 'v2-souko', no: 4,
-  title: '大きな倉庫', sub: '高い棚を ドミノたおし',
-  color: '#6a5a2a', time: 60, hp: 1.18, backdrop: 'dusk',
+  title: '大きな倉庫', sub: '通路 → 奥 → 荷さばき場',
+  color: '#6a5a2a', hp: 1.18, backdrop: 'dusk', starTime: 15,
   camera: { pos: [0, 1.7, 0.3], look: [0, 1.85, -12] },
   light: { sky: '#ffe2c0', ground: '#3a3630', skyPower: 0.55, sunPower: 0.45, sunColor: '#ffb070', sun: [-0.3, 0.5, -1], bg: '#2a2018',
     points: [{ pos: [0, 4.4, -4.5], color: '#ffe8c8', power: 9, distance: 12 }, { pos: [0, 4.4, -11], color: '#ffd8a8', power: 9, distance: 12 }] },
   spot: { pos: [0, 5.2, -3.0], target: [0, 0.5, -10.0], power: 70, angle: 1.0 },
   blast: 0.58,
   bgm: { tempo: 100, key: 'E', mood: 'drive' },
-  room: { x0: -3.2, x1: 3.2, zf: 0.5, zb: -15.0, h: 5.5, wall: 0x8a8e94, wallMat: 'metal', baseColor: 0x3a3c40,
-    windowsB: [[-2.75, -0.6]], winY: [2.9, 5.0], glass: 0xffd8a8,
-    floor: { mat: 'concrete', colors: [0x8a8884, 0x84827e], tile: 1.0 },
-    pillarX: [-2.075, 2.075], pillarZ: [-5.0, -10.5], pillarMat: 'metal', pillarColor: 0x5a6a7a, pillarSize: 0.42,
-    beamColor: 0x6a7480, ceilColor: 0x9aa0a6, ceilMat: 'metal', lamps: 'none' },
   props: {
     // 床の黄色い線(割合に数えない)
     sk_lines(K, P) {
@@ -156,25 +154,156 @@ export default {
       const B = K.body('sk_pallet'); pallet(K, P, B, 0, 0, 0, 1.1, 0.95);
       load(K, P, 0, 0.1, 0, 1.06, 0.9, o.h || 1.2, o.kind || 0);
     },
+    // 間の壁の 飾り(下の しま模様・区画の札・時計)。壁の前の面に はる
+    sk_wallbits(K, P, o) {
+      const B = K.body('sk_wallbits', { stick: true, snd: 'metal' }), w = o.w || 6.2;
+      for (let k = 0; k < Math.round(w / 0.3); k++) P.b(B, -w / 2 + 0.15 + k * 0.3, 0, 0.015, 0.3, 0.3, 0.03, 'paint', k % 2 ? 0x1a1a1c : 0xe8c020, 1);
+      P.b(B, -0.6, 2.9, 0.015, 1.1, 0.8, 0.03, 'paint', 0xf2f2ee, [0.37, 0.27, 0.03]);
+      P.b(B, -0.6, 3.0, 0.035, 0.5, 0.6, 0.012, 'paint', 0x2a5aa8, 1); P.b(B, -0.6, 2.95, 0.035, 1.0, 0.04, 0.012, 'paint', 0x2a5aa8, 1);
+      P.b(B, 0.9, 3.0, 0.02, 0.5, 0.5, 0.04, 'plastic', 0x2a2a2c, 1); P.b(B, 0.9, 3.04, 0.045, 0.42, 0.42, 0.012, 'paint', 0xf6f6f2, 1);
+      P.b(B, 0.9, 3.25, 0.054, 0.025, 0.16, 0.008, 'paint', 0x1a1a1c, 1); P.b(B, 0.95, 3.25, 0.054, 0.12, 0.025, 0.008, 'paint', 0x1a1a1c, 1);
+      const F = K.body('sk_extinguisher', { stick: true, snd: 'metal' }); P.b(F, 1.3, 0.6, 0.05, 0.36, 0.7, 0.1, 'metal', 0xc8302a, [0.18, 0.35, 0.1]); P.b(F, 1.3, 0.75, 0.104, 0.22, 0.4, 0.012, 'glass', 0xc8dce8, 1);
+    },
+    // ---------- エリア3: 荷さばき場 ----------
+    // トラック(こちら = -x を向く。前 = 運転席。人は乗せない・文字なし)。長さ L・荷台は 銀の箱
+    sk_truck(K, P, o) {
+      const L = o.len || 6.2, W = 2.3, wh = 0.5, cabL = 1.7, bx0 = -L / 2 + cabL + 0.15;   // 物の中: 前 = +z(カメラ側)
+      const F = K.body('sk_chassis', { stick: true, snd: 'metal', landSnd: 'heavy_land' });
+      for (const x of [-0.45, 0.45]) P.b(F, x, wh * 0.6, 0, 0.16, 0.22, L - 0.3, 'metal', 0x1a1a1c, [0.16, 0.22, 0.5]);   // はしご形の わく
+      for (let k = 0; k < 5; k++) P.b(F, 0, wh * 0.6, -L / 2 + 0.6 + k * (L - 1.2) / 4, 0.9, 0.12, 0.12, 'metal', 0x1a1a1c, [0.3, 0.12, 0.12]);
+      // 車輪(前2・後ろ4)。黒いゴム + 銀のホイール
+      for (const [z, n] of [[L / 2 - 1.0, 1], [-L / 2 + 1.5, 2]]) for (const sx of [-1, 1]) for (let k = 0; k < n; k++) {
+        const x = sx * (W / 2 - 0.22 - k * 0.3), Wl = K.body('sk_wheel', { snd: 'rubber' });
+        P.b(Wl, x, 0, z, 0.28, wh * 2, wh * 1.3, 'rubber', 0x141416, [0.14, wh * 0.66, wh * 0.65]);
+        P.b(Wl, x, 0.08, z, 0.28, wh * 2 - 0.16, wh * 1.7, 'rubber', 0x141416, [0.14, wh * 0.6, wh * 0.85]);
+        P.b(Wl, x + sx * 0.145, wh - 0.18, z, 0.012, 0.36, 0.36, 'chrome', 0xc8ccd0, 1);
+      }
+      // 運転席(白)・大きい前のガラス(細かく割れる)・横の窓・ライト・格子・バンパー・ミラー
+      const C = K.body('sk_cab', { snd: 'car_panel' }), cz = L / 2 - cabL / 2, cy = wh * 0.6 + 0.22, wc = 0xf2f2ee;
+      P.b(C, 0, cy, cz, W, 1.0, cabL, 'paint', wc, [0.33, 0.25, 0.28]);
+      for (const sx of [-1, 1]) P.b(C, sx * (W / 2 - 0.04), cy + 1.0, cz - 0.15, 0.08, 1.05, cabL - 0.3, 'paint', wc, [0.08, 0.26, 0.28]);   // 横の壁
+      P.b(C, 0, cy + 1.0, L / 2 - cabL + 0.05, W - 0.16, 1.05, 0.1, 'paint', 0x2a2c30, [0.33, 0.26, 0.1]);   // 後ろの壁(中は暗い)
+      P.b(C, 0, cy + 2.05, cz - 0.1, W - 0.1, 0.12, cabL - 0.4, 'paint', 0xe0e0dc, [0.3, 0.12, 0.3]);   // 屋根
+      for (const x of [-W / 2 + 0.06, W / 2 - 0.06]) P.b(C, x, cy + 1.0, L / 2 - 0.3, 0.12, 1.05, 0.12, 'paint', wc, [0.12, 0.26, 0.12]);   // 前の柱
+      P.b(C, 0, cy + 0.08, L / 2 + 0.01, W - 0.3, 0.5, 0.04, 'metal', 0x2a2c30, [0.25, 0.1, 0.04]);   // 格子
+      for (let k = 0; k < 4; k++) P.b(C, 0, cy + 0.14 + k * 0.11, L / 2 + 0.035, W - 0.4, 0.03, 0.012, 'chrome', 0xb8bcc2, [0.4, 0.03, 0.012]);
+      for (const sx of [-1, 1]) {
+        P.b(C, sx * (W / 2 - 0.22), cy + 0.2, L / 2 + 0.01, 0.3, 0.2, 0.04, 'lamp', 0xfff6d8, 1);   // 前のライト
+        P.b(C, sx * (W / 2 - 0.08), cy + 0.2, L / 2 + 0.01, 0.08, 0.2, 0.04, 'lamp', 0xffa020, 1);   // 曲がる合図
+        P.b(C, sx * (W / 2 + 0.12), cy + 1.35, L / 2 - 0.45, 0.24, 0.05, 0.05, 'metal', 0x2a2a2c, 1);   // ミラーの腕
+        P.b(C, sx * (W / 2 + 0.22), cy + 1.1, L / 2 - 0.45, 0.08, 0.38, 0.2, 'paint', 0x1a1a1c, 1);   // ミラー
+        P.b(C, sx * (W / 2 + 0.006), cy + 0.3, cz - 0.2, 0.012, 0.5, 0.06, 'chrome', 0xc8ccd0, 1);   // 取っ手
+      }
+      const B2 = K.body('sk_bumper', { stick: true, snd: 'metal' }); P.b(B2, 0, cy - 0.32, L / 2 - 0.1, W + 0.06, 0.3, 0.22, 'metal', 0x3a3c40, [0.33, 0.15, 0.22]);
+      P.b(B2, 0, cy - 0.27, L / 2 + 0.01, 0.5, 0.2, 0.02, 'paint', 0xf4f4ee, [0.25, 0.2, 0.02]); P.b(B2, 0, cy - 0.25, L / 2 + 0.024, 0.44, 0.03, 0.008, 'paint', 0x2a6a3a, 1);   // 番号の板(文字なし)
+      for (let k = 0; k < 3; k++) P.b(C, -0.35 + k * 0.35, cy + 2.17, L / 2 - 0.45, 0.16, 0.06, 0.08, 'lamp', 0xffa020, 1);   // 屋根の上の 小さな明かり
+      const G = K.body('sk_windshield', { shatter: true, stick: true, once: 'car_glass' });
+      P.b(G, 0, cy + 1.04, L / 2 - 0.3, W - 0.24, 0.95, 0.02, 'glass', 0x4a6a80, [0.1, 0.1, 0.02]);
+      for (const sx of [-1, 1]) P.b(G, sx * (W / 2 + 0.002), cy + 1.08, cz - 0.05, 0.02, 0.7, 0.9, 'glass', 0x4a6a80, [0.02, 0.1, 0.1]);
+      const In = K.body('sk_cabin', { snd: 'plastic' });   // 中: ハンドルと いす(人はいない)
+      P.b(In, 0, cy + 1.0, L / 2 - 0.5, W - 0.16, 0.14, 0.34, 'plastic', 0x2a2c30, [0.3, 0.14, 0.34]);   // 前の台
+      P.b(In, 0.45, cy + 1.14, L / 2 - 0.6, 0.06, 0.2, 0.06, 'metal', 0x2a2a2c, 1); P.b(In, 0.45, cy + 1.34, L / 2 - 0.62, 0.42, 0.05, 0.1, 'rubber', 0x1a1a1c, 1);   // ハンドル
+      for (const x of [-0.5, 0.45]) { P.b(In, x, cy + 1.0, L / 2 - 1.3, 0.55, 0.14, 0.5, 'fabric', 0x2a3a5a, 1); P.b(In, x, cy + 1.14, L / 2 - 1.5, 0.55, 0.65, 0.12, 'fabric', 0x2a3a5a, 1); }   // いす(人はいない)
+      // 荷台(銀の箱)。横の板に たての すじ・後ろは シャッターの奥へ
+      const Bx = K.body('sk_cargo', { snd: 'car_panel', landSnd: 'heavy_land' }), by = wh * 0.6 + 0.22, bh = 2.35, bl = L / 2 - cabL - 0.05 - (-L / 2);
+      P.b(Bx, 0, by, -L / 2 + bl / 2, W + 0.1, 0.1, bl, 'metal', 0x6a6e74, [0.4, 0.1, 0.5]);   // 床
+      P.b(Bx, 0, by + 0.1, L / 2 - cabL - 0.12, W + 0.1, bh, 0.08, 'metal', 0xd8dce0, [0.35, 0.3, 0.08]);   // 前の板
+      for (const sx of [-1, 1]) {
+        P.b(Bx, sx * (W / 2 + 0.01), by + 0.1, -L / 2 + bl / 2, 0.08, bh, bl - 0.16, 'metal', 0xd8dce0, [0.08, 0.3, 0.4]);
+        for (let k = 0; k < 9; k++) P.b(Bx, sx * (W / 2 + 0.055), by + 0.1, -L / 2 + 0.2 + k * (bl - 0.4) / 8, 0.012, bh, 0.05, 'metal', 0xb8bcc2, [0.012, 0.3, 0.05]);
+      }
+      P.b(Bx, 0, by + 0.1 + bh, -L / 2 + bl / 2, W + 0.1, 0.08, bl, 'metal', 0xc8ccd0, [0.4, 0.08, 0.5]);   // 屋根
+      for (const sx of [-1, 1]) P.b(Bx, sx * (W / 2 + 0.06), by + bh * 0.85, L / 2 - cabL - 0.1, 0.012, 0.08, 0.06, 'lamp', 0xffa020, 1);   // 角の小さな明かり
+      // 荷台の上の 箱の名札(色の帯だけ)
+      const S = K.body('sk_stripe', { stick: true }); for (const sx of [-1, 1]) { P.b(S, sx * (W / 2 + 0.065), by + 0.5, -L / 2 + bl / 2, 0.012, 0.18, bl - 0.6, 'paint', 0x2a6ad8, [0.012, 0.18, 0.5]); P.b(S, sx * (W / 2 + 0.065), by + 0.72, -L / 2 + bl / 2, 0.012, 0.06, bl - 0.6, 'paint', 0xe8402a, [0.012, 0.06, 0.5]); }
+    },
+    // 巻き上げのシャッター(しま模様の わく・横の すじ)。壁に はる
+    sk_shutter(K, P, o) {
+      const w = o.w || 3.6, h = o.h || 4.0, S = K.body('sk_shutter', { stick: true, snd: 'metal' });
+      for (let k = 0; k < Math.round(h / 0.15); k++) P.b(S, 0, k * 0.15, 0.03, w, 0.15, 0.04 + (k % 2) * 0.01, 'metal', k % 2 ? 0xa8aeb4 : 0x98a0a8, [0.4, 0.15, 0.05]);
+      P.b(S, 0, h, 0.06, w + 0.3, 0.5, 0.1, 'metal', 0x5a6068, [0.4, 0.25, 0.1]);   // 巻き取りの箱
+      for (const sx of [-1, 1]) for (let k = 0; k < Math.round(h / 0.3); k++) P.b(S, sx * (w / 2 + 0.1), k * 0.3, 0.04, 0.2, 0.3, 0.06, 'paint', k % 2 ? 0xe8c020 : 0x1a1a1c, [0.2, 0.3, 0.06]);
+      const B = K.body('sk_dockpad', { stick: true, snd: 'rubber' }); for (const sx of [-1, 1]) P.b(B, sx * (w / 2 - 0.3), 0.9, 0.12, 0.25, 0.35, 0.18, 'rubber', 0x111111, 1);
+    },
+    // 手押しの台車(パレット用・赤)。前 = +z(にぎる所の反対)
+    sk_jack(K, P, o) {
+      const J = K.body('sk_jack', { snd: 'metal' }), c = 0xc8302a;
+      for (const x of [-0.25, 0.25]) P.b(J, x, 0.03, 0.3, 0.16, 0.06, 1.1, 'metal', c, [0.16, 0.06, 0.37]);
+      for (const x of [-0.25, 0.25]) P.b(J, x, 0, 0.75, 0.1, 0.03, 0.08, 'rubber', 0x1a1a1c, 1);
+      P.b(J, 0, 0.03, -0.35, 0.66, 0.3, 0.22, 'metal', c, [0.33, 0.15, 0.22]);
+      P.b(J, 0, 0, -0.38, 0.2, 0.06, 0.2, 'rubber', 0x1a1a1c, 1);
+      P.b(J, 0, 0.33, -0.38, 0.07, 0.8, 0.07, 'metal', c, [0.07, 0.27, 0.07]);
+      P.b(J, 0, 1.13, -0.38, 0.36, 0.05, 0.06, 'rubber', 0x1a1a1c, 1);
+    },
+    // 机(受付の台・書類・パソコン・電話)
+    sk_desk(K, P, o) {
+      const D = K.body('sk_desk', { snd: 'metal' });
+      P.b(D, 0, 0, 0, 1.4, 0.74, 0.7, 'metal', 0x8a9098, [0.35, 0.25, 0.35]);
+      P.b(D, 0, 0.74, 0, 1.5, 0.04, 0.76, 'wood', 0xb89a74, [0.25, 0.04, 0.25]);
+      const M = K.body('sk_pc', { snd: 'tv_break' }); P.b(M, -0.3, 0.78, -0.15, 0.12, 0.18, 0.1, 'plastic', 0x1a1a1c, 1); P.b(M, -0.3, 0.96, -0.17, 0.52, 0.32, 0.04, 'plastic', 0x1a1a1c, [0.26, 0.16, 0.04]); P.b(M, -0.3, 0.98, -0.148, 0.46, 0.26, 0.006, 'screen', 0x7ab8f0, 1);
+      const Pp = K.body('sk_papers', { snd: 'paper' }); for (let k = 0; k < 3; k++) P.b(Pp, 0.3 + k * 0.03, 0.78 + k * 0.012, 0.05 - k * 0.02, 0.3, 0.012, 0.4, 'paper', k % 2 ? 0xf6f6f2 : 0xe8e4d8, 1);
+      P.b(Pp, 0.32, 0.816, 0.05, 0.22, 0.012, 0.06, 'metal', 0x8a8c90, 1);
+      const T = K.body('sk_phone', { snd: 'plastic' }); P.b(T, 0.5, 0.78, -0.22, 0.2, 0.08, 0.18, 'plastic', 0x2a2c30, 1);
+    },
   },
-  items: [
-    ['sk_lines', 0, 0, 0],
-    // 左右の鉄の棚(左 = 通路を向く rot 1・右 = rot 3)
-    ['sk_rackBay', -2.075, -3.62, 1, { w: 2.3 }], ['sk_rackBay', -2.075, -6.38, 1, { w: 2.3 }], ['sk_rackBay', -2.075, -8.9, 1, { w: 2.74 }], ['sk_rackBay', -2.075, -11.815, 1, { w: 2.17 }],
-    ['sk_rackBay', 2.075, -3.62, 3, { w: 2.3 }], ['sk_rackBay', 2.075, -6.38, 3, { w: 2.3 }], ['sk_rackBay', 2.075, -8.9, 3, { w: 2.74 }], ['sk_rackBay', 2.075, -11.815, 3, { w: 2.17 }],
-    // つきあたり: 2段のコンテナ
-    ['sk_container', -0.15, -13.75, 0, { w: 6.0, c: 0x9a3a2a }],
-    ['sk_container', 0.65, -13.75, 0, { y: 2.55, w: 5.0, h: 2.45, c: 0x2a5a8a }],
-    // 通路: フォークリフトと 床の荷物
-    ['sk_forklift', 0.15, -6.6, 0, { lift: 1.8 }],
-    ['sk_floorLoad', -0.85, -11.4, 0, { h: 1.3, kind: 3 }], ['sk_floorLoad', 0.6, -11.6, 0, { h: 1.0, kind: 2 }],
-    // 手前: ドラム缶と パレットの山と荷物
-    ['sk_drum', -1.0, -2.5, 0, { c: 0x2a5aa8 }], ['sk_drum', -0.38, -2.75, 0, { c: 0xc83a2a }], ['sk_drum', -0.95, -3.15, 0, { c: 0x2a5aa8 }],
-    ['sk_drum', -1.0, -2.5, 0, { y: 0.88, c: 0xe8b81a }],
-    ['sk_palletStack', 0.85, -2.4, 0, { n: 7 }],
-    ['sk_floorLoad', 0.95, -3.95, 0, { h: 1.2, kind: 0 }],
-    // 天井の照明
-    ['sk_lamp', 0, -2.8, 0, { top: 5.4, len: 1.0 }], ['sk_lamp', 0, -7.3, 0, { top: 5.4, len: 1.0 }], ['sk_lamp', 0, -11.8, 0, { top: 5.4, len: 0.7 }],
-    ['sk_lamp', -1.0, -5.8, 0, { top: 5.4, len: 0.6 }], ['sk_lamp', 1.0, -10.3, 0, { top: 5.4, len: 0.6 }],
+  areas: [
+    // ---- エリア1: 通路の手前 ----
+    { time: 38,
+      goal: { text: '倉庫を こわせ', target: 'フォークリフト' },
+      room: { x0: -3.2, x1: 3.2, zf: 0.5, zb: -7.8, h: 5.5, wall: 0x8a8e94, wallMat: 'metal', baseColor: 0x3a3c40, skip: ['B'],
+        floor: { mat: 'concrete', colors: [0x8a8884, 0x84827e], tile: 1.0 },
+        pillarX: [-2.075, 2.075], pillarZ: [-5.0], pillarMat: 'metal', pillarColor: 0x5a6a7a, pillarSize: 0.42,
+        beamColor: 0x6a7480, ceilColor: 0x9aa0a6, ceilMat: 'metal', lamps: 'none' },
+      items: [
+        ['sk_lines', 0, 0, 0, { free: true }],
+        ['sk_rackBay', -2.075, -3.62, 1, { w: 2.3 }], ['sk_rackBay', -2.075, -6.38, 1, { w: 2.3 }],
+        ['sk_rackBay', 2.075, -3.62, 3, { w: 2.3 }], ['sk_rackBay', 2.075, -6.38, 3, { w: 2.3 }],
+        ['sk_forklift', 0.15, -6.3, 0, { lift: 1.8, target: 0.4 }],
+        ['sk_wallbits', 0, -7.8, 0, { w: 6.2, free: true }],
+        ['sk_drum', -1.0, -2.5, 0, { c: 0x2a5aa8 }], ['sk_drum', -0.38, -2.75, 0, { c: 0xc83a2a }], ['sk_drum', -0.95, -3.15, 0, { c: 0x2a5aa8 }],
+        ['sk_drum', -1.0, -2.5, 0, { y: 0.88, c: 0xe8b81a }],
+        ['sk_palletStack', 0.85, -2.4, 0, { n: 7 }],
+        ['sk_floorLoad', 0.95, -3.95, 0, { h: 1.2, kind: 0 }],
+        ['sk_lamp', 0, -2.8, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', -1.0, -5.8, 0, { top: 5.4, len: 0.6, free: true }],
+      ] },
+    // ---- エリア2: 通路の奥(まっすぐ前へ) ----
+    { time: 38, camera: { pos: [0, 1.7, -6.4], look: [0, 1.9, -17] }, moveTime: 1.8,
+      spot: { pos: [0, 5.2, -9.0], target: [0, 0.5, -15.0], power: 70 },
+      hint: '通路の奥だ! コンテナを こわせ',
+      goal: { text: '通路の奥を こわせ', target: 'コンテナ' },
+      wall: { x: 0, z: -7.95, w: 6.4, h: 5.75, color: 0x7a8088, mat: 'metal' },
+      room: { x0: -3.2, x1: 3.2, zf: -7.8, zb: -17.5, h: 5.5, wall: 0x8a8e94, wallMat: 'metal', baseColor: 0x3a3c40, skip: ['R'],
+        windowsB: [[-2.75, -0.6]], winY: [2.9, 5.0], glass: 0xffd8a8,
+        floor: { mat: 'concrete', colors: [0x8a8884, 0x84827e], tile: 1.0 },
+        pillarX: [-2.075, 2.075], pillarZ: [-13.15], pillarMat: 'metal', pillarColor: 0x5a6a7a, pillarSize: 0.42,
+        beamColor: 0x6a7480, ceilColor: 0x9aa0a6, ceilMat: 'metal', lamps: 'none' },
+      items: [
+        ['sk_rackBay', -2.075, -9.4, 1, { w: 2.4 }], ['sk_rackBay', -2.075, -11.85, 1, { w: 2.1 }],
+        ['sk_rackBay', 2.075, -9.4, 3, { w: 2.4 }], ['sk_rackBay', 2.075, -11.85, 3, { w: 2.1 }],
+        ['sk_container', -0.15, -16.25, 0, { w: 6.0, c: 0x9a3a2a, target: 0.15 }],
+        ['sk_container', 0.65, -16.25, 0, { y: 2.55, w: 5.0, h: 2.45, c: 0x2a5a8a, target: 0.15 }],
+        ['sk_floorLoad', -0.85, -13.6, 0, { h: 1.3, kind: 3 }], ['sk_floorLoad', 0.6, -13.9, 0, { h: 1.0, kind: 2 }],
+        ['sk_floorLoad', 0.75, -10.6, 0, { h: 1.2, kind: 0 }],
+        ['sk_drum', -0.7, -11.2, 0, { c: 0x3a8a3a }], ['sk_drum', -0.2, -11.5, 0, { c: 0x3a8a3a }],
+        ['sk_lamp', 0, -9.6, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', 0, -14.1, 0, { top: 5.4, len: 0.7, free: true }],
+      ] },
+    // ---- エリア3: 荷さばき場(右を向く) ----
+    { time: 24, camera: { pos: [1.0, 1.75, -12.65], look: [13, 1.5, -12.65] }, moveTime: 2.0,
+      spot: { pos: [4.0, 5.0, -12.65], target: [9.0, 0.8, -12.65], power: 70 },
+      hint: '荷さばき場だ! トラックを こわせ',
+      goal: { text: '荷さばき場を こわせ', target: 'トラック' },
+      wall: { x: 3.35, z: -12.65, rot: 1, w: 9.7, h: 5.75, color: 0x7a8088, mat: 'metal' },
+      room: { x0: 3.2, x1: 13.5, zf: -7.8, zb: -17.5, h: 5.5, wall: 0x9a9ea4, wallMat: 'metal', baseColor: 0x3a3c40, skip: ['L'], front: true,
+        windowsF: [[6, 12]], winY: [3.4, 5.0], glass: 0xffd8a8,
+        floor: { mat: 'concrete', colors: [0x8e8c86, 0x88867f], tile: 1.0 },
+        pillarX: [5.8, 9.8], pillarZ: [-8.3, -17.0], pillarMat: 'metal', pillarColor: 0x5a6a7a, pillarSize: 0.42, beamColor: 0x6a7480, ceilColor: 0x9aa0a6, ceilMat: 'metal', lamps: 'none' },
+      items: [
+        ['sk_shutter', 13.5, -12.65, 3, { w: 3.6, h: 4.0, free: true }],
+        ['sk_truck', 9.95, -12.65, 3, { len: 6.6, target: 0.2 }],
+        ['sk_floorLoad', 6.0, -10.7, 0, { h: 1.3, kind: 3 }], ['sk_floorLoad', 6.0, -14.6, 0, { h: 1.2, kind: 0 }],
+        ['sk_jack', 4.8, -12.0, 3],
+        ['sk_palletStack', 5.6, -16.4, 0, { n: 6, free: true }], ['sk_desk', 5.0, -8.5, 2, { free: true }],
+        ['sk_lamp', 8.0, -12.65, 0, { top: 5.4, len: 0.6, free: true }], ['sk_lamp', 11.5, -11.1, 0, { top: 5.4, len: 0.6, free: true }],
+      ] },
   ],
 };
