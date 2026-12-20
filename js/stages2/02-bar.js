@@ -1,5 +1,8 @@
-// 2面「夜のバー」(v2)。奥の壁いっぱいに 酒びんの棚と鏡、手前に長いカウンター。
+// 2面「夜のバー」(v2・エリア3つ)
+//   エリア1 バー → 左の壁が はじけて エリア2 酒蔵(大だる・小だるの棚・試飲の机)→ ふり返ると エリア3 カラオケ個室(大きな画面・機械)。
+//   エリア1: 奥の壁いっぱいに 酒びんの棚と鏡、手前に長いカウンター。
 //   レンガの柱が4本(手前の2本はカウンターの間を通る)。柱を壊すと天井と下がり天井が落ちる。暗めで あたたかい光。書き方は docs/stage-guide-v2.md
+//   カメラに映らない物・天井の板・壁の布は { free: true }(こわせるが「のこり○個」に数えない)
 //   物の名前はほかの面とぶつからないように 頭に bar_ をつける(props は全部の面で共通の箱に入るため)
 let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 const pick = (a) => a[(rnd() * a.length) | 0];
@@ -29,20 +32,50 @@ function rockGlass(K, P, x, y, z, amber) {
   if (amber) P.b(G, x, y + 0.01, z, 0.06, 0.04, 0.06, 'bottle', 0xc07a20, 1);
 }
 
+
+// 立てた円(x-y の面)= 八角形に近い板。cy = まん中の高さ、cz = 厚みの まん中、d = 厚さ
+function discV(K, P, B, cx, cy, cz, r, d, mat, col) {
+  for (const [yc, bh, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) {
+    const w = 2 * r * hw;
+    P.b(B, cx, cy + yc * r - bh * r / 2, cz, w, bh * r + 0.002, d, mat, col, [w > 0.7 ? w / 2 : w, bh * r + 0.002, d]);
+  }
+}
+// 寝かせた円(x-z の面)= 八角形に近い板。y0 = 下の高さ
+function disk(K, P, B, cx, y0, cz, r, h, mat, col) {
+  for (const [zc, bw, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) {
+    const w = 2 * r * hw;
+    P.b(B, cx, y0, cz + zc * r, w, h, bw * r + 0.002, mat, col, [w > 0.7 ? w / 2 : w, h, bw * r + 0.002]);
+  }
+}
+// 寝かせた たる(じく = x)。n 枚の 横の板を 積んで 丸く(まん中ほど ふくらむ)。前(+x)に 木口の ふたと 鉄の たが
+function cask(K, P, B, cx, len, cy, cz, r, n, big) {
+  const wood = big ? 0x7a4a26 : 0x6a3e20, lid = big ? 0x5a3418 : 0x4e2e16, hoop = 0x23201c;
+  for (let i = 0; i < n; i++) {
+    const t = -1 + (i + 0.5) * 2 / n, hw = r * Math.sqrt(1 - t * t) * 1.04, y0 = cy - r + i * 2 * r / n, hh = 2 * r / n + 0.002;
+    const cz2 = Math.min(2 * hw, big ? 0.4 : 0.8);
+    P.b(B, cx, y0, cz, len, hh, 2 * hw, 'wood', i % 2 ? wood : wood + 0x060402, [big ? 0.34 : len, hh, cz2]);
+    P.b(B, cx + len / 2 + 0.01, y0, cz, 0.02, hh, 2 * hw * 0.92, 'wood', lid, [0.02, hh, cz2]);   // 木口の ふた
+    for (const hx of (big ? [-len * 0.42, -len * 0.14, len * 0.14, len * 0.42] : [-len * 0.36, len * 0.36])) P.b(B, cx + hx, y0 - 0.002, cz, big ? 0.07 : 0.05, hh + 0.006, 2 * hw + 0.03, 'metal', hoop, 1);
+  }
+  if (big) {   // 大だるの せん(真ちゅう)と ふたの 金の輪
+    P.b(B, cx + len / 2 + 0.02, cy - r * 0.62, cz, 0.12, 0.08, 0.08, 'gold', 0xc49636, 1);
+    P.b(B, cx + len / 2 + 0.1, cy - r * 0.7, cz, 0.04, 0.1, 0.04, 'gold', 0xc49636, 1);
+    P.b(B, cx + len / 2 + 0.06, cy - r * 0.62 + 0.07, cz, 0.03, 0.12, 0.12, 'gold', 0xd4a640, 1);   // せんの とって
+    discV(K, { b: (b, x, y, z, w, h, d, m, c, cl) => P.b(b, cx + len / 2 + 0.025, y, cz + x, d, h, w, m, c, Array.isArray(cl) ? [cl[2], cl[1], cl[0]] : cl) }, B, 0, cy + 0.05, 0, r * 0.42, 0.012, 'gold', 0xc49636);
+    discV(K, { b: (b, x, y, z, w, h, d, m, c, cl) => P.b(b, cx + len / 2 + 0.03, y, cz + x, d, h, w, m, c, Array.isArray(cl) ? [cl[2], cl[1], cl[0]] : cl) }, B, 0, cy + 0.05, 0, r * 0.36, 0.012, 'wood', lid);
+  } else P.b(B, cx + len / 2 + 0.025, cy - r * 0.4, cz, 0.02, 0.05, 0.05, 'wood', 0x2a1a0e, 1);   // 小さい せん
+}
+
 export default {
   id: 'v2-bar', no: 2,
-  title: '夜のバー', sub: '棚いっぱいの びんも 鏡も',
-  color: '#5a2a3a', time: 60, hp: 1.06, backdrop: 'night',
+  title: '夜のバー', sub: 'バー → 酒蔵 → カラオケ',
+  color: '#5a2a3a', hp: 1.06, backdrop: 'night', starTime: 12,
   camera: { pos: [0, 1.62, -0.4], look: [0, 1.62, -7], fov: 60 },
   light: { sky: '#ffcf9a', ground: '#2a1610', skyPower: 0.42, sunPower: 0.0, bg: '#050304',
-    points: [{ pos: [0, 2.5, -4.6], color: '#ffad5a', power: 8, distance: 9 }, { pos: [0, 2.1, -6.6], color: '#ffa050', power: 10, distance: 6 }] },
+    points: [{ pos: [0, 2.5, -4.6], color: '#ffad5a', power: 8, distance: 9 }, { pos: [-7.5, 2.4, -3.6], color: '#ffa850', power: 9, distance: 9 }] },
   spot: { pos: [0, 3.2, -2.0], target: [0, 0.9, -6.4], power: 55, angle: 1.05 },
   blast: 0.43,
   bgm: { tempo: 92, key: 'F', mood: 'groove' },
-  room: { x0: -3.2, x1: 3.2, zf: 0.25, zb: -8.2, h: 3.4, wall: 0x4a2226, wallMat: 'plaster', baseColor: 0x1a100c,
-    floor: { mat: 'wood', colors: [0x3e2a1c, 0x4a3222, 0x35241a], tile: 0.6 },
-    pillarX: [-1.15, 1.15], pillarZ: [-5.4, -7.75], pillarMat: 'stone', pillarColor: 0x5a2c22, pillarSize: 0.4,
-    beamColor: 0x2e2018, ceilColor: 0x2a201a, ceilMat: 'wood', lamps: 'none' },
   props: {
     // 奥の壁の下の戸棚(はば w)。上に棚 bar_shelves を乗せる
     bar_backCab(K, P, o) {
@@ -173,7 +206,7 @@ export default {
     },
     // ビールのたる(立てて置く)。上に重ねるときは {y}
     bar_barrel(K, P) {
-      const B = K.body('bar_barrel', { snd: 'barrel' }), wd = 0x7a4a26, h = 0.82;
+      const B = K.body('bar_barrel', { snd: 'barrel', once: 'barrel_burst' }), wd = 0x7a4a26, h = 0.82;
       P.b(B, 0, 0, 0, 0.52, h, 0.52, 'wood', wd, [0.26, h / 3, 0.26]);
       P.b(B, 0, 0.04, 0, 0.62, h - 0.08, 0.34, 'wood', 0x86542c, [0.31, (h - 0.08) / 3, 0.34]);
       P.b(B, 0, 0.04, 0, 0.34, h - 0.08, 0.62, 'wood', 0x86542c, [0.34, (h - 0.08) / 3, 0.31]);
@@ -232,33 +265,331 @@ export default {
       P.b(T, 0, 0.5, 0.8, 0.7, 0.04, 0.7, 'marble', 0xd9d0c4, [0.35, 0.04, 0.35]);
       rockGlass(K, P, -0.15, 0.54, 0.75, true); rockGlass(K, P, 0.12, 0.54, 0.9, true); bottle(K, P, 0.05, 0.54, 0.65, 1.1);
     },
+
+    // ======== エリア2: 酒蔵(ワインセラー) ========
+    // 寝かせた たる(じくが x の向き・丸い面が +x を向く)。cx = まん中、len = 長さ、cy = じくの高さ、r = 半径
+    bar_cask(K, P, o) {
+      const B = K.body(o.big ? 'bar_bigcask' : 'bar_cask', { snd: 'barrel', once: 'barrel_burst', landSnd: 'heavy_land' });
+      cask(K, P, B, 0, o.len || 0.7, o.cy || 0.36, 0, o.r || 0.36, o.n || 7, o.big);
+    },
+    // 大だるを乗せる 木の台(2つの まくら木と くさび)。len = たるの長さ
+    bar_cradle(K, P, o) {
+      const C = K.body('bar_cradle', { snd: 'wood' }), len = o.len, r = o.r, h = o.h;
+      for (const x of [-len / 2 + 0.3, len / 2 - 0.3]) {
+        P.b(C, x, 0, 0, 0.26, h, r * 1.5, 'wood', 0x3a2414, [0.26, h, 0.35]);
+        P.b(C, x, h, 0, 0.26, 0.012, r * 1.5, 'wood', 0x3a2414, [0.26, 0.012, 0.35]);
+        for (const s of [-1, 1]) {   // くさび(たるが 転がらないように)。2段目の はり出しの下
+          P.b(C, x, h, s * r * 0.48, 0.24, 0.2, 0.24, 'wood', 0x4a2e18, 1);
+        }
+      }
+      P.b(C, 0, 0, 0, len - 0.4, 0.1, 0.16, 'wood', 0x2e1c10, [0.4, 0.1, 0.16]);   // 台を つなぐ 横木
+    },
+    // 小だるの 2段の棚(じくが x の向き)。len = 棚の長さ(x)、n = 1段の たるの数
+    bar_caskRack(K, P, o) {
+      const L = o.len, n = o.n, R = K.body('bar_caskrack', { snd: 'wood' }), r = 0.33, gap = L / n, y1 = 0.12, y2 = y1 + 2 * r + 0.1;
+      for (const z of [-0.24, 0.24]) P.b(R, 0, 0, z, L, y1, 0.1, 'wood', 0x3a2414, [0.5, y1, 0.1]);   // 下の まくら木
+      for (let i = 0; i <= n; i++) {
+        const x = -L / 2 + i * gap;
+        for (const z of [-0.34, 0.34]) P.b(R, x, 0, z, 0.08, y2 + 0.05, 0.08, 'wood', 0x2e1c10, [0.08, (y2 + 0.05) / 3, 0.08]);   // 柱
+      }
+      for (const z of [-0.34, 0.34]) P.b(R, 0, y2, z, L + 0.08, 0.05, 0.1, 'wood', 0x3a2414, [0.5, 0.05, 0.1]);   // 2段目の はり
+      for (const z of [-0.26, 0.26]) P.b(R, 0, y2 + 0.05, z, L, 0.04, 0.2, 'wood', 0x4a2e18, [0.5, 0.04, 0.2]);   // 2段目の 板(はりの上に乗る)
+      for (let i = 0; i < n; i++) {
+        const x = -L / 2 + (i + 0.5) * gap;
+        for (const [y0, k] of [[y1, 0], [y2 + 0.09, 1]]) {
+          if (o.skip && o.skip.includes(i * 2 + k)) continue;
+          const B = K.body('bar_cask', { snd: 'barrel', once: 'barrel_burst', landSnd: 'heavy_land' });
+          cask(K, P, B, x, gap - 0.12, y0 + r, 0, r, 5, false);
+        }
+      }
+    },
+    // 試飲の 長いテーブル(太い木・ろうそく・グラス・びん・コルク抜き)と 丸いす
+    bar_tasting(K, P, o) {
+      const T = K.body('bar_tasting', { snd: 'wood' }), w = o.w || 1.8, d = 0.8;
+      for (const x of [-w / 2 + 0.12, w / 2 - 0.12]) for (const z of [-d / 2 + 0.1, d / 2 - 0.1]) P.b(T, x, 0, z, 0.12, 0.74, 0.12, 'wood', 0x2e1c10, [0.12, 0.37, 0.12]);
+      for (const z of [-d / 2 + 0.1, d / 2 - 0.1]) P.b(T, 0, 0.2, z, w - 0.2, 0.06, 0.06, 'wood', 0x2e1c10, [0.4, 0.06, 0.06]);   // 脚を つなぐ 横木
+      for (let i = 0; i < 6; i++) P.b(T, -w / 2 + (i + 0.5) * w / 6, 0.74, 0, w / 6 - 0.008, 0.08, d, 'wood', i % 2 ? 0x5a3820 : 0x62402a, [w / 6, 0.08, 0.27]);   // 6枚の 厚い板(すき間が 継ぎ目に見える)
+      // 上の物
+      const C = K.body('bar_candle3', { lamp: true });
+      P.b(C, 0, 0.82, 0, 0.22, 0.03, 0.1, 'metal', 0x2a2420, 1);
+      for (const x of [-0.07, 0, 0.07]) { P.b(C, x, 0.85, 0, 0.035, 0.1 + (x ? 0 : 0.04), 0.035, 'paper', 0xf2ead8, 1); P.b(C, x, 0.95 + (x ? 0 : 0.04), 0, 0.02, 0.03, 0.02, 'lamp', 0xffb050, 1); }
+      wineGlass(K, P, -0.55, 0.82, 0.18); wineGlass(K, P, -0.35, 0.82, -0.15); wineGlass(K, P, 0.42, 0.82, 0.2); wineGlass(K, P, 0.62, 0.82, -0.12);
+      bottle(K, P, -0.2, 0.82, 0.18, 1.1); bottle(K, P, 0.25, 0.82, -0.2, 1.1);
+      const S = K.body('bar_corkscrew'); P.b(S, 0.12, 0.82, 0.25, 0.12, 0.015, 0.03, 'chrome', 0xc8cacc, 1);
+      const BK = K.body('bar_ledger'); P.b(BK, -0.7, 0.82, -0.1, 0.26, 0.05, 0.2, 'paper', 0x4a1a14, 1); P.b(BK, -0.7, 0.87, -0.1, 0.24, 0.004, 0.18, 'paper', 0xe8dcc0, 1);
+      for (const x of [-w / 2 + 0.35, w / 2 - 0.35]) for (const s of [-1, 1]) {
+        const ST = K.body('bar_stoolwood');
+        for (const dx of [-0.11, 0.11]) for (const dz of [-0.11, 0.11]) P.b(ST, x + dx, 0, s * 0.68 + dz, 0.05, 0.44, 0.05, 'wood', 0x2e1c10, 1);
+        P.b(ST, x, 0.44, s * 0.68, 0.34, 0.05, 0.34, 'wood', 0x5a3820, [0.17, 0.05, 0.17]);
+      }
+    },
+    // ワインの木箱(すきまのある板・中に びんの首が 並ぶ・横に 焼き印)
+    bar_crate(K, P, o) {
+      const C = K.body('bar_crate', { snd: 'wood' }), w = 0.62, h = 0.34, d = 0.46, c = o.c || 0x9a6a3a;
+      P.b(C, 0, 0, 0, w, 0.03, d, 'wood', c - 0x101008, [0.31, 0.03, 0.23]);   // 底
+      for (const z of [-d / 2 + 0.015, d / 2 - 0.015]) for (let k = 0; k < 3; k++) P.b(C, 0, 0.03 + k * 0.105, z, w, 0.09, 0.03, 'wood', k % 2 ? c : c + 0x080604, [0.31, 0.09, 0.03]);   // 前後の 板(すきま)
+      for (const x of [-w / 2 + 0.015, w / 2 - 0.015]) P.b(C, x, 0.03, 0, 0.03, h - 0.03, d - 0.06, 'wood', c, [0.03, 0.31, 0.2]);
+      P.b(C, 0, 0.13, d / 2 + 0.002, 0.2, 0.08, 0.004, 'wood', 0x3a2414, 1);   // 焼き印
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {   // 中の びん(首だけ 見える)
+        const B = K.body('bar_bottle'); const x = -0.21 + i * 0.14, z = -0.09 + j * 0.18;
+        P.b(B, x, 0.03, z, 0.08, 0.3, 0.08, 'bottle', pick([0x1f3a1e, 0x3a1410, 0x22301e]), 1);
+        P.b(B, x, 0.33, z, 0.03, 0.08, 0.03, 'bottle', 0x1f3a1e, 1); P.b(B, x, 0.41, z, 0.034, 0.03, 0.034, 'gold', pick(CAP), 1);
+      }
+    },
+    // 鉄の つりランプ(小梁から くさりで)。top = 小梁の下
+    bar_lantern(K, P, o) {
+      const L = K.body('bar_lantern', { stick: true, lamp: true, landSnd: 'glass_small' }), top = o.top, len = o.len || 0.7, y = top - len;
+      P.b(L, 0, y, 0, 0.02, len, 0.02, 'metal', 0x1a1816, [0.02, 0.35, 0.02]);
+      P.b(L, 0, y - 0.06, 0, 0.2, 0.06, 0.2, 'metal', 0x1a1816, 1);   // 屋根
+      P.b(L, 0, y - 0.1, 0, 0.12, 0.04, 0.12, 'metal', 0x1a1816, 1);
+      for (const [dx, dz] of [[-0.085, -0.085], [0.085, -0.085], [-0.085, 0.085], [0.085, 0.085]]) P.b(L, dx, y - 0.4, dz, 0.025, 0.3, 0.025, 'metal', 0x1a1816, 1);   // わくの 4本の柱
+      P.b(L, 0, y - 0.4, 0, 0.14, 0.3, 0.14, 'lamp', 0xffb85a, 1);   // 中の あかり
+      P.b(L, 0, y - 0.44, 0, 0.2, 0.04, 0.2, 'metal', 0x1a1816, 1);   // 底
+    },
+    // たるの上の 木の札(壁に つける・金の ふちと 丸い焼き印)
+    bar_plaque(K, P) {
+      const F = K.body('bar_plaque', { stick: true });
+      P.b(F, 0, 0, 0, 1.3, 0.42, 0.05, 'wood', 0x5a3820, [0.33, 0.21, 0.05]);
+      P.b(F, 0, 0.36, 0.03, 1.24, 0.03, 0.012, 'gold', 0xc49636, [0.4, 0.03, 0.012]);
+      P.b(F, 0, 0.03, 0.03, 1.24, 0.03, 0.012, 'gold', 0xc49636, [0.4, 0.03, 0.012]);
+      for (const [x, w] of [[0, 0.18], [0, 0.12]]) P.b(F, x, 0.21 - w / 2, 0.03 + (w < 0.15 ? 0.006 : 0), w, w, 0.006, 'wood', w < 0.15 ? 0x5a3820 : 0x24140a, 1);
+      for (const s of [-1, 1]) P.b(F, s * 0.4, 0.17, 0.03, 0.26, 0.06, 0.006, 'wood', 0x24140a, 1);   // 焼き印の 線
+    },
+    // おけ(たるの せんの下)と 手おしの台車
+    bar_tub(K, P) {
+      const T = K.body('bar_tub', { snd: 'wood' });
+      disk(K, P, T, 0, 0, 0, 0.22, 0.26, 'wood', 0x6a4426);
+      for (const y of [0.05, 0.19]) disk(K, P, T, 0, y, 0, 0.235, 0.025, 'metal', 0x2a2420);
+    },
+    bar_handcart(K, P) {
+      const C = K.body('bar_handcart', { snd: 'metal' });
+      for (const s of [-1, 1]) { P.b(C, s * 0.22, 0, 0, 0.04, 1.3, 0.04, 'metal', 0x2a2c30, [0.04, 0.33, 0.04]); P.b(C, s * 0.27, 0, 0, 0.06, 0.2, 0.2, 'rubber', 0x111114, 1); }
+      P.b(C, 0, 0.1, 0.12, 0.5, 0.03, 0.26, 'metal', 0x3a3c40, [0.25, 0.03, 0.26]);
+      for (const y of [0.5, 0.9]) P.b(C, 0, y, 0, 0.44, 0.03, 0.03, 'metal', 0x2a2c30, 1);
+      P.b(C, 0, 1.3, 0, 0.5, 0.04, 0.04, 'rubber', 0x111114, 1);
+      const K2 = K.body('bar_cask', { snd: 'barrel', once: 'barrel_burst' });
+      P.b(K2, 0, 0.13, 0.12, 0.34, 0.5, 0.34, 'wood', 0x7a4a26, [0.17, 0.25, 0.17]);
+      for (const y of [0.18, 0.52]) P.b(K2, 0, y, 0.12, 0.37, 0.04, 0.37, 'metal', 0x2a2420, 1);
+    },
+
+    // ======== エリア3: カラオケ個室 ========
+    // 大きな画面(壁に かける)。黒いふち・光る画面(歌の字幕の 色の帯)・細かく割れる 前のガラス
+    bar_kscreen(K, P) {
+      const F = K.body('bar_ktv', { stick: true, snd: 'plastic', landSnd: 'tv_break' }), w = 2.4, h = 1.36;
+      P.b(F, 0, 0, -0.08, w + 0.12, h + 0.12, 0.1, 'plastic', 0x101014, [0.3, 0.3, 0.1]);
+      P.b(F, 0, 0.04, -0.03, w, h, 0.02, 'screen', 0x1a2a6a, [0.2, 0.17, 0.02]);
+      // 画面の絵: 上は 夜空のような青、下に 歌の字幕の帯(白 → 歌った所は 桃色)、まん中に 丸い光
+      P.b(F, 0, 0.5, -0.016, w - 0.1, 0.8, 0.008, 'screen', 0x2a4aa8, [0.3, 0.2, 0.008]);
+      discV(K, P, F, 0.55, 0.98, -0.008, 0.26, 0.006, 'screen', 0xffc26a);
+      for (const [x, y, ww, c] of [[-0.25, 0.3, 1.5, 0xf4f4ff], [-0.6, 0.3, 0.8, 0xff5aa8], [0.1, 0.13, 1.7, 0xf4f4ff]]) P.b(F, x, y, -0.006, ww, 0.07, 0.006, 'screen', c, [0.25, 0.07, 0.006]);
+      P.b(F, -0.95, 1.15, -0.006, 0.32, 0.08, 0.006, 'screen', 0xffffff, [0.16, 0.08, 0.006]);   // 曲の番号の 枠
+      const G = K.body('bar_ktvglass', { shatter: true, stick: true, once: 'glass_fine' });
+      P.b(G, 0, 0.04, -0.012, w, h, 0.006, 'glass', 0xb8d4ec, [0.1, 0.1, 0.006]);
+      const L = K.body('bar_ktvled', { stick: true }); P.b(L, 0, -0.03, -0.05, w + 0.1, 0.05, 0.04, 'led', 0x8a5cff, [0.4, 0.05, 0.04]);
+    },
+    // カラオケの機械の棚(低い黒い棚・機械3台・光る数字・つまみ・マイク立て)。前 = +z
+    bar_krack(K, P) {
+      const R = K.body('bar_krack', { snd: 'metal' }), w = 1.5;
+      P.b(R, 0, 0, 0, w, 0.08, 0.5, 'metal', 0x0c0c0e, [0.3, 0.08, 0.25]);
+      for (const x of [-w / 2 + 0.03, w / 2 - 0.03]) P.b(R, x, 0.08, 0, 0.06, 0.82, 0.5, 'wood', 0x18181c, [0.06, 0.27, 0.25]);
+      P.b(R, 0, 0.08, -0.23, w - 0.12, 0.82, 0.04, 'wood', 0x18181c, [0.3, 0.27, 0.04]);
+      P.b(R, 0, 0.9, 0, w, 0.04, 0.5, 'wood', 0x222228, [0.3, 0.04, 0.25]);
+      const M = [[0.08, 0x1c1c20, 'amp'], [0.33, 0x2a2a30, 'main'], [0.58, 0x1c1c20, 'deck']];
+      for (const [y, c, k] of M) {
+        const U = K.body('bar_kunit', { snd: 'server_spark', once: 'karaoke_die' });
+        P.b(U, 0, y, 0.0, w - 0.14, 0.25, 0.44, 'metal', c, [0.34, 0.25, 0.22]);
+        P.b(U, -0.42, y + 0.07, 0.222, 0.34, 0.1, 0.008, 'screen', k === 'main' ? 0xff7a2a : 0x3ae0ff, [0.17, 0.1, 0.008]);   // 光る 数字の窓
+        for (let i = 0; i < 6; i++) P.b(U, 0.0 + i * 0.09, y + 0.09, 0.222, 0.045, 0.045, 0.03, 'chrome', 0xc0c3c8, 1);   // つまみ
+        P.b(U, 0.58, y + 0.08, 0.222, 0.02, 0.02, 0.01, 'led', k === 'amp' ? 0xff3030 : 0x40ff80, 1);
+        for (let i = 0; i < 3; i++) P.b(U, -0.1 + i * 0.03, y + 0.03, 0.222, 0.012, 0.18, 0.004, 'metal', 0x0a0a0c, 1);   // すき間の筋
+      }
+      // 上: マイク立てと マイク2本・リモコン
+      const MK = K.body('bar_mics', { snd: 'metal' });
+      P.b(MK, 0.4, 0.94, 0.05, 0.34, 0.06, 0.16, 'plastic', 0x101014, [0.17, 0.06, 0.16]);
+      for (const x of [0.32, 0.48]) { P.b(MK, x, 1.0, 0.05, 0.05, 0.2, 0.05, 'metal', x < 0.4 ? 0xd8d8e0 : 0x2a2a30, 1); P.b(MK, x, 1.2, 0.05, 0.07, 0.08, 0.07, 'metal', 0x9a9ca4, 1); }
+      const RC = K.body('bar_remote'); P.b(RC, -0.3, 0.94, 0.08, 0.3, 0.02, 0.22, 'plastic', 0x222226, 1); P.b(RC, -0.3, 0.96, 0.08, 0.26, 0.004, 0.18, 'screen', 0x6ab0ff, 1);
+    },
+    // 柱の形の スピーカー(床に立つ)
+    bar_kspeaker(K, P) {
+      const S = K.body('bar_kspk', { snd: 'speaker_blow', landSnd: 'heavy_land' });
+      P.b(S, 0, 0, 0, 0.36, 0.05, 0.36, 'metal', 0x111114, 1);
+      P.b(S, 0, 0.05, 0, 0.3, 1.5, 0.3, 'wood', 0x16161a, [0.15, 0.25, 0.15]);
+      for (let i = 0; i < 4; i++) { discV(K, P, S, 0, 0.32 + i * 0.32, 0.16, 0.1, 0.02, 'rubber', 0x26262a); discV(K, P, S, 0, 0.32 + i * 0.32, 0.175, 0.055, 0.01, 'metal', 0x4a4a52); }
+      P.b(S, 0, 1.48, 0.155, 0.04, 0.02, 0.01, 'led', 0x40a0ff, 1);
+    },
+    // ソファ(長い・ボタンどめ・ひじかけ)。w = 長さ。前 = +z
+    bar_ksofa(K, P, o) {
+      const S = K.body('bar_ksofa', { snd: 'soft' }), w = o.w, c = o.color || 0x3a1a4a, c2 = o.c2 || 0x4a2458;
+      P.b(S, 0, 0, 0, w, 0.1, 0.72, 'wood', 0x0e0a10, [0.4, 0.1, 0.36]);
+      P.b(S, 0, 0.1, 0.02, w, 0.3, 0.68, 'fabric', c, [0.3, 0.15, 0.34]);
+      const n = Math.max(2, Math.round(w / 0.62));
+      for (let i = 0; i < n; i++) {
+        const x = -w / 2 + (i + 0.5) * w / n;
+        P.b(S, x, 0.4, 0.05, w / n - 0.03, 0.1, 0.6, 'fabric', c2, [0.3, 0.1, 0.3]);   // 座の クッション
+        P.b(S, x, 0.42, -0.26, w / n - 0.03, 0.5, 0.14, 'fabric', c2, [0.3, 0.25, 0.14]);   // 背の クッション
+        for (const dx of [-0.12, 0.12]) P.b(S, x + dx, 0.66, -0.188, 0.025, 0.025, 0.01, 'fabric', 0x22102a, 1);   // ボタン
+      }
+      P.b(S, 0, 0.4, -0.34, w, 0.6, 0.08, 'fabric', c, [0.3, 0.3, 0.08]);   // 背もたれの 外
+      P.b(S, 0, 0.98, -0.34, w, 0.03, 0.09, 'gold', 0xc49636, [0.4, 0.03, 0.09]);
+    },
+    // 低いテーブル(ガラスの天板・金の わく)と 上の小物(グラス・マラカス・タンバリン・曲の本・氷の おけ)
+    bar_ktable(K, P) {
+      const T = K.body('bar_ktable', { snd: 'metal' }), w = 1.4, d = 0.7;
+      for (const x of [-w / 2 + 0.04, w / 2 - 0.04]) for (const z of [-d / 2 + 0.04, d / 2 - 0.04]) P.b(T, x, 0, z, 0.05, 0.42, 0.05, 'gold', 0xc49636, [0.05, 0.21, 0.05]);
+      P.b(T, 0, 0.38, -d / 2 + 0.04, w, 0.04, 0.04, 'gold', 0xc49636, [0.35, 0.04, 0.04]); P.b(T, 0, 0.38, d / 2 - 0.04, w, 0.04, 0.04, 'gold', 0xc49636, [0.35, 0.04, 0.04]);
+      P.b(T, 0, 0.12, 0, w - 0.1, 0.02, d - 0.1, 'wood', 0x1a1a1e, [0.33, 0.02, 0.3]);   // 下の 棚板
+      const G = K.body('bar_ktglass', { shatter: true, once: 'glass_fine' });
+      P.b(G, 0, 0.42, 0, w, 0.02, d, 'glass', 0xc8e0ec, [0.1, 0.02, 0.1]);
+      const y = 0.44;
+      for (const [x, z, c] of [[-0.5, 0.15, 0xff5a7a], [-0.35, -0.12, 0x5ad0ff], [0.3, 0.18, 0xffd040], [0.48, -0.1, 0x9aff6a]]) {
+        const C = K.body('bar_kglass', { shatter: true }); P.b(C, x, y, z, 0.08, 0.14, 0.08, 'glass', 0xeaf6fa, 1); P.b(C, x, y + 0.01, z, 0.065, 0.09, 0.065, 'bottle', c, 1);
+      }
+      const IB = K.body('bar_icebucket', { snd: 'metal' }); P.b(IB, 0.05, y, -0.05, 0.22, 0.2, 0.22, 'chrome', 0xd0d4d8, [0.11, 0.2, 0.11]); for (let i = 0; i < 4; i++) P.b(IB, -0.01 + (i % 2) * 0.1, y + 0.2, -0.1 + (i >> 1) * 0.1, 0.06, 0.05, 0.06, 'glass', 0xeef8ff, 1);
+      const TB = K.body('bar_tambourine', { snd: 'gold_clang' });
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; P.b(TB, -0.15 + Math.cos(a) * 0.12, y, 0.22 + Math.sin(a) * 0.12, 0.07, 0.04, 0.07, i % 2 ? 'gold' : 'plastic', i % 2 ? 0xd4a640 : 0xe83a4a, 1); }
+      const MR = K.body('bar_maracas'); for (const [x, c] of [[0.25, 0xff8a2a], [0.38, 0x3ac0ff]]) { P.b(MR, x, y, 0.05, 0.1, 0.08, 0.1, 'plastic', c, 1); P.b(MR, x, y + 0.02, 0.15, 0.02, 0.02, 0.14, 'plastic', 0xf0e8d0, 1); }
+      const BK = K.body('bar_songbook'); P.b(BK, -0.15, y, -0.2, 0.3, 0.06, 0.22, 'paper', 0x2a2a6a, 1); P.b(BK, -0.15, y + 0.06, -0.2, 0.28, 0.004, 0.2, 'paper', 0xf0e0f8, 1);
+    },
+    // ミラーボール(小さい・くさり1本)
+    bar_kball(K, P, o) {
+      const B = K.body('bar_kball', { stick: true, landSnd: 'glass_big' }), r = 0.2, cy = o.cy, top = o.top;
+      P.b(B, 0, cy + r - 0.012, 0, 0.03, top - cy - r + 0.012, 0.03, 'chrome', 0x9a9ca2, 1);
+      for (let i = 0; i < 6; i++) { const t = -1 + (i + 0.5) * 2 / 6; disk(K, P, B, 0, cy - r + i * 2 * r / 6, 0, r * Math.sqrt(1 - t * t) * 1.04, 2 * r / 6, 'chrome', i % 2 ? 0xf4f6fa : 0xdde2ec); }
+    },
+    // 天井の 色つきライト(レールに 4つ)。top = 天井の下
+    bar_krail(K, P, o) {
+      const R = K.body('bar_krail', { stick: true }), w = o.w, top = o.top;
+      P.b(R, 0, top - 0.05, 0, w, 0.05, 0.08, 'metal', 0x1a1a1e, [0.4, 0.05, 0.08]);
+      [0xff3fa0, 0x3fb8ff, 0xffd040, 0x8a5cff].forEach((c, i) => {
+        const L = K.body('bar_kspot', { stick: true, lamp: true }), x = -w / 2 + (i + 0.5) * w / 4;
+        P.b(L, x, top - 0.12, 0, 0.05, 0.07, 0.05, 'metal', 0x1a1a1e, 1);
+        P.b(L, x, top - 0.3, 0, 0.16, 0.18, 0.16, 'metal', 0x111114, 1);
+        P.b(L, x, top - 0.32, 0, 0.12, 0.02, 0.12, 'lamp', c, 1);
+      });
+    },
+    // 壁の 光る線(天井ぎわと 床ぎわ)と 壁紙の たての しま(布の板)。w = 長さ(x)、h = 壁の高さ
+    bar_kwall(K, P, o) {
+      const W = K.body('bar_kpanel', { stick: true, snd: 'soft' }), w = o.w, h = o.h, n = Math.round(w / 0.4);
+      for (let i = 0; i < n; i++) P.b(W, -w / 2 + (i + 0.5) * w / n, 0.12, 0, w / n - 0.012, h - 0.5, 0.03, 'fabric', i % 2 ? (o.c1 || 0x3a1450) : (o.c2 || 0x2a1040), [w / n, (h - 0.5) / 3, 0.03]);
+      const N = K.body('bar_kneon', { stick: true, snd: 'neon' });
+      P.b(N, 0, h - 0.34, 0.02, w, 0.04, 0.03, 'neon', o.n1 || 0xff3fa0, [0.5, 0.04, 0.03]);
+      P.b(N, 0, 0.12, 0.02, w, 0.03, 0.03, 'neon', o.n2 || 0x3fb8ff, [0.5, 0.03, 0.03]);
+    },
+    // 丸い クッションいす(低い・ボタンどめ)
+    bar_kpouf(K, P, o) {
+      const S = K.body('bar_kpouf', { snd: 'soft' }), c = o.c || 0xe83a8a;
+      disk(K, P, S, 0, 0, 0, 0.24, 0.05, 'wood', 0x111114);
+      disk(K, P, S, 0, 0.05, 0, 0.25, 0.3, 'fabric', c);
+      disk(K, P, S, 0, 0.35, 0, 0.235, 0.025, 'fabric', c + 0x101010);
+      P.b(S, 0, 0.375, 0, 0.04, 0.012, 0.04, 'gold', 0xd4a640, 1);
+    },
+    // 壁の インターホン(受話器)と 額(色の模様)
+    bar_kphone(K, P) {
+      const F = K.body('bar_kphone', { stick: true });
+      P.b(F, 0, 0, 0, 0.18, 0.26, 0.05, 'plastic', 0xe8e6e0, [0.18, 0.13, 0.05]);
+      P.b(F, -0.05, 0.03, 0.03, 0.05, 0.2, 0.04, 'plastic', 0xd0cec8, 1);
+      for (let i = 0; i < 6; i++) P.b(F, 0.03 + (i % 2) * 0.04, 0.05 + (i >> 1) * 0.05, 0.03, 0.03, 0.03, 0.01, 'plastic', 0x6a6a70, 1);
+    },
+    bar_kframe(K, P, o) {
+      const F = K.body('bar_kframe', { stick: true }), pal = o.pal || [0xff3fa0, 0x1a1a3a, 0xffd040, 0x3fb8ff];
+      P.b(F, 0, 0, 0, 0.7, 0.9, 0.04, 'gold', 0xc49636, [0.35, 0.3, 0.04]);
+      P.b(F, 0, 0.05, 0.025, 0.6, 0.8, 0.01, 'paper', pal[1], [0.3, 0.4, 0.01]);
+      P.b(F, -0.1, 0.4, 0.032, 0.3, 0.3, 0.005, 'paper', pal[0], 1); P.b(F, 0.12, 0.2, 0.032, 0.2, 0.2, 0.005, 'paper', pal[2], 1); P.b(F, 0, 0.12, 0.032, 0.5, 0.05, 0.005, 'paper', pal[3], 1);
+    },
   },
-  items: [
-    ['bar_soffit', 0, 0, 0, { z0: -7.4, z1: -5.95 }],
-    ['bar_ceil', 0, 0, 0, { js: [-0.05, -1.55, -3.05, -4.55, -6.05, -7.55, -8.08] }],
-    // 奥の壁: 戸棚 → 酒びんの棚(左右は天井まで・まん中は鏡+ネオン)。柱の間に3つの区画
-    ['bar_backCab', -2.275, -7.92, 0, { w: 1.85 }],
-    ['bar_backCab', 0, -7.92, 0, { w: 1.9 }],
-    ['bar_backCab', 2.275, -7.92, 0, { w: 1.85 }],
-    ['bar_shelves', -2.275, -8.05, 0, { w: 1.85, h: 2.32, n: 6, y0: 0.97 }],
-    ['bar_shelves', 2.275, -8.05, 0, { w: 1.85, h: 2.32, n: 6, y0: 0.97 }],
-    ['bar_shelves', 0, -8.05, 0, { w: 1.9, h: 1.62, n: 4, y0: 0.97, mirror: true }],
-    ['bar_neon', 0, -8.19, 0, { y: 2.62, w: 1.86, h: 0.66 }],
-    // 左の壁: 寝かせた びんの棚 / 右の壁: ワインの冷蔵庫
-    ['bar_backCab', -2.92, -6.75, 1, { w: 1.5, bare: true }],
-    ['bar_wineRack', -3.04, -6.75, 1, { w: 1.43, h: 1.82, y: 0.97 }],
-    ['bar_cooler', 2.88, -6.4, 3], ['bar_cooler', 2.88, -7.15, 3],
-    // カウンター(柱をはさんで2つ。右の柱が はしの柱)と、天井からのランプ
-    ['bar_counter', -2.275, -5.4, 0, { w: 1.85 }], ['bar_counter', 0, -5.4, 0, { w: 1.9, tap: 0.42 }],
-    ['bar_pendant', -2.2, -4.55, 0, { top: 3.3, len: 0.95 }], ['bar_pendant', -1.1, -4.55, 0, { top: 3.3, len: 0.95 }],
-    ['bar_pendant', 0, -4.55, 0, { top: 3.3, len: 0.95 }], ['bar_pendant', 1.1, -4.55, 0, { top: 3.3, len: 0.95 }],
-    ['bar_pendant', -0.7, -3.05, 0, { top: 3.3, len: 0.8 }],
-    // 背の高いいす
-    ['bar_stool', -2.75, -4.55, 0], ['bar_stool', -2.15, -4.55, 0], ['bar_stool', -1.55, -4.55, 0],
-    ['bar_stool', -0.62, -4.55, 0], ['bar_stool', 0, -4.55, 0], ['bar_stool', 0.62, -4.55, 0],
-    // 手前: たる・丸テーブル・ソファ席
-    ['bar_barrel', 0.95, -1.95, 0], ['bar_barrel', 0.95, -1.95, 0, { y: 0.82 }],
-    ['bar_hightable', -0.7, -2.35, 0], ['bar_stool', -1.3, -2.2, 1, { back: true, color: 0x2a2a2e }], ['bar_hightable', 0.25, -3.05, 0],
-    ['bar_booth', 2.75, -3.3, 3, { w: 1.2, color: 0x2a3a30 }],
+  areas: [
+    // ---- エリア1: バー(カウンターと 酒びんの棚)----
+    { time: 40,
+      goal: { text: 'バーを こわせ', target: '酒びんの棚' },
+      room: { x0: -3.2, x1: 3.2, zf: 0.25, zb: -8.2, h: 3.4, wall: 0x4a2226, wallMat: 'plaster', baseColor: 0x1a100c, skip: ['L'],
+        floor: { mat: 'wood', colors: [0x3e2a1c, 0x4a3222, 0x35241a], tile: 0.6 },
+        pillarX: [-1.15, 1.15], pillarZ: [-5.4, -7.75], pillarMat: 'stone', pillarColor: 0x5a2c22, pillarSize: 0.4,
+        beamColor: 0x2e2018, ceilColor: 0x2a201a, ceilMat: 'wood', lamps: 'none' },
+      items: [
+        ['bar_soffit', 0, 0, 0, { z0: -7.4, z1: -5.95, free: true }],
+        ['bar_ceil', 0, 0, 0, { js: [-0.05, -1.55, -3.05, -4.55, -6.05, -7.55, -8.08], free: true }],
+        // 奥の壁: 戸棚 → 酒びんの棚(左右は天井まで・まん中は鏡+ネオン)。柱の間に3つの区画
+        ['bar_backCab', -2.275, -7.92, 0, { w: 1.85, free: true }],
+        ['bar_backCab', 0, -7.92, 0, { w: 1.9, free: true }],
+        ['bar_backCab', 2.275, -7.92, 0, { w: 1.85, free: true }],
+        ['bar_shelves', -2.275, -8.05, 0, { w: 1.85, h: 2.32, n: 6, y0: 0.97 }],
+        ['bar_shelves', 2.275, -8.05, 0, { w: 1.85, h: 2.32, n: 6, y0: 0.97 }],
+        ['bar_shelves', 0, -8.05, 0, { w: 1.9, h: 1.62, n: 4, y0: 0.97, mirror: true, target: 0.45 }],
+        ['bar_neon', 0, -8.19, 0, { y: 2.62, w: 1.86, h: 0.66 }],
+        // 左の壁(酒蔵との間の壁): 寝かせた びんの棚 / 右の壁: ワインの冷蔵庫
+        ['bar_backCab', -2.92, -6.75, 1, { w: 1.5, bare: true, free: true }],
+        ['bar_wineRack', -3.04, -6.75, 1, { w: 1.43, h: 1.82, y: 0.97, free: true }],
+        ['bar_cooler', 2.88, -6.4, 3, { free: true }], ['bar_cooler', 2.88, -7.15, 3, { free: true }],
+        // カウンター(柱をはさんで2つ)と、天井からのランプ
+        ['bar_counter', -2.275, -5.4, 0, { w: 1.85, free: true }], ['bar_counter', 0, -5.4, 0, { w: 1.9, tap: 0.42 }],
+        ['bar_pendant', -2.2, -4.55, 0, { top: 3.3, len: 0.95, free: true }], ['bar_pendant', -1.1, -4.55, 0, { top: 3.3, len: 0.95 }],
+        ['bar_pendant', 0, -4.55, 0, { top: 3.3, len: 0.95 }], ['bar_pendant', 1.1, -4.55, 0, { top: 3.3, len: 0.95 }],
+        ['bar_pendant', -0.7, -3.05, 0, { top: 3.3, len: 0.8 }],
+        ['bar_stool', -2.75, -4.55, 0, { free: true }], ['bar_stool', -2.15, -4.55, 0, { free: true }], ['bar_stool', -1.55, -4.55, 0],
+        ['bar_stool', -0.62, -4.55, 0], ['bar_stool', 0, -4.55, 0], ['bar_stool', 0.62, -4.55, 0],
+        // 手前: たる・丸テーブル・ソファ席
+        ['bar_barrel', 0.95, -1.95, 0, { free: true }], ['bar_barrel', 0.95, -1.95, 0, { y: 0.82, free: true }],
+        ['bar_hightable', -0.7, -2.35, 0], ['bar_stool', -1.3, -2.2, 1, { back: true, color: 0x2a2a2e, free: true }], ['bar_hightable', 0.25, -3.05, 0],
+        ['bar_booth', 2.75, -3.3, 3, { w: 1.2, color: 0x2a3a30, free: true }],
+      ] },
+    // ---- エリア2: 酒蔵(左の壁の向こう。レンガの壁・石の床・大だる)----
+    { time: 30, camera: { pos: [-2.3, 1.62, -3.6], look: [-11, 1.25, -3.6] }, moveTime: 1.8,
+      spot: { pos: [-5.2, 2.5, -3.6], target: [-10.2, 0.9, -3.6], power: 70 },
+      hint: '酒蔵だ! 大だるを こわせ',
+      goal: { text: '酒蔵を こわせ', target: '大だる' },
+      wall: { x: -3.35, z: -3.975, rot: 1, w: 8.45, h: 3.65, color: 0x4a2226 },
+      room: { x0: -11.4, x1: -3.2, zf: 0.25, zb: -8.2, h: 3.2, wall: 0x6a3a2a, wallMat: 'stone', baseColor: 0x24160e, skip: ['R'], front: true,
+        floor: { mat: 'stone', colors: [0x5a5048, 0x4e463e, 0x645a50], tile: 0.55 },
+        pillarX: [-7.2], pillarZ: [-0.6, -7.3], pillarMat: 'stone', pillarColor: 0x7a4632, pillarSize: 0.5,
+        beamColor: 0x2a1a10, ceilColor: 0x3a2618, ceilMat: 'wood', lamps: 'none' },
+      items: [
+        // つきあたり: 大だる(台の上)・上に木の札・左右に 寝かせた びんの棚
+        ['bar_cradle', -10.3, -3.6, 0, { len: 1.7, r: 1.0, h: 0.4, free: true }],
+        ['bar_cask', -10.3, -3.6, 0, { big: true, len: 1.7, r: 1.0, cy: 1.41, n: 9, target: 0.35 }],
+        ['bar_plaque', -11.375, -3.6, 1, { y: 2.5, free: true }],
+        ['bar_tub', -9.0, -3.6, 0, { free: true }],
+        ['bar_backCab', -11.1, -5.6, 1, { w: 1.6, bare: true, free: true }], ['bar_wineRack', -11.22, -5.6, 1, { w: 1.56, h: 1.82, y: 0.97 }],
+        ['bar_backCab', -11.1, -1.6, 1, { w: 1.6, bare: true, free: true }], ['bar_wineRack', -11.22, -1.6, 1, { w: 1.56, h: 1.82, y: 0.97 }],
+        // 左右の 小だるの棚(2段)
+        ['bar_caskRack', -8.6, -1.45, 0, { len: 2.4, n: 3 }], ['bar_caskRack', -8.6, -5.75, 0, { len: 2.4, n: 3, skip: [5] }],
+        ['bar_caskRack', -5.2, -0.75, 0, { len: 2.4, n: 3, skip: [1], free: true }], ['bar_caskRack', -5.2, -6.45, 0, { len: 2.4, n: 3, free: true }],
+        // まん中: 試飲の机 / 台車
+        ['bar_tasting', -6.3, -3.6, 0, { w: 1.8 }],
+        ['bar_handcart', -8.6, -2.65, 1, { free: true }],
+        // 手前の 床: ワインの木箱と 立てた たる
+        ['bar_crate', -4.3, -3.2, 1], ['bar_crate', -4.3, -3.95, 1, { c: 0x8a5e30 }], ['bar_crate', -4.3, -3.2, 1, { y: 0.34, c: 0x8a5e30 }],
+        ['bar_barrel', -5.1, -2.85, 0], ['bar_barrel', -5.1, -4.4, 0], ['bar_barrel', -5.1, -4.4, 0, { y: 0.82 }],
+        // つりランプ
+        ['bar_lantern', -9.0, -2.2, 0, { top: 3.2, len: 0.85, free: true }], ['bar_lantern', -9.0, -5.0, 0, { top: 3.2, len: 0.85, free: true }],
+        ['bar_lantern', -6.3, -2.1, 0, { top: 3.2, len: 0.8, free: true }], ['bar_lantern', -6.3, -5.1, 0, { top: 3.2, len: 0.8, free: true }],
+      ] },
+    // ---- エリア3: カラオケ個室(ふり返った うしろ)----
+    { time: 25, camera: { pos: [0, 1.62, -1.5], look: [0, 1.3, 6] }, moveTime: 2.0,
+      spot: { pos: [0, 2.7, 1.5], target: [0, 0.6, 4.6], power: 65 },
+      hint: 'カラオケだ! 画面と 機械を こわせ',
+      goal: { text: 'カラオケを こわせ', target: '画面と機械' },
+      wall: { x: 0, z: 0.4, w: 6.4, h: 3.65, color: 0x2a1428 },
+      room: { x0: -2.3, x1: 2.3, zf: 5.6, zb: 0.25, h: 3.0, wall: 0x241030, wallMat: 'plaster', baseColor: 0x0c0610, skip: ['B'], front: true,
+        floor: { mat: 'carpet', colors: [0x2a1438, 0x1e1030, 0x34183e], tile: 0.5 },
+        pillarX: [-2.0, 2.0], pillarZ: [5.25], pillarColor: 0x2a1438, pillarSize: 0.4,
+        beamColor: 0x18101e, ceilColor: 0x140c1a, lamps: 'none' },
+      items: [
+        // 正面の壁: 大きな画面・下に 機械の棚・左右に スピーカー
+        ['bar_kwall', 0, 5.6, 2, { w: 4.6, h: 3.0, free: true }],
+        ['bar_kscreen', 0, 5.52, 2, { y: 1.05, target: 0.5 }],
+        ['bar_krack', 0, 5.18, 2, { target: 0.5 }],
+        ['bar_kspeaker', 1.45, 5.2, 2], ['bar_kspeaker', -1.45, 5.2, 2],
+        // 左右の かべ: しまの 壁紙・光る線・ソファ
+        ['bar_kwall', -2.3, 2.9, 1, { w: 5.3, h: 3.0, c1: 0x30124a, c2: 0x22103a, n1: 0x3fb8ff, n2: 0xff3fa0, free: true }],
+        ['bar_kwall', 2.3, 2.9, 3, { w: 5.3, h: 3.0, c1: 0x30124a, c2: 0x22103a, n1: 0x3fb8ff, n2: 0xff3fa0, free: true }],
+        ['bar_ksofa', -1.9, 3.5, 1, { w: 2.8, free: true }], ['bar_ksofa', 1.9, 3.5, 3, { w: 2.8, color: 0x1a2a4a, c2: 0x243458, free: true }],
+        ['bar_ktable', 0, 2.9, 0],
+        ['bar_kpouf', -0.45, 1.75, 0, { c: 0xe83a8a }], ['bar_kpouf', 0.5, 1.6, 0, { c: 0x3ab0e8 }],
+        ['bar_kphone', -2.26, 1.3, 1, { y: 1.3, free: true }],
+        ['bar_kframe', -2.26, 4.6, 1, { y: 1.45, free: true }], ['bar_kframe', 2.26, 4.6, 3, { y: 1.45, pal: [0x3fb8ff, 0x101018, 0xff5a3a, 0xffd040] }],
+        // 天井: ミラーボールと 色つきライト
+        ['bar_kball', 0, 3.0, 0, { cy: 2.35, top: 3.0 }],
+        ['bar_krail', 0, 4.4, 0, { w: 3.2, top: 3.0 }],
+      ] },
   ],
 };
