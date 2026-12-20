@@ -144,7 +144,7 @@ function car(K, P, o) {
 export default {
   id: 'v2-cars', no: 9,
   title: '高級車のショールーム', sub: 'ピカピカの 車を',
-  color: '#6a2a2a', time: 60, hp: 1.48, backdrop: 'dusk',
+  color: '#6a2a2a', time: 60, hp: 1.3, backdrop: 'dusk',
   camera: { pos: [0.7, 2.6, 3.4], look: [-0.2, 0.6, -7.5], fov: 64 },
   light: { sky: '#ffe8d6', ground: '#5a4a44', skyPower: 0.8, sunPower: 0.6, sunColor: '#ffb070', sun: [-1, 0.45, -0.6], bg: '#2a1c22',
     points: [{ pos: [0, 3.4, -3.4], color: '#fff4e8', power: 11, distance: 8 }, { pos: [0, 3.1, -9.8], color: '#ffe8d4', power: 13, distance: 8 }] },
