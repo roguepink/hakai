@@ -513,7 +513,7 @@ export default {
         ['lv_house', 0, -0.9, 0],
       ] },
     // ---- エリア2: ステージ裏の機材部屋(奥の壁が はじける) ----
-    { time: 8, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
+    { time: 5, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
       spot: { pos: [0, 3.2, -14.0], target: [0, 0.6, -19.0], power: 70, angle: 0.95 },
       hint: 'ステージの裏だ! 楽屋の鏡と 機材を こわせ',
       goal: { text: '機材部屋を こわせ', target: '楽屋の鏡と 機材ケース' },

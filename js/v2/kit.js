@@ -39,7 +39,7 @@ export function makeKit() {
     // target をつけると ▼の物(エリアの主役)。数字は「何割こわせば こわれた とするか」
     if (kind !== 'room' && kind !== 'partition' && !(opt && opt.free)) {
       const tg = ++K.tgN, pct = opt && typeof opt.target === 'number' ? opt.target : 0.28;
-      for (let i = b0; i < K.bodies.length; i++) if (K.bodies[i].cnt) { K.bodies[i].tg = tg; K.bodies[i].tgPct = pct; K.bodies[i].tgMark = !!(opt && opt.target); }
+      for (let i = b0; i < K.bodies.length; i++) if (K.bodies[i].cnt) { K.bodies[i].tg = tg; K.bodies[i].tgPct = pct; K.bodies[i].tgMark = !!(opt && opt.target); if (opt && opt.mark) K.bodies[i].markOff = opt.mark; }
     }
   };
   return K;

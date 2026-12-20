@@ -249,7 +249,7 @@ export default {
   id: 'v2-cars', no: 9,
   title: '高級車ショールーム', sub: 'ショールーム → 整備工場 → タイヤ倉庫',
   color: '#6a2a2a', hp: 1.45, backdrop: 'dusk', starTime: 12,
-  camera: { pos: [0.35, 2.2, 1.7], look: [-0.1, 0.25, -5.3], fov: 62 },
+  camera: { pos: [0.3, 1.75, -0.7], look: [-0.05, 0.8, -5.6], fov: 62 },
   light: { sky: '#ffe8d6', ground: '#5a4a44', skyPower: 0.8, sunPower: 0.6, sunColor: '#ffb070', sun: [-1, 0.45, -0.6], bg: '#2a1c22',
     points: [{ pos: [0.8, 3.2, -3.6], color: '#fff4e8', power: 12, distance: 8 }, { pos: [3.0, 3.6, -14.6], color: '#fff0dc', power: 13, distance: 12 }] },
   spot: { pos: [1.2, 4.3, -2.6], target: [0, 0.4, -5.3], power: 90, angle: 0.95 },
@@ -596,7 +596,7 @@ export default {
   },
   areas: [
     // エリア1: 夕方の ショールーム。▼は まん中の 赤い車
-    { time: 51,
+    { time: 42,
       goal: { pct: 0.26, text: 'ショールームを こわせ', target: '車' },
       room: { x0: -3.4, x1: 3.4, zf: 0.9, zb: -9.6, h: 4.6, wall: 0xe8e6e2, baseColor: 0x3a3a3e, skip: ['B'],
         windowsL: [[-8.6, -5.4], [-4.6, -1.4]], winY: [0.15, 4.0], glass: 0xd8e8f2,
@@ -605,9 +605,9 @@ export default {
         beamColor: 0xdedcd8, ceilColor: 0xf2f1ee, lampX: [-1.6, 1.6], lampZ: [-1.6, -8.2], lampColor: 0xfff8ec },
       items: [
         ['cr_turn', 0, -5.3, 0, { r: 2.2, free: true }],
-        ['cr_car', 0, -5.3, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640, hpk: 1.0, target: 0.6 }],
+        ['cr_car', 0, -5.3, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640, hpk: 1.0, target: 0.45 }],
         ['cr_rig', 0, -5.3, 0, { w: 4.4, d: 2.6, y0: 3.4, rods: [-0.3, 0.3], free: true }],
-        ['cr_rope', 0, -2.75, 0, { n: 3, sp: 1.05 }],
+        ['cr_rope', 0, -2.85, 0, { n: 2, sp: 2.5 }],
         ['cr_pendant', -0.2, -3.3, 0, { w: 2.0, y0: 3.0 }], ['cr_pendant', 0, -8.4, 0, { w: 2.2, y0: 3.3, free: true }],
         ['cr_desk', -1.55, -1.7, 0, { l: 1.6 }],
         ['cr_brochure', 1.75, -1.2, 0],
@@ -617,7 +617,7 @@ export default {
         ['cr_plant', 2.9, -4.3, 0], ['cr_plant', -2.9, -6.6, 0],
       ] },
     // エリア2: 奥の壁が はじけて 整備工場。▼は リフトの上の 車と 工具の たな
-    { time: 18, camera: { pos: [0.5, 1.85, -9.2], look: [-0.2, 1.25, -17.5] }, moveTime: 1.8,
+    { time: 7, camera: { pos: [0.5, 1.85, -9.2], look: [-0.2, 1.25, -17.5] }, moveTime: 1.8,
       spot: { pos: [0.4, 4.6, -12.0], target: [0, 0.8, -15.0], power: 80 },
       hint: '整備工場だ! エンジンと 部品の台を こわせ',
       goal: { pct: 0.26, items: 0.85, text: '整備工場を こわせ', target: 'エンジンと部品' },
@@ -641,7 +641,7 @@ export default {
         ['cr_drum', 2.4, -19.0, 0, { free: true }], ['cr_drum', 3.0, -18.8, 0, { color: 0xc0201a, free: true }],
       ] },
     // エリア3: 右を向くと タイヤ倉庫。▼は 手前の 棚2つと フォークリフト
-    { time: 22, camera: { pos: [1.3, 1.85, -14.6], look: [12.5, 1.4, -14.6] }, moveTime: 2.0,
+    { time: 11, camera: { pos: [1.3, 1.85, -14.6], look: [12.5, 1.4, -14.6] }, moveTime: 2.0,
       spot: { pos: [6.0, 4.6, -14.6], target: [8.5, 0.5, -14.6], power: 80 },
       hint: 'タイヤ倉庫だ! まん中の 棚ごと くずせ',
       goal: { pct: 0.28, text: 'タイヤ倉庫を こわせ', target: '棚とフォークリフト' },

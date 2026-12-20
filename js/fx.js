@@ -32,6 +32,28 @@ export const Fx = {
     const hole = new THREE.MeshBasicMaterial({ map: texture('decal:hole', 32, 32, (c, w, h) => { const g = c.createRadialGradient(16, 16, 2, 16, 16, 16); g.addColorStop(0, 'rgba(0,0,0,0.95)'); g.addColorStop(0.5, 'rgba(10,10,10,0.8)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     const crack = new THREE.MeshBasicMaterial({ map: texture('decal:crack', 64, 64, (c, w, h) => { c.strokeStyle = 'rgba(20,10,0,0.9)'; c.lineWidth = 2; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + Math.random(); c.beginPath(); c.moveTo(32, 32); let x = 32, y = 32; for (let k = 0; k < 3; k++) { x += Math.cos(a + (Math.random() - 0.5)) * 10; y += Math.sin(a + (Math.random() - 0.5)) * 10; c.lineTo(x, y); } c.stroke(); } }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     const dent = new THREE.MeshBasicMaterial({ map: texture('decal:dent', 32, 32, (c, w, h) => { const g = c.createRadialGradient(16, 16, 1, 16, 16, 16); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    // ガラスのひび: 当たった所から 放射状に のびる線+まわりの輪(白い線・こい影)。4種類を つくって ばらす
+    this.glassMats = [0, 1, 2, 3].map((v) => new THREE.MeshBasicMaterial({ map: texture('decal:glass' + v, 256, 256, (c, w, h) => {
+      const R = 124, rays = [];
+      const line = (pts, wd, col) => { c.strokeStyle = col; c.lineWidth = wd; c.lineJoin = 'round'; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const q of pts) c.lineTo(q[0], q[1]); c.stroke(); };
+      const nr = 11 + v * 2;
+      for (let i = 0; i < nr; i++) {   // 放射の線(ぎざぎざ・長さ ばらばら)
+        const a0 = i / nr * 6.283 + (Math.random() - 0.5) * 0.35, len = R * (0.55 + Math.random() * 0.45), pts = [[128, 128]]; let a = a0, r = 0;
+        while (r < len) { r += 9 + Math.random() * 14; a += (Math.random() - 0.5) * 0.22; pts.push([128 + Math.cos(a) * Math.min(r, len), 128 + Math.sin(a) * Math.min(r, len)]); }
+        rays.push(pts);
+        if (Math.random() < 0.6) { const k = 1 + ((Math.random() * (pts.length - 2)) | 0), b = a0 + (Math.random() < 0.5 ? 0.5 : -0.5), bl = 14 + Math.random() * 26; rays.push([pts[k], [pts[k][0] + Math.cos(b) * bl, pts[k][1] + Math.sin(b) * bl]]); }   // 枝わかれ
+      }
+      const rings = [];
+      for (const rr of [0.22, 0.42, 0.66]) {   // 輪(くもの巣のように 線と線を つなぐ)
+        const pts = []; for (let i = 0; i <= nr; i++) { if (Math.random() < 0.18 && pts.length) { rings.push(pts.splice(0)); continue; } const a = i / nr * 6.283, r2 = R * rr * (0.85 + Math.random() * 0.3); pts.push([128 + Math.cos(a) * r2, 128 + Math.sin(a) * r2]); }
+        if (pts.length > 1) rings.push(pts);
+      }
+      for (const L of [...rays, ...rings]) line(L, 4.6, 'rgba(20,30,40,0.35)');   // 影
+      for (const L of [...rays, ...rings]) line(L, 2.1, 'rgba(255,255,255,0.95)');   // 白い線
+      const g = c.createRadialGradient(128, 128, 0, 128, 128, 20); g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(100, 100, 56, 56);   // まん中の 白い つぶれ
+    }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, side: THREE.DoubleSide }));
+    this.glassDecals = []; this.gNext = 0;
+    for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(Geo.plane, this.glassMats[0]); m.visible = false; m.frustumCulled = false; m.renderOrder = 3; scene.add(m); this.glassDecals.push(m); }
     this.decalMats = { hole, crack, dent };
     for (let i = 0; i < 48; i++) { const m = new THREE.Mesh(Geo.plane, hole); m.visible = false; m.frustumCulled = false; this.decals.push(m); }
     // 煙・粉塵の球 16
@@ -73,6 +95,7 @@ export const Fx = {
   clear() {
     for (let i = 0; i < this.pN; i++) { this.pLife[i] = 0; this.pPos[i * 3 + 1] = -100; }
     for (const d of this.decals) { d.visible = false; if (d.parent) d.parent.remove(d); }
+    if (this.glassDecals) for (const d of this.glassDecals) { d.visible = false; d.userData.ci = -1; }
     for (const p of this.puffs) { p.m.visible = false; p.t = 0; }
     for (const t of this.tracers) { t.m.visible = false; t.t = 0; }
     for (let i = 0; i < this.fwN; i++) { this.fwLife[i] = 0; this.fwPos[i * 3 + 1] = -100; }
@@ -162,6 +185,21 @@ export const Fx = {
     d.scale.setScalar(size || 0.12);
     d.rotation.z += Math.random() * 6.28;   // 向きをばらす(lookAt の後)
     obj.group.attach(d);
+  },
+
+  // ガラスのひび(1発目): 当たった所に 放射状の ひびを 貼る。ci = その下の かたまり(割れたら 消す)
+  glassCrack(point, normal, size, ci) {
+    const d = this.glassDecals[this.gNext]; this.gNext = (this.gNext + 1) % this.glassDecals.length;
+    d.material = this.glassMats[(Math.random() * this.glassMats.length) | 0];
+    d.position.copy(point).addScaledVector(normal, 0.008);
+    _v.copy(d.position).add(normal); d.lookAt(_v); d.rotation.z += Math.random() * 6.28;
+    d.scale.setScalar(size); d.visible = true; d.userData.ci = ci;
+    return d;
+  },
+  // 下の ガラスが 割れた・落ちた ひびを 消す(state が 0 = まだ そこにある)
+  glassCrackSync(state) {
+    if (!this.glassDecals) return;
+    for (const d of this.glassDecals) if (d.visible && (d.userData.ci < 0 || state[d.userData.ci] !== 0)) { d.visible = false; d.userData.ci = -1; }
   },
 
   // 煙・粉塵の球

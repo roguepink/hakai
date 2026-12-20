@@ -25,7 +25,7 @@ Object.assign(QUALITY.low, { bevel: false, shadows: false, shadowSize: 256, frag
 
 const BASE_PREFABS = Object.assign({}, PREFABS);   // 共通の物(面の物で上書きされても戻せるように)
 const UP = new THREE.Vector3(0, 1, 0);
-const _v = new THREE.Vector3(), _ro = new THREE.Vector3(), _rd = new THREE.Vector3(), _ndc = new THREE.Vector2();
+const _v = new THREE.Vector3(), _ro = new THREE.Vector3(), _rd = new THREE.Vector3(), _ndc = new THREE.Vector2(), _v2 = new THREE.Vector3();
 const hit = { i: -1, t: 0, point: new THREE.Vector3(), normal: new THREE.Vector3() };
 const ray = new THREE.Raycaster();
 const SPARK = { metal: 0xffb066, glass: 0xffffff, lamp: 0xffffff, screen: 0x9fd0ff, led: 0x9fffb0 };
@@ -173,7 +173,7 @@ export const Game = {
     this.state = 'countdown'; this._loading = false;
   },
   beginPlay() {
-    this.state = 'play'; Input.enabled = true; Input.clear(); UI.countdown(null); this._playT = 0; this._scopeArea(this.areaNo);
+    this.state = 'play'; Input.enabled = true; Input.clear(); UI.countdown(null); this._playT = 0; this._areaT0 = 0; this._scopeArea(this.areaNo);
     Audio.startBGM(CONFIG.BGM_VOL * 0.8);
     if (!Records.hintShown()) { UI.hint('どこでも タップ! なぞると 連射', 2.8); Records.setHintShown(); }
   },
@@ -198,12 +198,12 @@ export const Game = {
     const box = {};
     for (let i = 0; i < World.N; i++) {
       const t = World.bodies[World.body[i]].tg; if (!t || !World.tgMark[t]) continue;
-      const b = box[t] || (box[t] = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y1: -1e9 });
+      const b = box[t] || (box[t] = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y1: -1e9, off: World.bodies[World.body[i]].markOff });   // off = ▼を ずらす [x, y, z](となりの▼と 重なるとき)
       b.x0 = Math.min(b.x0, World.cx[i]); b.x1 = Math.max(b.x1, World.cx[i]); b.z0 = Math.min(b.z0, World.cz[i]); b.z1 = Math.max(b.z1, World.cz[i]); b.y1 = Math.max(b.y1, World.cy[i] + World.hy[i]);
     }
     for (const t in box) {
       const b = box[t], sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._markTex, depthTest: false, transparent: true, sizeAttenuation: false, toneMapped: false }));
-      sp.scale.set(0.075, 0.075, 1); sp.renderOrder = 20; sp.position.set((b.x0 + b.x1) / 2, b.y1 + 0.35, (b.z0 + b.z1) / 2);
+      sp.scale.set(0.075, 0.075, 1); sp.renderOrder = 20; const o = b.off || [0, 0, 0]; sp.position.set((b.x0 + b.x1) / 2 + o[0], b.y1 + 0.35 + o[1], (b.z0 + b.z1) / 2 + o[2]);
       Engine.scene.add(sp); this.marks.push({ s: sp, t: +t, y: sp.position.y, a: World.tgArea[t] });
     }
   },
@@ -332,6 +332,7 @@ export const Game = {
     const a = this.areaNo;
     this.areasDone = a + 1;
     const last = a + 1 >= this.areas.length;
+    if (this.auto) { console.log('RESULT AREA', a + 1, 'のこり', this.timeLeft.toFixed(1), '秒', 'つかった', (this._playT - (this._areaT0 || 0)).toFixed(1), this._one ? 'さいごの1個 ' + (this._playT - this._one.t).toFixed(1) + '秒 ' + JSON.stringify(this._one.r.items.map(o => [o.name, o.mark, o.tot, o.need, o.hp, o.vis, o.reach])) : ''); this._one = null; } this._areaT0 = this._playT;
     const bonus = Math.round(this.timeLeft) * 100;
     Score.score += bonus;
     if (last) {
@@ -381,6 +382,20 @@ export const Game = {
       perfect: false, perfectBonus: 0, isLast: this.stageNo >= STAGES.length, king: false, onStar: () => Audio.play('star') });
     const sub = document.getElementById('resSub'); if (sub) sub.textContent = (n > 1 ? Math.round(ratio * 100) + '% こわした ・ ' : '') + 'さいだい ' + Score.maxCombo + 'コンボ ・ 大くずれ ' + this.collapses + '回';
     if (this.auto) console.log('RESULT', JSON.stringify(this._statsLine()));
+  },
+  // 確かめ用: エリアの のこりの物(名前・場所・かたさ・画面に うつるか・弾が とどくか)
+  _leftReport() {
+    const a = this.areaNo, out = [], cam = Engine.camera, v = new THREE.Vector3(), d = new THREE.Vector3(), o = { i: -1, t: 0, point: new THREE.Vector3(), normal: new THREE.Vector3() };
+    for (const t in World.tgTot) {
+      if (World.tgArea[t] !== a || World.tgTot[t] < 4 || World.tgSkip[t] || World.tgDone(t)) continue;
+      const L = []; let hp = 0, nm = '';
+      for (let i = 0; i < World.N; i++) { const b = World.bodies[World.body[i]]; if (b.tg !== +t) continue; if (!nm) nm = b.name; if (World.state[i] === 0 && World.cnt[i]) { L.push(i); hp += World.hp[i]; } }
+      let vis = 0, reach = 0, x = 0, y = 0, z = 0;
+      for (const i of L) { x += World.cx[i]; y += World.cy[i]; z += World.cz[i]; v.set(World.cx[i], World.cy[i], World.cz[i]).project(cam); if (Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95 && v.z < 1) { vis++; d.set(World.cx[i], World.cy[i], World.cz[i]).sub(cam.position).normalize(); const h = World.raycast(cam.position, d, o); if (h && World.bodies[World.body[h.i]].tg === +t) reach++; } }
+      const n = L.length || 1, need = World.tgMark[t] ? World.tgTot[t] * World.tgPct[t] : Math.min(24, World.tgTot[t] * World.tgPct[t]);
+      out.push({ name: nm, mark: !!World.tgMark[t], tot: World.tgTot[t], gone: World.tgGone[t], need: +need.toFixed(1), live: L.length, hp: +(hp / n).toFixed(1), pos: [+(x / n).toFixed(1), +(y / n).toFixed(1), +(z / n).toFixed(1)], vis, reach });
+    }
+    return { area: a, need: this.areaNeed(a), left: this.areaLeftItems(a), all: World.targetsAll(a, true), items: out };
   },
   _statsLine() {
     const r = Engine.renderer.info.render;
@@ -432,8 +447,12 @@ export const Game = {
     if (res.n >= 6) Sound.play('debris', { vol: 0.45, dist: dist + 2, pan, minGap: 0.15 });
     Engine.shake(Math.min(0.5, res.n * 0.025));
     if (res.n >= 8 || res.glass) Engine.hitStop(0.035);
+    if (res.glassCrack) { const g = res.glassCrack; Fx.glassCrack(_v.set(g.x, g.y, g.z), _v2.set(g.nx, g.ny, g.nz), g.size, g.ci); }
     const sc = Score.onDestroy({ pts: res.pts, countAs: 0 }, false);
-    UI.float(sx, sy - 30 * Engine.s, '+' + sc.pts, res.n >= 10 ? 'big' : '');
+    // ガラスに当たったときは 点数の字を 小さく・横へずらす(ひびや 割れる所に 重ねない)
+    const isGlass = top === 'glass' && (res.glass || res.crackGlass);
+    if (isGlass) UI.float(sx + (sx < Engine.w / 2 ? 70 : -70) * Engine.s, sy + 34 * Engine.s, '+' + sc.pts, 'small');
+    else UI.float(sx, sy - 30 * Engine.s, '+' + sc.pts, res.n >= 10 ? 'big' : '');
     if (sc.combo % 50 === 0) { if (UI.comboBig(sc.combo)) Audio.play('comboBig'); }   // 大きなコンボの字は 50ごとだけ(画面をふさがない)
     if (this.timeLeft < 0.8 && !this.finalSlow) { this.finalSlow = true; Engine.slowMo(0.7, 0.3, true); Audio.setSlow(true); }
   },
@@ -489,10 +508,11 @@ export const Game = {
       this._playT += dt;
       this.timeLeft -= dt;
       this._checkArea();
+      if (this.auto && this.areas) { const n1 = Math.max(this.areaLeftItems(this.areaNo), World.targetsLeft(this.areaNo)); if (n1 === 1 && !this._one) { this._one = { t: this._playT, r: this._leftReport() }; } else if (n1 > 1) this._one = null; }
       Score.step(dt);
       const sec = Math.ceil(this.timeLeft);
       if (sec <= 5 && sec !== this._tick && sec > 0) { this._tick = sec; Audio.play('tick'); }
-      if (this.timeLeft <= 0) { this.timeLeft = 0; this.finish(); }
+      if (this.timeLeft <= 0 && !(this.crumbleT > 0)) { this.timeLeft = 0; if (this.auto) console.log('RESULT LEFT', JSON.stringify(this._leftReport()), this._one ? 'さいごの1個になってから ' + (this._playT - this._one.t).toFixed(1) + '秒' : ''); this.finish(); }
     }
     if (st === 'finish') { this.finishT -= dt; if (this.finishT <= 0) this.showResult(); }
     this._landBudget = 5;
@@ -537,7 +557,7 @@ export const Game = {
       while (this.acc >= CONFIG.DT && steps < 3) { this.update(CONFIG.DT); this.acc -= CONFIG.DT; steps++; }
       if (steps === 3) this.acc = 0;
       UI.update(realDt, this.state === 'pause');
-      Fx.update(dt, realDt);
+      Fx.update(dt, realDt); if (World.state) Fx.glassCrackSync(World.state);
       if (this._flashT > 0) { this._flashT -= realDt; if (this._flashT <= 0) Engine.points[0].intensity = 0; }
       this._updateMarks(realDt);
       Engine.updateCamera(realDt);

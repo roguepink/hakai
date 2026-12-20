@@ -381,7 +381,7 @@ export default {
         // つきあたり: テレビの壁(下の列は台の上・上の2列は壁かけ)
         ['dk_tvwall', 0, -9.5, 0, { free: true }],
         ['dk_tv', -2.62, -9.27, 0, { y: 0.52, w: 1.45, h: 0.86, stand: true, pic: 0, free: true }],
-        ['dk_tv', 0, -9.27, 0, { y: 0.52, w: 2.5, h: 1.42, stand: true, pic: 1, target: 0.4 }],
+        ['dk_tv', 0, -9.27, 0, { y: 0.52, w: 2.5, h: 1.42, stand: true, pic: 1, target: 0.4, mark: [-0.75, 0, 0] }],
         ['dk_tv', 2.62, -9.27, 0, { y: 0.52, w: 1.45, h: 0.86, stand: true, pic: 2, free: true }],
         ['dk_speaker', -1.55, -9.25, 0, { y: 0.52, h: 1.0, free: true }], ['dk_speaker', 1.55, -9.25, 0, { y: 0.52, h: 1.0, free: true }],
         ['dk_tv', -2.7, -9.4, 0, { y: 2.05, w: 1.6, h: 0.9, pic: 4 }], ['dk_tv', -0.9, -9.4, 0, { y: 2.05, w: 1.6, h: 0.9, pic: 5 }],
@@ -396,7 +396,7 @@ export default {
         // 柱の間: 段ボールの山
         ['dk_boxes', -2.2, -6.4, 1, { n: 3, free: true }], ['dk_boxes', 2.22, -6.15, 3, { n: 2, free: true }],
         // まん中の島: 電子レンジ
-        ['dk_microIsland', 0, -5.6, 0, { cols: 4, target: 0.4 }],
+        ['dk_microIsland', 0, -5.6, 0, { cols: 4, target: 0.4, mark: [0.8, 0, 0] }],
         // 手前: 展示台とレジ
         ['dk_table', -0.4, -2.85, 0, { w: 1.3, d: 0.75 }],
         ['dk_register', 1.4, -3.05, 0, { w: 1.3 }],
@@ -430,7 +430,7 @@ export default {
         ['dk_shelving', -3.45, -13.0, 1, { w: 1.6, free: true }], ['dk_shelving', 3.45, -13.6, 3, { w: 1.6, free: true }],
       ] },
     // ---- エリア3: ゲーム機売り場(左を向く・暗い部屋に 光る画面) ----
-    { time: 11, camera: { pos: [-2.4, 1.62, -13.0], look: [-11.3, 1.1, -13.0] }, moveTime: 2.0,
+    { time: 13, camera: { pos: [-2.4, 1.62, -13.0], look: [-11.3, 1.1, -13.0] }, moveTime: 2.0,
       spot: { pos: [-4.6, 3.0, -13.0], target: [-10.0, 0.9, -13.0], power: 60 },
       hint: 'ゲーム売り場だ! 試遊台と ショーケースを こわせ',
       goal: { text: 'ゲーム売り場を こわせ', target: '試遊台とショーケース' },

@@ -387,7 +387,7 @@ export default {
         ['bw_wallNeon', -2.95, -6.4, 1, { c: [NEON[0], NEON[3]] }], ['bw_wallNeon', 2.95, -6.4, 3, { c: [NEON[1], NEON[2]] }],
       ] },
     // ---- エリア2: ピンを並べる機械の裏(奥の壁が はじける) ----
-    { time: 11, camera: { pos: [0, 2.3, -11.3], look: [0, 1.15, -19.5] }, moveTime: 2.0,
+    { time: 13, camera: { pos: [0, 2.3, -11.3], look: [0, 1.15, -19.5] }, moveTime: 2.0,
       spot: { pos: [0, 3.2, -13.4], target: [0, 0.6, -17.5], power: 70, angle: 0.95 },
       hint: '機械の裏だ! ピンの機械と 棚を こわせ',
       goal: { text: '機械の部屋を こわせ', target: 'ピンの機械と ピンの棚' },
@@ -405,7 +405,7 @@ export default {
         ['bw_tube', 0, -16.1, 0, { top: 3.3, free: true }], ['bw_tube', 0, -14.6, 0, { top: 3.3, free: true }],
       ] },
     // ---- エリア3: 横の ゲームコーナー(右の壁が はじける) ----
-    { time: 11, camera: { pos: [0.6, 1.65, -16.15], look: [11.5, 1.3, -16.15] }, moveTime: 2.2,
+    { time: 9, camera: { pos: [0.6, 1.65, -16.15], look: [11.5, 1.3, -16.15] }, moveTime: 2.2,
       spot: { pos: [3.6, 3.2, -16.15], target: [8.0, 0.8, -16.15], power: 80, angle: 1.0 },
       hint: 'ゲームコーナーだ! クレーンゲームと メダルの機械を こわせ',
       goal: { text: 'ゲームコーナーを こわせ', target: 'クレーンゲームと メダルの機械' },

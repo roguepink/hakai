@@ -52,6 +52,7 @@ button:active { transform: translateY(calc(var(--s) * 3px)); box-shadow: 0 calc(
 .float.big { font-size: calc(var(--s) * 28px); color: var(--y); }
 .float.chain { color: var(--orange); }
 .float.gold { color: var(--gold); font-size: calc(var(--s) * 32px); }
+.float.small { font-size: calc(var(--s) * 14px); opacity: 0; }
 @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, -50%); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-50% - var(--s) * 40px)); } }
 .ring { position: absolute; width: calc(var(--s) * 10px); height: calc(var(--s) * 10px); border: 2px solid #fff; border-radius: 50%; transform: translate(-50%, -50%) scale(.3); opacity: 0; }
 .ring.go { animation: ring .15s ease-out forwards; }

@@ -125,7 +125,8 @@ export const World = {
       this.hx[i] = this.ux[i] = (c.x1 - c.x0) / 2; this.hy[i] = this.uy[i] = (c.y1 - c.y0) / 2; this.hz[i] = this.uz[i] = (c.z1 - c.z0) / 2;
       this.body[i] = c.body; this.mat[i] = c.mat; this.grpOf[i] = (MAT[c.mat] || MAT.plaster).g;
       { const hm = parseFloat((location.hash.match(/hp=([0-9.]+)/) || [])[1]) || this.hpMul || 1, hv = ((MAT[c.mat] || MAT.plaster).hp || 1) * (c.mat === 'glass' || c.mat === 'bottle' || c.mat === 'lamp' ? 1 : hm * (this.bodies[c.body].hpk || 1));   // hpk = 物ごとの かたさ(車など)
-        this.hp[i] = Math.max(1, Math.min(255, Math.floor(hv + rnd()))); }   // 何発で こわれるか(面ごとの倍率 hpMul・#hp=1.5 で試せる)
+        const tb = this.bodies[c.body], hcap = tb.tg && tb.cnt && !tb.hpk ? (tb.tgMark ? 2.6 : 2.8) : 255;   // 数える物(のこり○個・▼)は かたすぎないように(最後の1個で 時間切れに しない)。hpk で かたさを決めた物(車など)は そのまま
+        this.hp[i] = Math.max(1, Math.min(255, Math.floor(Math.min(hv, hcap) + rnd()))); }   // 何発で こわれるか(面ごとの倍率 hpMul・#hp=1.5 で試せる)
       const b = this.bodies[c.body];
       this.anchor[i] = (c.y0 <= 0.001 || b.fixed) ? 1 : 0;   // fixed = 天井を支える はり(エリアの間の壁の上)
       this.cnt[i] = b.cnt ? 1 : 0; if (b.cnt) { this.total++; this.atot[c.area || 0]++; b.tot++; if (b.tg) { this.tgTot[b.tg] = (this.tgTot[b.tg] || 0) + 1; this.tgGone[b.tg] = 0; this.tgArea[b.tg] = c.area || 0; this.tgPct[b.tg] = b.tgPct; this.tgMark[b.tg] = b.tgMark; const B = this.tgBox[b.tg] || (this.tgBox[b.tg] = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]); B[0] = Math.min(B[0], c.x0); B[1] = Math.max(B[1], c.x1); B[2] = Math.min(B[2], c.y0); B[3] = Math.max(B[3], c.y1); B[4] = Math.min(B[4], c.z0); B[5] = Math.max(B[5], c.z1); } }
@@ -408,6 +409,12 @@ export const World = {
     if (!b.cracked && ids.length > 3) {   // 小さいグラス(かたまり 3つまで)は 1発で割れる
       b.cracked = true; b._crackShot = this._shotId; b._tot = ids.length;
       res.chip++; res.crackGlass = (res.crackGlass || 0) + 1; res.byMat.glass = (res.byMat.glass || 0) + 1; this._bodySnd(ids[0], res);
+      {   // ひびの貼り紙: 当たった所に いちばん近い かたまりと、板の 大きさ(ひびが 板から はみ出さない)
+        let ci = ids[0], bd = 1e9, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+        for (const i of ids) { const dx = this.cx[i] - p.x, dy = this.cy[i] - p.y, dz = this.cz[i] - p.z, dd = dx * dx + dy * dy + dz * dz; if (dd < bd) { bd = dd; ci = i; } x0 = Math.min(x0, this.cx[i] - this.hx[i]); x1 = Math.max(x1, this.cx[i] + this.hx[i]); y0 = Math.min(y0, this.cy[i] - this.hy[i]); y1 = Math.max(y1, this.cy[i] + this.hy[i]); z0 = Math.min(z0, this.cz[i] - this.hz[i]); z1 = Math.max(z1, this.cz[i] + this.hz[i]); }
+        const e = [x1 - x0, y1 - y0, z1 - z0].sort((a, b) => b - a);   // 大きい2つ = 板の 縦と横
+        res.glassCrack = { x: p.x, y: p.y, z: p.z, nx: n.x, ny: n.y, nz: n.z, ci, size: Math.max(0.25, Math.min(1.1, e[1] * 1.15)) };
+      }
       for (const i of ids) {   // ひび: 白っぽく くもる
         const m = this.groupMesh[this.grpOf[i]];
         for (let c = 0; c < 3; c++) this.col[i * 3 + c] = this.col[i * 3 + c] * 0.45 + 0.55 * (0.82 + Math.random() * 0.18);

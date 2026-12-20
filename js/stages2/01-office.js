@@ -8,7 +8,7 @@ export default {
   id: 'v2-office', no: 1,
   title: '月曜のオフィス', sub: 'オフィス → 社長室 → サーバー室',
   color: '#2c4a7a', hp: 1.3, backdrop: 'night', starTime: 15,
-  camera: { pos: [0, 1.85, 0.6], look: [0, 0.95, -7], fov: 66 },
+  camera: { pos: [0, 1.8, -0.35], look: [0, 0.8, -7], fov: 66 },
   light: { sky: '#e8ecf4', ground: '#4a4640', skyPower: 0.62, sunPower: 0.0, bg: '#07080c',
     points: [{ pos: [0, 2.2, -3.0], color: '#fff3de', power: 6, distance: 11 }, { pos: [0, 2.2, -12.5], color: '#fff3de', power: 6, distance: 12 }] },
   spot: { pos: [0, 3.0, -3.5], target: [0, 0, -5.5], power: 60, angle: 1.15 },
