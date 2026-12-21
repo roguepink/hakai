@@ -797,7 +797,7 @@ export default {
         ['bar_krail', 0, 4.4, 0, { w: 3.2, top: 3.0, free: true }],   // 細くて高い所の 手すりは 数えない
       ] },
     // ---- エリア4: ビリヤードとダーツ(カラオケの 右の壁の向こう)----
-    { time: 20, camera: { pos: [1.7, 1.62, 3.05], look: [10.4, 1.3, 3.05] }, moveTime: 1.9,
+    { time: 22, camera: { pos: [1.7, 1.62, 3.05], look: [10.4, 1.3, 3.05] }, moveTime: 1.9,
       spot: { pos: [5.5, 2.8, 3.05], target: [8.5, 0.5, 3.05], power: 145 },
       hint: 'ビリヤード場だ! 台と ジュークボックスを こわせ',
       goal: { text: 'ビリヤード場を こわせ', target: 'ビリヤード台とジュークボックス' },
@@ -807,8 +807,8 @@ export default {
         pillarX: [6.8], pillarZ: [0.95, 5.2], pillarMat: 'stone', pillarColor: 0x5a2c22, pillarSize: 0.4,
         beamColor: 0x2e2018, ceilColor: 0x1e1a16, ceilMat: 'wood', lamps: 'none' },
       items: [
-        ['bar_poolTable', 5.0, 3.05, 0], ['bar_poolTable', 8.45, 3.05, 1, { target: 0.22 }],
-        ['bar_poolLamp', 5.0, 3.05, 0, { top: 3.0, len: 0.62 }], ['bar_poolLamp', 8.45, 3.05, 1, { top: 3.0, len: 0.95 }],
+        ['bar_poolTable', 5.9, 3.05, 0], ['bar_poolTable', 8.45, 3.05, 1, { target: 0.22 }],
+        ['bar_poolLamp', 5.9, 3.05, 0, { top: 3.0, len: 0.62 }], ['bar_poolLamp', 8.45, 3.05, 1, { top: 3.0, len: 0.95 }],
         ['bar_jukebox', 10.05, 3.05, 3, { target: 0.25 }],
         ['bar_dart', 10.37, 1.55, 3], ['bar_dart', 10.37, 4.55, 3],
         ['bar_sign', 10.39, 3.05, 3, { sy: 1.95 }],
@@ -818,7 +818,7 @@ export default {
         ['bar_barrel', 4.1, 1.0, 0, { free: true }], ['bar_barrel', 4.1, 5.1, 0, { free: true }],
         ['bar_fill', 3.05, 0.4, 0, { w: 0.9, h: 3.0, d: 0.3, free: true }],
         // 天井の ファン・壁の 時計と 丸い看板・奥の つりランプ・ダーツの下の 玉の台車と 小さい机
-        ['bar_fan', 6.8, 3.05, 0, { top: 3.0 }], ['bar_rug', 4.9, 3.05, 0, { w: 3.0, d: 2.3 }],
+        ['bar_fan', 6.8, 3.05, 0, { top: 3.0 }], ['bar_rug', 5.75, 3.05, 0, { w: 3.0, d: 2.3 }],
         ['bar_clock', 10.38, 1.55, 3, { cy: 2.4 }], ['bar_neonRing', 10.38, 4.55, 3, { cy: 2.42 }],
         ['bar_lantern', 9.35, 1.95, 0, { top: 3.0, len: 0.55 }], ['bar_lantern', 9.35, 4.15, 0, { top: 3.0, len: 0.55 }],
         ['bar_ballCart', 9.85, 1.75, 3], ['bar_sideTable', 9.85, 4.4, 0],
