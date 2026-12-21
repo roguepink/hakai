@@ -709,7 +709,7 @@ export default {
   },
   areas: [
     // ---- エリア1: バー(カウンターと 酒びんの棚)----
-    { time: 28,
+    { time: 30,
       goal: { text: 'バーを こわせ', target: '酒びんの棚' },
       room: { x0: -3.2, x1: 3.2, zf: 0.25, zb: -8.2, h: 3.4, wall: 0x4a2226, wallMat: 'plaster', baseColor: 0x1a100c, skip: ['L'],
         floor: { mat: 'wood', colors: [0x3e2a1c, 0x4a3222, 0x35241a], tile: 0.6 },

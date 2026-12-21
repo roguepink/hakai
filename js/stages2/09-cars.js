@@ -884,7 +884,7 @@ export default {
         ['cr_drum', 7.45, -18.9, 0], ['cr_drum', 6.85, -18.9, 0, { color: 0x2a6a3a }],
       ] },
     // エリア4: ふり返ると 整備工場の 奥の壁が はじけて 洗車場。▼は 洗車機の門と 薬の棚
-    { time: 19, camera: { pos: [0, 1.75, -19.2], look: [0, 1.3, -26.2] }, moveTime: 2.0,
+    { time: 21, camera: { pos: [0, 1.75, -19.2], look: [0, 1.3, -26.2] }, moveTime: 2.0,
       spot: { pos: [0, 4.6, -21.0], target: [0, 0.8, -24.0], power: 90, angle: 1.0 },
       hint: '洗車場だ! ブラシの門を たおせ',
       goal: { pct: 0.26, text: '洗車場を こわせ', target: '洗車機と 薬の棚' },
