@@ -356,11 +356,16 @@ export default {
     bar_lantern(K, P, o) {
       const L = K.body('bar_lantern', { stick: true, lamp: true, landSnd: 'glass_small' }), top = o.top, len = o.len || 0.7, y = top - len;
       P.b(L, 0, y, 0, 0.02, len, 0.02, 'metal', 0x1a1816, [0.02, 0.35, 0.02]);
-      P.b(L, 0, y - 0.06, 0, 0.2, 0.06, 0.2, 'metal', 0x1a1816, 1);   // 屋根
-      P.b(L, 0, y - 0.1, 0, 0.12, 0.04, 0.12, 'metal', 0x1a1816, 1);
-      for (const [dx, dz] of [[-0.085, -0.085], [0.085, -0.085], [-0.085, 0.085], [0.085, 0.085]]) P.b(L, dx, y - 0.4, dz, 0.025, 0.3, 0.025, 'metal', 0x1a1816, 1);   // わくの 4本の柱
-      P.b(L, 0, y - 0.4, 0, 0.14, 0.3, 0.14, 'lamp', 0xffb85a, 1);   // 中の あかり
-      P.b(L, 0, y - 0.44, 0, 0.2, 0.04, 0.2, 'metal', 0x1a1816, 1);   // 底
+      // 採点10回目: 光る箱が 大きくて 黄色い四角い棒に 見えた → 三角屋根・あめ色の ガラス・中に 小さい電球の ランタンに
+      P.b(L, 0, y - 0.03, 0, 0.06, 0.05, 0.06, 'metal', 0x1a1816, 1);   // 屋根の てっぺん(つり輪)
+      P.b(L, 0, y - 0.07, 0, 0.14, 0.04, 0.14, 'metal', 0x1a1816, 1);   // 屋根(上の段)
+      P.b(L, 0, y - 0.11, 0, 0.24, 0.04, 0.24, 'metal', 0x1a1816, 1);   // 屋根(下の段・ひさし)
+      for (const [dx, dz] of [[-0.085, -0.085], [0.085, -0.085], [-0.085, 0.085], [0.085, 0.085]]) P.b(L, dx, y - 0.37, dz, 0.022, 0.26, 0.022, 'metal', 0x1a1816, 1);   // わくの 4本の柱
+      P.b(L, 0, y - 0.36, 0, 0.16, 0.24, 0.16, 'glass', 0xf0c070, 1);   // あめ色の ガラス
+      P.b(L, 0, y - 0.29, 0, 0.06, 0.09, 0.06, 'lamp', 0xffc070, 1);   // 中の 小さい 電球
+      P.b(L, 0, y - 0.335, 0, 0.03, 0.045, 0.03, 'metal', 0x3a3430, 1);   // 電球の 口金
+      P.b(L, 0, y - 0.4, 0, 0.2, 0.03, 0.2, 'metal', 0x1a1816, 1);   // 底
+      P.b(L, 0, y - 0.44, 0, 0.06, 0.04, 0.06, 'metal', 0x1a1816, 1);   // 底の 飾り
     },
     // たるの上の 木の札(壁に つける・金の ふちと 丸い焼き印)
     bar_plaque(K, P) {
@@ -704,7 +709,7 @@ export default {
   },
   areas: [
     // ---- エリア1: バー(カウンターと 酒びんの棚)----
-    { time: 22,
+    { time: 24,
       goal: { text: 'バーを こわせ', target: '酒びんの棚' },
       room: { x0: -3.2, x1: 3.2, zf: 0.25, zb: -8.2, h: 3.4, wall: 0x4a2226, wallMat: 'plaster', baseColor: 0x1a100c, skip: ['L'],
         floor: { mat: 'wood', colors: [0x3e2a1c, 0x4a3222, 0x35241a], tile: 0.6 },
@@ -769,7 +774,7 @@ export default {
         ['bar_lantern', -6.3, -2.1, 0, { top: 3.2, len: 0.8, free: true }], ['bar_lantern', -6.3, -5.1, 0, { top: 3.2, len: 0.8, free: true }],
       ] },
     // ---- エリア3: カラオケ個室(ふり返った うしろ)----
-    { time: 15, camera: { pos: [0, 1.62, -1.5], look: [0, 1.3, 6] }, moveTime: 2.0,
+    { time: 16, camera: { pos: [0, 1.62, -1.5], look: [0, 1.3, 6] }, moveTime: 2.0,
       spot: { pos: [0, 2.7, 1.5], target: [0, 0.6, 4.6], power: 65 },
       hint: 'カラオケだ! 画面と 機械を こわせ',
       goal: { text: 'カラオケを こわせ', target: '画面と機械' },
@@ -787,7 +792,8 @@ export default {
         // 左右の かべ: しまの 壁紙・光る線・ソファ
         ['bar_kwall', -2.3, 2.9, 1, { w: 5.3, h: 3.0, c1: 0x30124a, c2: 0x22103a, n1: 0x3fb8ff, n2: 0xff3fa0, free: true }],
         ['bar_kwall', 2.3, 2.9, 3, { w: 5.3, h: 3.0, c1: 0x30124a, c2: 0x22103a, n1: 0x3fb8ff, n2: 0xff3fa0, free: true }],
-        ['bar_ksofa', -1.9, 3.5, 1, { w: 2.8, free: true }], ['bar_ksofa', 1.9, 3.5, 3, { w: 2.8, color: 0x1a2a4a, c2: 0x243458, free: true }],
+        ['bar_ksofa', -1.9, 3.5, 1, { w: 2.8 }],   // 採点10回目: 速い人で 4.2秒だったので 左のソファを 数える
+        ['bar_ksofa', 1.9, 3.5, 3, { w: 2.8, color: 0x1a2a4a, c2: 0x243458, free: true }],
         ['bar_ktable', 0, 2.9, 0],
         ['bar_kpouf', -0.45, 1.75, 0, { c: 0xe83a8a }], ['bar_kpouf', 0.5, 1.6, 0, { c: 0x3ab0e8 }],
         ['bar_kphone', -2.26, 1.3, 1, { y: 1.3, free: true }],
@@ -797,7 +803,7 @@ export default {
         ['bar_krail', 0, 4.4, 0, { w: 3.2, top: 3.0, free: true }],   // 細くて高い所の 手すりは 数えない
       ] },
     // ---- エリア4: ビリヤードとダーツ(カラオケの 右の壁の向こう)----
-    { time: 22, camera: { pos: [1.7, 1.62, 3.05], look: [10.4, 1.3, 3.05] }, moveTime: 1.9,
+    { time: 24, camera: { pos: [1.7, 1.62, 3.05], look: [10.4, 1.3, 3.05] }, moveTime: 1.9,
       spot: { pos: [5.5, 2.8, 3.05], target: [8.5, 0.5, 3.05], power: 145 },
       hint: 'ビリヤード場だ! 台と ジュークボックスを こわせ',
       goal: { text: 'ビリヤード場を こわせ', target: 'ビリヤード台とジュークボックス' },
@@ -824,7 +830,7 @@ export default {
         ['bar_ballCart', 9.85, 1.75, 3], ['bar_sideTable', 9.85, 4.4, 0],
       ] },
     // ---- エリア5: 蒸留所(ふり返った うしろ・さいご)----
-    { time: 17, camera: { pos: [6.75, 1.62, 0.62], look: [6.75, 1.4, -8.2] }, moveTime: 2.0,
+    { time: 21, camera: { pos: [6.75, 1.62, 0.62], look: [6.75, 1.4, -8.2] }, moveTime: 2.0,
       spot: { pos: [6.75, 3.3, -2.5], target: [6.5, 0.5, -5.5], power: 120 },
       hint: '蒸留所だ! 銅の 大がまを こわせ',
       goal: { text: '蒸留所を こわせ', target: '銅の大がま' },
@@ -834,7 +840,7 @@ export default {
         pillarX: [4.6, 8.9], pillarZ: [-0.6, -7.6], pillarMat: 'stone', pillarColor: 0x7a4632, pillarSize: 0.5,
         beamColor: 0x2a1a10, ceilColor: 0x3a2618, ceilMat: 'wood', lampX: [5.3, 8.2], lampZ: [-2.2, -5.2], lampColor: 0xffd8a0 },
       items: [
-        ['bar_still', 6.0, -6.2, 0, { target: 0.3, arm: 2.1 }], ['bar_condenser', 8.35, -6.2, 0, { h: 3.0 }],
+        ['bar_still', 6.0, -6.2, 0, { target: 0.3, arm: 1.6 }], ['bar_condenser', 7.8, -6.2, 0, { h: 3.0 }],   // 採点10回目: 右はしで 半分 切れていたので 内へ
         ['bar_still', 8.2, -3.4, 2, { s: 0.7, arm: 1.2 }],
         ['bar_spiritSafe', 5.2, -3.2, 1, { target: 0.4 }],
         ['bar_caskRack', 4.05, -5.0, 1, { len: 2.4, n: 3 }], ['bar_caskRack', 9.45, -0.9, 1, { len: 1.6, n: 2, free: true }],
@@ -843,7 +849,7 @@ export default {
         // 天井の 銅の管・壁の 計器・つりランプ・びん詰めの 机・おけ・台車
         ['bar_pipes', 4.3, -3.6, 0, { len: 6.6, top: 3.6, free: true }],
         ['bar_gauges', 7.2, -8.17, 0, { cy: 1.45 }], ['bar_plaque', 6.0, -8.17, 0, { y: 2.55, free: true }],
-        ['bar_lantern', 6.75, -1.9, 0, { top: 3.6, len: 0.75 }], ['bar_lantern', 6.75, -4.6, 0, { top: 3.6, len: 0.75 }],
+        ['bar_lantern', 6.75, -1.9, 0, { top: 3.6, len: 0.75, free: true }], ['bar_lantern', 6.75, -4.6, 0, { top: 3.6, len: 0.75, free: true }],   // 小さくて 当てにくいので 数えない
         ['bar_bottling', 9.45, -2.6, 3], ['bar_tub', 7.15, -5.0, 0], ['bar_handcart', 4.2, -2.3, 1],
       ] },
   ],
