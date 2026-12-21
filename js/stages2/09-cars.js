@@ -782,6 +782,7 @@ export default {
           const C = K.body('cr_can', { snd: 'metal' }), x = (i - (m - 1) / 2) * 0.26, z = (j - (m - 1) / 2) * 0.26, c = cols[(i + j + k) % cols.length];
           P.b(C, x, y, z, 0.24, 0.3, 0.24, 'paint', c, 1);
           P.b(C, x, y + 0.1, z + 0.121, 0.18, 0.1, 0.004, 'paper', 0xf0ece2, 1);
+          P.b(C, x, y + 0.27, z, 0.25, 0.03, 0.25, 'chrome', 0xe8ecf0, 1);   // 上の ふちの 明るい輪(缶に 見えるように)
         }
         y += 0.3;
       });
@@ -883,7 +884,7 @@ export default {
         ['cr_drum', 7.45, -18.9, 0], ['cr_drum', 6.85, -18.9, 0, { color: 0x2a6a3a }],
       ] },
     // エリア4: ふり返ると 整備工場の 奥の壁が はじけて 洗車場。▼は 洗車機の門と 薬の棚
-    { time: 12, camera: { pos: [0, 1.75, -19.2], look: [0, 1.3, -26.2] }, moveTime: 2.0,
+    { time: 16, camera: { pos: [0, 1.75, -19.2], look: [0, 1.3, -26.2] }, moveTime: 2.0,
       spot: { pos: [0, 4.6, -21.0], target: [0, 0.8, -24.0], power: 90, angle: 1.0 },
       hint: '洗車場だ! ブラシの門を たおせ',
       goal: { pct: 0.26, text: '洗車場を こわせ', target: '洗車機と 薬の棚' },
@@ -893,13 +894,15 @@ export default {
         pillarX: [2.9], pillarZ: [-25.5], pillarMat: 'concrete', pillarColor: 0xc8d0d8, pillarSize: 0.4,
         beamColor: 0xa8b0b8, ceilColor: 0xb8c0c8, lampX: [-1.4, 1.4], lampZ: [-22.0, -25.0], lampColor: 0xeef6ff },
       items: [
-        ['cr_wash', 0, -23.7, 0, { w: 3.2, target: 0.3 }],
-        ['cr_soapshelf', 0, -26.2, 0, { w: 2.4, target: 0.3 }],
+        ['cr_wash', 0, -24.5, 0, { w: 3.2, target: 0.55 }],
+        ['cr_soapshelf', 0, -26.2, 0, { w: 2.4, target: 0.45 }],
         ['cr_buckets', -2.3, -21.6, 0], ['cr_washer', 2.3, -21.4, 3],
-        ['cr_tires', 2.6, -25.1, 0, { n: 4 }],
-        ['cr_drum', -2.7, -25.4, 0, { color: 0x2a8a4a }], ['cr_drum', -2.7, -24.7, 0],
+        ['cr_tires', 2.05, -25.6, 0, { n: 4 }],   // 奥の物は 画面に 入る所へ(数える物を ふやす)
+        ['cr_drum', -2.45, -25.85, 0, { color: 0x2a8a4a }], ['cr_drum', -2.7, -24.7, 0],
         ['cr_grate', 0, -22.0, 0, { w: 6.6, free: true }],
         ['cr_cone', -0.5, -22.5, 0], ['cr_cone', 0.55, -22.65, 0],
+        ['cr_drum', -1.15, -23.25, 0, { color: 0x2a8a4a }], ['cr_drum', 1.2, -23.35, 0, { color: 0xc0201a }],
+        ['cr_buckets', 0.95, -21.95, 0], ['cr_tires', -1.0, -21.95, 0, { n: 3 }],
         ['cr_towels', -1.85, -25.05, 0],
         ['cr_disp', -2.0, -26.2, 0, { y: 1.1, c: 0x3fb8ff }], ['cr_disp', 2.05, -26.2, 0, { y: 1.1, c: 0xff5a8a }],
         ['cr_hsign', 0, -22.4, 0, { top: 5.0 }],
