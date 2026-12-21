@@ -308,7 +308,7 @@ export default {
   },
   areas: [
     // ---- エリア1: オフィス(机の島・自動販売機・コピー機)----
-    { time: 21,
+    { time: 23,
       goal: { pct: 0.17, text: 'オフィスを こわせ', target: '自販機とコピー機' },
       room: { x0: -4, x1: 4, zf: 0.8, zb: -9.3, h: 3.3, wall: 0xc9c5bc, skip: ['B'],
         windowsL: [[-8.0, -5.4], [-4.4, -2.0]],
@@ -368,7 +368,7 @@ export default {
         ['of_server', 9.5, -10.6, 3], ['of_server', 9.5, -11.4, 3, { target: 0.4 }], ['of_server', 9.5, -12.2, 3, { target: 0.4 }],
         ['of_server', 9.5, -13.4, 3], ['of_server', 9.5, -14.2, 3, { target: 0.4 }], ['of_server', 9.5, -15.0, 3],
         ['of_server', 11.4, -11.0, 3, { h: 2.3, free: true }], ['of_server', 11.4, -12.0, 3, { h: 2.3, free: true }], ['of_server', 11.4, -13.6, 3, { h: 2.3, free: true }], ['of_server', 11.4, -14.6, 3, { h: 2.3, free: true }],
-        ['of_ups', 6.6, -10.2, 3], ['of_ups', 6.6, -15.4, 3],
+        ['of_ups', 7.0, -11.4, 3], ['of_ups', 7.0, -14.2, 3],   // 画面の はしに 入るように 寄せる(数える物を ふやす)
         ['of_tray', 9.5, -12.8, 0, { len: 6.4 }],
         ['boxes', 6.2, -15.6, 3, { n: 3 }], ['of_floorvent', 7.6, -12.8, 0],
       ] },
@@ -399,7 +399,7 @@ export default {
         ['cabinet', 11.66, -19.6, 3, { free: true }], ['cabinet', 11.66, -20.2, 3, { free: true, color: 0x7f817c }], ['cabinet', 11.66, -20.8, 3, { free: true }],
       ] },
     // ---- エリア5: 金庫室(左の壁の向こう・さいご)----
-    { time: 17, camera: { pos: [6.3, 1.62, -20.0], look: [-4, 1.5, -20.0] }, moveTime: 1.9,
+    { time: 18, camera: { pos: [6.3, 1.62, -20.0], look: [-4, 1.5, -20.0] }, moveTime: 1.9,
       spot: { pos: [0.5, 3.0, -20.0], target: [-2.2, 0, -20.0], power: 70 },
       hint: '金庫室だ! 大きな扉と 金の山を こわせ',
       goal: { text: '金庫室を こわせ', target: '金庫の扉と金の山' },
