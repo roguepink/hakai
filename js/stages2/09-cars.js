@@ -815,8 +815,8 @@ export default {
   },
   areas: [
     // エリア1: 夕方の ショールーム。▼は まん中の 赤い車
-    { time: 46,
-      goal: { pct: 0.26, text: 'ショールームを こわせ', target: '車', items: 0.75 },   // 見える物が 4個なので 3個で 次へ(タイヤを 奥へ 動かして 1個へった)
+    { time: 30,   // 採点11回目: slow で 32〜34秒 かかって 長すぎたので、奥の ホイールの台を 数えない物にし 車の ▼を 0.55→0.35 に。46→30秒(slow で 17〜20秒)
+      goal: { pct: 0.26, text: 'ショールームを こわせ', target: '車', items: 0.66 },   // 見える物が 3個なので 2個で 次へ(0.67 だと 3個に なる)
       room: { x0: -3.4, x1: 3.4, zf: 0.9, zb: -9.6, h: 4.6, wall: 0xe8e6e2, baseColor: 0x3a3a3e, skip: ['B'],
         windowsL: [[-8.6, -5.4], [-4.6, -1.4]], winY: [0.15, 4.0], glass: 0xd8e8f2,
         floor: { mat: 'marble', colors: [0xe2e2e4, 0xc9cace], tile: 1.0 },
@@ -824,7 +824,7 @@ export default {
         beamColor: 0xdedcd8, ceilColor: 0xf2f1ee, lampX: [-1.6, 1.6], lampZ: [-1.6, -8.2], lampColor: 0xfff8ec },
       items: [
         ['cr_turn', 0, -5.3, 0, { r: 2.2, free: true }],
-        ['cr_car', 0, -5.3, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640, hpk: 0.8, target: 0.55 }],
+        ['cr_car', 0, -5.3, 0, { y: 0.12, color: 0xb3101c, leather: 0x8a4a26, rim: 0xdde1e6, caliper: 0xd4a640, hpk: 0.8, target: 0.35 }],
         ['cr_rig', 0, -5.3, 0, { w: 4.4, d: 2.6, y0: 3.4, rods: [-0.3, 0.3], free: true }],
         ['cr_mat', 1.1, -1.75, 0, { w: 2.8, d: 2.3, free: true }],
         ['cr_tires', 2.85, -5.2, 0, { n: 3, r: 0.3 }], ['cr_tires', 2.8, -6.0, 0, { n: 2, r: 0.3 }],   // 新品の タイヤは 右の奥へ(手前で 車を ふさがない)
@@ -834,12 +834,12 @@ export default {
         ['cr_desk', -1.55, -1.7, 0, { l: 1.6 }],
         ['cr_brochure', 2.85, -1.5, 3],
         ['cr_wheel', 2.5, -2.9, 2, { caliper: 0xc0202a }],
-        ['cr_wheel', -2.6, -8.2, 0, { rim: 0x2a2b2e, caliper: 0xd4a640 }],
+        ['cr_wheel', -2.6, -8.2, 0, { rim: 0x2a2b2e, caliper: 0xd4a640, free: true }],   // 奥で 弾が とどきにくいので 数えない
         ['cr_sofa', 2.45, -7.6, 3, { w: 1.6 }],
         ['cr_plant', 2.9, -4.3, 0], ['cr_plant', -2.9, -6.6, 0],
       ] },
     // エリア2: 奥の壁が はじけて 整備工場。▼は リフトの上の 車と 工具の たな
-    { time: 22, camera: { pos: [0.5, 1.85, -9.2], look: [-0.2, 1.25, -17.5] }, moveTime: 1.8,
+    { time: 25, camera: { pos: [0.5, 1.85, -9.2], look: [-0.2, 1.25, -17.5] }, moveTime: 1.8,
       spot: { pos: [0.4, 4.6, -12.0], target: [0, 0.8, -15.0], power: 80 },
       hint: '整備工場だ! エンジンと 部品台を こわせ',
       goal: { pct: 0.26, text: '整備工場を こわせ', target: 'エンジンと部品' },
@@ -863,11 +863,11 @@ export default {
         ['cr_drum', 2.4, -19.0, 0, { free: true }], ['cr_drum', 3.0, -18.8, 0, { color: 0xc0201a, free: true }],
       ] },
     // エリア3: 右を向くと タイヤ倉庫。▼は 手前の 棚2つと フォークリフト
-    { time: 23, camera: { pos: [2.3, 1.85, -14.6], look: [12.5, 1.55, -14.6] }, moveTime: 2.0,
+    { time: 26, camera: { pos: [2.3, 1.85, -14.6], look: [12.5, 1.55, -14.6] }, moveTime: 2.0,
       spot: { pos: [6.0, 4.6, -14.6], target: [8.5, 0.5, -14.6], power: 140,
         points: [{ pos: [9.0, 3.8, -14.2], color: '#fff0dc', power: 16, distance: 11 }] },   // 倉庫は 暗いので 明るく
       hint: 'タイヤ倉庫だ! まん中の 棚ごと くずせ',
-      goal: { pct: 0.28, text: 'タイヤ倉庫を こわせ', target: '棚とフォークリフト' },
+      goal: { pct: 0.28, text: 'タイヤ倉庫を こわせ', target: '棚とフォークリフト', items: 0.75 },   // 採点11回目: 奥の タイヤの山は 弾が とどきにくいので 4個中 3個で 次へ
       wall: { x: 3.55, z: -14.6, rot: 1, w: 9.8, h: 5.25, color: 0x8a9096, mat: 'concrete' },
       room: { x0: 3.4, x1: 13.0, zf: -9.6, zb: -19.6, h: 5.0, wall: 0x7a6e60, wallMat: 'concrete', baseColor: 0x2a2620, skip: ['L'],
         floor: { mat: 'concrete', colors: [0x7a7a78, 0x727270], tile: 1.4 },
