@@ -63,7 +63,7 @@ button:active { transform: translateY(calc(var(--s) * 3px)); box-shadow: 0 calc(
 .big { position: fixed; left: 50%; top: calc(var(--s) * 175px); transform: translate(-50%, -50%); font-size: calc(var(--s) * 38px); font-weight: 900; text-shadow: 0 4px 0 #000, 0 0 12px rgba(0,0,0,.8); pointer-events: none; z-index: 11; white-space: nowrap; animation: bigIn .4s ease-out; }
 .big.gold { color: var(--gold); animation: bigGold .5s ease-out; }
 .big { text-align: center; max-width: 96vw; }
-.big small { display: block; margin-top: calc(var(--s) * 4px); font-size: calc(var(--s) * 20px); color: #ffe27a; font-weight: 800; }
+.big small { display: block; white-space: pre-line; line-height: 1.25; margin-top: calc(var(--s) * 4px); font-size: calc(var(--s) * 20px); color: #ffe27a; font-weight: 800; }
 @keyframes bigIn { 0% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 @keyframes bigGold { 0% { transform: translate(-50%, -50%) scale(2) rotate(-6deg); opacity: 0; } 60% { transform: translate(-50%, -50%) scale(1) rotate(2deg); } 100% { transform: translate(-50%, -50%) rotate(0); opacity: 1; } }
 #hint { position: fixed; left: 50%; top: calc(var(--s) * 118px); transform: translateX(-50%); font-size: calc(var(--s) * 22px); font-weight: 800; text-shadow: 0 2px 0 #000; pointer-events: none; z-index: 11; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; text-align: center; line-height: 1.3; width: max-content; max-width: 92vw; box-sizing: border-box; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; background: rgba(0,0,0,.4); padding: calc(var(--s) * 8px) calc(var(--s) * 16px); border-radius: calc(var(--s) * 20px); }

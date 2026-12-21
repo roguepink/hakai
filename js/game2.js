@@ -343,11 +343,12 @@ export const Game = {
   // エリアの目標 = 見えている物の CLEAR_ITEMS 割を こわす(面で goal.items を それより低く書いたら そちら)。▼の物は ぜんぶ
   areaNeed(a) { const A = this.areas[a] || {}, all = World.targetsAll(a, true); return Math.max(1, Math.ceil(all * (this.oni ? 1 : Math.min(CLEAR_ITEMS, (A.goal && A.goal.items) || 1)) - 1e-6)); },
   areaLeftItems(a) { const all = World.targetsAll(a, true), left = World.targetsLeft(a, true); return Math.max(0, this.areaNeed(a) - (all - left)); },
-  areaProgress() { if (this.moveT > 0 || this.crumbleT > 0) return 1; const a = this.areaNo, need = this.areaNeed(a); return Math.min(World.targetsLeft(a) > 0 ? 0.95 : 1, (need - this.areaLeftItems(a)) / need); },   // ▼が のこっている間は 95% で止める(100% なのに 合格しない、を なくす)
+  areaProgress() { if (this.moveT > 0) return 0; if (this.crumbleT > 0) return 1; const a = this.areaNo, need = this.areaNeed(a); return Math.min(World.targetsLeft(a) > 0 ? 0.95 : 1, (need - this.areaLeftItems(a)) / need); },   // ▼が のこっている間は 95% で止める(100% なのに 合格しない、を なくす)
   goalText() {
     const A = this.areas[this.areaNo] || {}, tL = World.targetsLeft(this.areaNo), n = this.areas.length;
     const head = (this.oni ? '👹' : '') + (n > 1 ? 'エリア' + (this.areaNo + 1) + '/' + n + ' ' : '');
-    if (this.moveT > 0 || this.crumbleT > 0) return head + (this.finale || this.cleared ? 'ぜんぶ こわした!' : 'つぎへ!');
+    if (this.moveT > 0) return head + 'へやを いどう中…';
+    if (this.crumbleT > 0) return head + (this.finale || this.cleared ? 'ぜんぶ こわした!' : 'つぎへ!');
     const g = A.goal || {}, li = this.areaLeftItems(this.areaNo);
     if (this._passed) { const al = World.targetsLeft(this.areaNo, true); return head + '合格! ' + (al > 0 ? 'のこり' + al + '個 こわせる' : ''); }
     return head + 'のこり' + li + '個' + (tL > 0 ? ' ▼あと' + tL : '');
@@ -439,7 +440,7 @@ export const Game = {
     // はやく こわせたら スピードボーナス(急ぐ 得を 見せる)
     const qk = this._usedT != null && this._usedT <= this.areaTime(this.areas[a]) * 0.45, qb = qk ? 1500 : 0;
     if (qb) Score.score += qb;
-    const sub = [qk ? '⚡はやい! +' + qb : '', over >= 1 ? 'あまった時間 +' + (Math.round(over) * 200) + '点' : '+' + add + '秒'].filter(Boolean).join('  ');
+    const sub = [qk ? '⚡はやい! +' + qb : '', over >= 1 ? 'あまった時間 +' + (Math.round(over) * 200) + '点' : '+' + add + '秒'].filter(Boolean).join('\n');
     UI.big('つぎの へやへ!', sub, 1.2); Audio.play('star');
     Score.combo = 0; Score.comboT = 0;   // コンボは 部屋ごとに 切る
     // 間の壁が はじけ飛んで、カメラが 次へ動く
