@@ -217,7 +217,7 @@ export const Game = {
     this._mT = (this._mT || 0) + dt;
     for (const m of this.marks) {
       const done = World.tgDone(m.t);
-      if (done && !m.done) { m.done = true; m.k = 1; Audio.play('star'); }
+      if (done && !m.done) { m.done = true; m.k = 1; Audio.play('star'); if (this.state === 'play' && !(this.crumbleT > 0)) { Engine.slowMo(0.35, 0.4); Fx.flash(0.25); Engine.shake(0.8); const T = (this.areas[m.a] || {}).goal; UI.float(Engine.w / 2, Engine.h * 0.36, (T && T.target ? T.target : '大物') + ' げきは!', 'gold'); } }
       if (m.done) { m.k -= dt * 3; m.s.scale.setScalar(Math.max(0, 0.075 * (1 + (1 - m.k)))); m.s.material.opacity = Math.max(0, m.k); m.s.visible = m.k > 0; continue; }
       m.s.visible = m.a === this.areaNo && this.state !== 'result';
       m.s.position.y = m.y + Math.sin(this._mT * 4) * 0.08;
@@ -246,7 +246,7 @@ export const Game = {
   // エリアの のこりが 3個以下になったら、▼でない のこりの物にも 小さい印(水色の ●)を出す(最後の1個を 探させない)
   _updateHelpMarks(dt) {
     if (!this._help) this._help = [];
-    const H = this._help, on = this.areas && this.state === 'play' && !(this.moveT > 0) && !(this.crumbleT > 0) && this.areaLeftItems(this.areaNo) > 0 && this.areaLeftItems(this.areaNo) <= 3;
+    const H = this._help, on = this.areas && this.state === 'play' && !(this.moveT > 0) && !(this.crumbleT > 0) && (this._passed ? World.targetsLeft(this.areaNo, true) > 0 && World.targetsLeft(this.areaNo, true) <= 5 : this.areaLeftItems(this.areaNo) > 0 && this.areaLeftItems(this.areaNo) <= 3);   // 合格したあとは のこり5個から 印(パーフェクトを ねらいやすく)
     if (!on) { for (const h of H) h.visible = false; this._helpT = 0; return; }
     this._helpT = (this._helpT || 0) - dt;
     if (this._helpT <= 0) {
@@ -334,7 +334,7 @@ export const Game = {
   // エリアの目標 = 見えている物の CLEAR_ITEMS 割を こわす(面で goal.items を それより低く書いたら そちら)。▼の物は ぜんぶ
   areaNeed(a) { const A = this.areas[a] || {}, all = World.targetsAll(a, true); return Math.max(1, Math.ceil(all * Math.min(CLEAR_ITEMS, (A.goal && A.goal.items) || 1) - 1e-6)); },
   areaLeftItems(a) { const all = World.targetsAll(a, true), left = World.targetsLeft(a, true); return Math.max(0, this.areaNeed(a) - (all - left)); },
-  areaProgress() { const a = this.areaNo, need = this.areaNeed(a); return Math.min(1, (need - this.areaLeftItems(a)) / need); },
+  areaProgress() { const a = this.areaNo, need = this.areaNeed(a); return Math.min(World.targetsLeft(a) > 0 ? 0.95 : 1, (need - this.areaLeftItems(a)) / need); },   // ▼が のこっている間は 95% で止める(100% なのに 合格しない、を なくす)
   goalText() {
     const A = this.areas[this.areaNo] || {}, tL = World.targetsLeft(this.areaNo), n = this.areas.length;
     const head = n > 1 ? 'エリア' + (this.areaNo + 1) + '/' + n + ' ' : '';
@@ -423,8 +423,12 @@ export const Game = {
     }
     const N = this.areas[a + 1];
     const add = N.time != null ? N.time : 20;
-    this.timeLeft += add; this.timeMax = Math.max(this.timeMax, this.timeLeft);
-    UI.big('つぎの へやへ!', '+' + add + '秒', 1.2); Audio.play('star');
+    // 持ちこしは 8秒まで(のこりが 多すぎて 時計が 1分を こえると ギリギリ感が なくなる)。こえた分は 点に
+    const CARRY = 8, over = Math.max(0, this.timeLeft - CARRY);
+    if (over > 0) { this.timeLeft = CARRY; Score.score += Math.round(over) * 200; }
+    this.timeLeft += add; this.timeMax = this.timeLeft;
+    UI.big('つぎの へやへ!', over >= 1 ? 'あまった時間 +' + (Math.round(over) * 200) + '点' : '+' + add + '秒', 1.2); Audio.play('star');
+    Score.combo = 0; Score.comboT = 0;   // コンボは 部屋ごとに 切る
     // 間の壁が はじけ飛んで、カメラが 次へ動く
     this.areaNo = a + 1; this.moveT = 0.0001; this.moveDur = N.moveTime || 1.6;
     this._camFrom = { p: Engine.basePos.clone(), l: Engine.baseLook.clone() };
@@ -554,7 +558,7 @@ export const Game = {
     const isGlass = !!(res.glass || res.crackGlass);
     if (res.glass) Fx.glassCrackClear((ci) => { const b = World.bodies[World.body[ci]]; return !b || b.broken; });   // 割れた板の ひびの模様は すぐ消す
     if (!isGlass) UI.float(sx, sy - 30 * Engine.s, '+' + sc.pts, res.n >= 10 ? 'big' : '');
-    if (sc.combo % 50 === 0) { if (UI.comboBig(sc.combo)) Audio.play('comboBig'); }   // 大きなコンボの字は 50ごとだけ(画面をふさがない)
+    if (sc.combo % 50 === 0 && !(UI._hintT > 0) && !(UI._bigT > 0)) { if (UI.comboBig(sc.combo)) Audio.play('comboBig'); }   // 大きなコンボの字は 50ごとだけ(画面をふさがない)
     if (this.timeLeft < 0.8 && !this.finalSlow) { this.finalSlow = true; Engine.slowMo(0.7, 0.3, true); Audio.setSlow(true); }
   },
 

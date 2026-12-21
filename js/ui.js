@@ -93,7 +93,7 @@ export const UI = {
       const r = $('bigText').getBoundingClientRect();
       if (y > r.top - 30 * Engine.s && y < r.bottom + 30 * Engine.s) y = r.bottom + 40 * Engine.s;
     }
-    const m = Math.max((cls && cls.indexOf('chain') >= 0 ? 90 : 50) * Engine.s, el.offsetWidth / 2 + 6); el.style.left = Math.max(m, Math.min(Engine.w - m, x)) + 'px'; el.style.top = Math.max(118 * Engine.s, Math.min(Engine.h - 40, y)) + 'px';   // 上の帯(コンボ・ボタン)と重ねない
+    const m = Math.max((cls && cls.indexOf('chain') >= 0 ? 90 : 50) * Engine.s, el.offsetWidth / 2 + 6); el.style.left = Math.max(m, Math.min(Engine.w - m, x)) + 'px'; el.style.top = Math.max(118 * Engine.s, Engine.h * 0.2, Math.min(Engine.h - 40, y)) + 'px';   // 上の帯(コンボ・ボタン)と重ねない
     void el.offsetWidth; el.classList.add('go');
   },
   comboBig(n) { const now = performance.now(); if (now - (this._comboBigAt || 0) < 1000) return false; this._comboBigAt = now; const el = $('comboBig'); el.textContent = n + 'コンボ!'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); return true; },
