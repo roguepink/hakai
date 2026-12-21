@@ -750,7 +750,7 @@ export default {
         ['lv_poster', 3.6, -4.4, 3, { y: 1.0, k: 1, free: true }], ['lv_poster', 3.6, -8.4, 3, { y: 1.1, k: 2, free: true }], ['lv_poster', -3.6, -8.4, 1, { y: 1.1, k: 0, free: true }],
       ] },
     // ---- エリア2: ステージ裏の機材部屋(奥の壁が はじける) ----
-    { time: 12, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
+    { time: 15, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
       spot: { pos: [0, 3.2, -14.0], target: [0, 0.6, -19.0], power: 70, angle: 0.95 },
       hint: 'ステージの裏だ! 楽屋の鏡と 機材を こわせ',
       goal: { text: '機材部屋を こわせ', target: '楽屋の鏡と 機材ケース' },
@@ -765,12 +765,13 @@ export default {
         ['lv_guitars', 1.3, -16.5, 0],
         ['lv_costume', 1.85, -18.5, 0, { w: 1.3 }],
         ['lv_reel', 0.35, -15.0, 1],
-        ['lv_crates', -2.35, -19.7, 0, { free: true }],
+        ['lv_reel', -1.2, -15.4, 1],   // 採点11回目: 速い人で 4.7秒だったので ケーブルの リールを もう1つ
+        ['lv_crates', -2.0, -19.5, 0],   // 採点11回目: 画面に 入る所へ 寄せて 数える物に
         ['lv_fstack', 2.7, -14.6, 3, { s: [[0.8, 0.6, 0.5, 0x22242a], [0.6, 0.4, 0.45, 0x1a1a1c]], c: 1, free: true }],
         ['lv_shelf', -3.3, -15.6, 1, { w: 1.6, free: true }],
       ] },
     // ---- エリア3: ふり返ると バーと物販(手前の壁が はじける) ----
-    { time: 14, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 1.8,
+    { time: 16, camera: { pos: [-0.2, 1.65, -1.0], look: [-0.2, 1.4, 5.5] }, moveTime: 1.8,
       spot: { pos: [0, 3.3, 0.4], target: [0, 1.0, 4.2], power: 95, angle: 1.0 },
       hint: 'うしろに バー! 酒だなと 冷蔵庫を こわせ',
       goal: { text: 'バーと物販を こわせ', target: '酒だなと 冷蔵庫' },
@@ -791,7 +792,7 @@ export default {
         ['lv_pendant', -1.15, 3.7, 0, { top: 3.5, free: true }], ['lv_pendant', -0.35, 3.7, 0, { top: 3.5, c: 0x8a1c22, free: true }], ['lv_pendant', 0.45, 3.7, 0, { top: 3.5, free: true }],
       ] },
     // ---- エリア4: 録音スタジオ(機材部屋の 右の壁が はじける) ----
-    { time: 18, camera: { pos: [2.7, 1.62, -17.2], look: [12.0, 1.25, -17.2] }, moveTime: 2.2,
+    { time: 20, camera: { pos: [2.7, 1.62, -17.2], look: [12.0, 1.25, -17.2] }, moveTime: 2.2,
       spot: { pos: [5.5, 3.2, -17.2], target: [8.8, 0.6, -17.2], power: 150, angle: 1.05 },
       hint: '録音スタジオだ! ミキサーと 金のレコードを こわせ',
       goal: { text: 'スタジオを こわせ', target: 'ミキサーと 金のレコード' },
@@ -816,7 +817,7 @@ export default {
         ['lv_vinyl', 8.4, -20.4, 0],
       ] },
     // ---- エリア5: クラブの フロア(スタジオの 奥の壁が はじける・さいご) ----
-    { time: 23, camera: { pos: [7.8, 1.75, -20.4], look: [7.8, 2.0, -30.6] }, moveTime: 2.0,
+    { time: 25, camera: { pos: [7.8, 1.75, -20.4], look: [7.8, 2.0, -30.6] }, moveTime: 2.0,
       spot: { pos: [7.8, 4.3, -22.5], target: [7.8, 0.8, -27.5], power: 100, angle: 1.0 },
       hint: 'クラブだ! ミラーボールと DJ の台を こわせ',
       goal: { text: 'クラブを こわせ', target: 'ミラーボールと DJ の台' },
