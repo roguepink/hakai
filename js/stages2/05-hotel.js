@@ -647,6 +647,31 @@ export default {
       const T = K.body('ht_sidetable', { snd: 'wood' }); P.b(T, 0.45, 0, 0, 0.36, 0.55, 0.36, 'wood', DARKWOOD, [0.18, 0.275, 0.18]); P.b(T, 0.45, 0.55, 0, 0.4, 0.03, 0.4, 'marble', 0xf4f0ea, 1);
       for (let i = 0; i < 2; i++) { const G = K.body('ht_flute', { shatter: true }); P.b(G, 0.38 + i * 0.14, 0.58, 0.05, 0.05, 0.2, 0.05, 'glass', 0xf0f4f8, 1); }
     },
+    // 宴会場の 給仕の ワゴン(2段・銀の ふた2つ・白い クロス)。前 = +z
+    ht_wagon(K, P) {
+      const W = K.body('ht_wagon', { snd: 'metal' });
+      for (const x of [-0.4, 0.4]) for (const z of [-0.22, 0.22]) { P.b(W, x, 0, z, 0.06, 0.08, 0.06, 'rubber', 0x1a1a1c, 1); P.b(W, x, 0.08, z, 0.03, 0.74, 0.03, 'gold', GOLD, [0.03, 0.37, 0.03]); }
+      P.b(W, 0, 0.3, 0, 0.88, 0.03, 0.5, 'wood', DARKWOOD, [0.44, 0.03, 0.25]);
+      P.b(W, 0, 0.8, 0, 0.92, 0.04, 0.54, 'wood', DARKWOOD, [0.46, 0.04, 0.27]);
+      P.b(W, 0, 0.62, 0.27, 0.92, 0.2, 0.01, 'fabric', 0xf6f2ea, [0.46, 0.2, 0.01]);   // 前に たれる クロス
+      P.b(W, 0, 0.62, -0.27, 0.92, 0.2, 0.01, 'fabric', 0xf6f2ea, [0.46, 0.2, 0.01]);
+      for (const x of [-0.22, 0.22]) { const D = K.body('ht_cloche', { snd: 'metal' }); P.b(D, x, 0.84, 0, 0.36, 0.015, 0.36, 'ceramic', 0xffffff, 1); P.b(D, x, 0.855, 0, 0.28, 0.12, 0.28, 'chrome', 0xd8dce0, 1); P.b(D, x, 0.975, 0, 0.18, 0.05, 0.18, 'chrome', 0xe4e8ec, 1); P.b(D, x, 1.025, 0, 0.05, 0.04, 0.05, 'gold', GOLD, 1); }
+      const B = K.body('ht_wagonbtl', { snd: 'bottle_break' }); for (let i = 0; i < 3; i++) P.b(B, -0.25 + i * 0.25, 0.33, 0, 0.08, 0.26, 0.08, 'bottle', [0x1e3a22, 0x5a1a22, 0x2a4a3a][i], 1);
+    },
+    // 贈り物の 箱の山(白・金・赤の 箱にリボン)
+    ht_gifts(K, P) {
+      const L = [[0, 0, 0, 0.5, 0.32, 0.42, 0xf6f2ea, 0xc8343a], [0.02, 0.32, 0.02, 0.36, 0.26, 0.32, 0xd4a640, 0xffffff], [0.0, 0.58, 0.0, 0.22, 0.18, 0.2, 0xc8343a, 0xd4a640], [0.45, 0, -0.08, 0.3, 0.24, 0.3, 0x2a4a8a, 0xd4a640]];
+      for (const [x, y, z, w, h, d, c, r] of L) { const G = K.body('ht_gift', { snd: 'paper' }); P.b(G, x, y, z, w, h, d, 'paper', c, w > 0.4 ? [0.25, h, 0.21] : 1); P.b(G, x, y + h - 0.004, z, 0.05, 0.016, d + 0.01, 'fabric', r, 1); P.b(G, x, y + h - 0.004, z, w + 0.01, 0.016, 0.05, 'fabric', r, 1); P.b(G, x, y + h + 0.008, z, 0.1, 0.05, 0.06, 'fabric', r, 1); }
+    },
+    // 花の 台(金の 細い台・上に 丸い 花の かたまり)
+    ht_flowerStand(K, P, o) {
+      const S = K.body('ht_fstand', { snd: 'gold_clang' });
+      P.b(S, 0, 0, 0, 0.36, 0.04, 0.36, 'gold', GOLD, 1); P.b(S, 0, 0.04, 0, 0.06, 1.1, 0.06, 'gold', GOLD, [0.06, 0.37, 0.06]); P.b(S, 0, 1.14, 0, 0.3, 0.04, 0.3, 'gold', GOLD, 1);
+      const F = K.body('ht_fball', { snd: 'soft' }), FC = o.fl || [0xf4c8d4, 0xffffff, 0xe85a7a, 0xf8e0a8];
+      P.b(F, 0, 1.18, 0, 0.16, 0.14, 0.16, 'ceramic', 0xf6f2ea, 1);
+      P.b(F, 0, 1.32, 0, 0.5, 0.16, 0.5, 'fabric', 0x3a6a34, 1); P.b(F, 0, 1.48, 0, 0.36, 0.12, 0.36, 'fabric', 0x3a6a34, 1);
+      for (let k = 0; k < 9; k++) { const a = k / 8 * Math.PI * 2, r = k < 8 ? 0.2 : 0; P.b(F, Math.cos(a) * r, k < 8 ? 1.42 : 1.6, Math.sin(a) * r, 0.16, 0.14, 0.16, 'fabric', FC[k % FC.length], 1); }
+    },
     // じゅうたん(数えない)
     ht_rug(K, P, o) {
       const R = K.body('ht_rug', { cnt: false }), w = o.w || 2.6, d = o.d || 2.0;
@@ -689,7 +714,7 @@ export default {
         ['ht_stanchions', -0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4, free: true }], ['ht_stanchions', 0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4, free: true }],
       ] },
     // ---- エリア2: 宴会場(左の壁が はじけて 左を向く) ----
-    { time: 9, camera: { pos: [-5.6, 1.7, -6.25], look: [-15.5, 1.4, -6.25] }, moveTime: 2.0,
+    { time: 12, camera: { pos: [-5.6, 1.7, -6.25], look: [-15.5, 1.4, -6.25] }, moveTime: 2.0,
       spot: { pos: [-5.0, 4.6, -6.25], target: [-12.5, 0.8, -6.25], power: 70 },
       hint: '宴会場だ! ケーキと グラスの塔を こわせ',
       goal: { text: '宴会場を こわせ', target: 'ケーキとグラスの塔' },
@@ -704,8 +729,11 @@ export default {
         ['ht_champagne', -10.4, -7.4, 1, { target: 0.35 }],
         ['ht_rtable', -7.2, -4.2, 0, { skip: ['+z'] }], ['ht_rtable', -7.2, -8.3, 0, { skip: ['-z'], nap: 0x2a4a8a, fl: [0xffffff, 0xd8e8ff, 0xf8e0a8] }],
         ['ht_rtable', -12.9, -3.3, 0, { skip: ['+z'] }], ['ht_rtable', -12.9, -9.2, 0, { skip: ['-z'], nap: 0x2a4a8a }],
-        ['ht_rtable', -10.0, -1.8, 0, { free: true }], ['ht_rtable', -10.0, -10.7, 0, { free: true }],
+        ['ht_rtable', -10.0, -1.8, 0, { free: true }],   // 奥(z -10.7)の 見えない テーブルは やめて、かたまりを 足した物の 分へ
         ['ht_chandelier', -10.6, -5.8, 0, { top: 4.9, chain: 0.7, rings: [1.0, 0.75, 0.5, 0.3] }],
+        // 数える物を足す(すぐ終わらないように): 手前に 給仕のワゴンと 贈り物の山・まん中に 氷のバケツ・ステージの前に 花の台2つ
+        ['ht_wagon', -8.75, -5.4, 1], ['ht_gifts', -8.6, -7.05, 1], ['ht_iceBucket', -9.6, -6.35, 1],
+        ['ht_bench', -13.05, -6.25, 1], ['ht_flowerStand', -12.6, -5.6, 0], ['ht_flowerStand', -12.6, -6.9, 0, { fl: [0xffffff, 0xf8e0a8, 0xd8e8ff, 0xf4c8d4] }],
       ] },
     // ---- エリア3: ホテルのバー(右を向く) ----
     { time: 17, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
@@ -727,6 +755,8 @@ export default {
         ['ht_piano', -12.3, 6.4, 1],
         ['ht_lounge', -7.3, 6.6, 2, { c: 0x1e4a3a, tx: -0.75 }], ['ht_lounge', -6.0, 6.6, 2, { c: 0x4a1e2a, tx: 0.75, free: true }],
         ['ht_globe', -10.75, 3.7, 0, { top: 3.5, len: 0.9 }], ['ht_globe', -8.75, 3.7, 0, { top: 3.5, len: 0.9 }],
+        // 手前の 床に 低い机と 氷のバケツ・大きな花びん(数える物を足す)
+        ['ht_coffee', -9.85, 1.6, 0, { w: 1.1 }], ['ht_iceBucket', -8.75, 1.9, 0], ['ht_bigvase', -11.0, 1.75, 0, { c: 0x2a1a3a }],
       ] },
     // ---- エリア4: 屋内プール(バーの 左の壁の向こう)----
     { time: 17, camera: { pos: [-6.0, 1.66, 4.65], look: [4.0, 1.1, 4.65] }, moveTime: 2.0,

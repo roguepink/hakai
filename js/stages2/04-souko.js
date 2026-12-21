@@ -419,7 +419,7 @@ export default {
         pillarX: [5.8, 9.8], pillarZ: [-8.3, -17.0], pillarMat: 'metal', pillarColor: 0x5a6a7a, pillarSize: 0.42, beamColor: 0x6a7480, ceilColor: 0x9aa0a6, ceilMat: 'metal', lamps: 'none' },
       items: [
         ['sk_shutter', 13.5, -12.65, 3, { w: 3.6, h: 4.0, free: true }],
-        ['sk_truck', 9.95, -12.65, 3, { len: 6.6, target: 0.28 }],
+        ['sk_truck', 9.95, -12.65, 3, { len: 6.6, target: 0.2 }],
         ['sk_floorLoad', 6.0, -10.7, 0, { h: 1.3, kind: 3 }], ['sk_floorLoad', 6.0, -14.6, 0, { h: 1.2, kind: 0 }],
         ['sk_jack', 4.8, -12.0, 3],
         // 数える小物を足す(すぐ終わらないように): ドラム缶3つ(1つは上に重ねる)・車止め2本
