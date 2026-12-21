@@ -665,14 +665,14 @@ export default {
       P.b(B, 0, cy + r - 0.02, 0, 0.08, top - cy - r + 0.02, 0.08, 'chrome', 0x9a9ca2, 1);
       P.b(B, 0, cy + r - 0.05, 0, 0.22, 0.1, 0.22, 'chrome', 0xb8bcc2, 1);
       // 鏡の 小さな板(約 9cm 角)を 市松に 並べる。明るさを 4つに ばらして きらきら 見せる。板と板の間に 暗い すき間
-      const n2 = Math.round(2 * r / 0.09), TILE = [0xffffff, 0xc4ccdc, 0xe8eef8, 0x8a94aa];
+      const n2 = Math.round(2 * r / 0.09), TILE = [0xffffff, 0xdce4f2, 0x3a4250, 0x2a3038];   // 白と暗い灰の 市松(明るさの差を 大きく)
       P.b(B, 0, cy - r * 0.7, 0, r * 1.3, r * 1.4, r * 1.3, 'metal', 0x15161a, [r * 0.65, r * 0.7, r * 0.65]);   // 中の 暗い芯(すき間から 見える)
       for (let i = 0; i < n2; i++) {
         const t = -1 + (i + 0.5) * 2 / n2, rr = r * Math.sqrt(1 - t * t) * 1.03, y = cy - r + i * 2 * r / n2, hh = 2 * r / n2 - 0.008;
         if (rr < 0.08) continue;
         for (const [zc, bw, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) {
           const ww = 2 * rr * hw, m = Math.max(1, Math.round(ww / 0.09));
-          for (let k = 0; k < m; k++) P.b(B, -ww / 2 + (k + 0.5) * ww / m, y, zc * rr, ww / m - 0.008, hh, bw * rr + 0.002, 'chrome', TILE[((i + k) % 2) * 2 + ((i * 3 + k * 5) % 7 < 2 ? 1 : 0)], 1);
+          for (let k = 0; k < m; k++) { const ti = ((i + k) % 2) * 2 + ((i * 3 + k * 5) % 7 < 2 ? 1 : 0); P.b(B, -ww / 2 + (k + 0.5) * ww / m, y, zc * rr, ww / m - 0.008, hh, bw * rr + 0.002, ti >= 2 ? 'carpet' : 'chrome', TILE[ti], 1); }   // 暗い板は つやを おさえて 白い板と はっきり 分ける
         }
       }
     },
@@ -791,8 +791,8 @@ export default {
         ['lv_pendant', -1.15, 3.7, 0, { top: 3.5, free: true }], ['lv_pendant', -0.35, 3.7, 0, { top: 3.5, c: 0x8a1c22, free: true }], ['lv_pendant', 0.45, 3.7, 0, { top: 3.5, free: true }],
       ] },
     // ---- エリア4: 録音スタジオ(機材部屋の 右の壁が はじける) ----
-    { time: 18, camera: { pos: [2.7, 1.62, -17.2], look: [12.0, 1.1, -17.2] }, moveTime: 2.2,
-      spot: { pos: [5.5, 3.2, -17.2], target: [8.8, 0.6, -17.2], power: 115, angle: 1.05 },
+    { time: 18, camera: { pos: [2.7, 1.62, -17.2], look: [12.0, 1.25, -17.2] }, moveTime: 2.2,
+      spot: { pos: [5.5, 3.2, -17.2], target: [8.8, 0.6, -17.2], power: 150, angle: 1.05 },
       hint: '録音スタジオだ! ミキサーと 金のレコードを こわせ',
       goal: { text: 'スタジオを こわせ', target: 'ミキサーと 金のレコード' },
       wall: { x: 3.75, z: -17.2, rot: 1, w: 7.6, h: 3.65, color: 0x4a4a50, mat: 'concrete' },
@@ -811,6 +811,7 @@ export default {
         ['lv_rug', 5.1, -17.2, 1, { w: 2.8, d: 1.7, free: true }],
         ['lv_chair', 9.0, -19.9, 0], ['lv_mstand', 8.6, -15.6, 3], ['lv_flamp', 11.1, -16.0, 0],
         ['lv_onair', 12.0, -17.2, 3, { y: 2.92 }],
+        ['lv_foam', 12.0, -19.4, 3, { y: 1.95, n: 2 }], ['lv_foam', 12.0, -15.0, 3, { y: 1.95, n: 2 }],
         ['lv_cloud', 7.4, -15.6, 0, { c: 0x3a2a5a, free: true }], ['lv_cloud', 7.4, -18.8, 0, { c: 0x5a2a3a, free: true }],
         ['lv_vinyl', 8.4, -20.4, 0],
       ] },
