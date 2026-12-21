@@ -2,6 +2,8 @@
 //   エリア1 通路の手前: 左右に背の高い鉄の棚(パレットラック)、通路にフォークリフト(▼・人は乗っていない)。
 //   エリア2 通路の奥(まっすぐ前へ): 棚の続きと、つきあたりに2段に積んだコンテナ(▼)。
 //   エリア3 荷さばき場(右を向く): こちらを向いたトラック(▼・荷台に荷物)、シャッター、手押しの台車。
+//   エリア4 冷凍倉庫(奥へ): 氷の山(▼ 1つずつ割れる)、壁の冷凍機(▼)、白い冷凍の箱。
+//   エリア5 仕分け場(左へ・さいご): 天井クレーンと つりあげた鉄のコイル(▼)、段ボールの大きな山(▼)、ベルトコンベヤー。
 //   カメラに映らない物・飾りは { free: true }(こわせるが「のこり○個」に数えない)
 //   棚の脚を撃つと その段が荷物ごと崩れる。棚の列の中に立つ鉄の柱4本を壊すと天井が落ちる。
 //   物の名前はほかの面とぶつからないように 頭に sk_ をつける(props は全部の面で共通の箱に入るため)
@@ -39,7 +41,7 @@ function load(K, P, cx, y0, cz, w, d, maxH, kind) {
 
 export default {
   id: 'v2-souko', no: 4,
-  title: '大きな倉庫', sub: '通路 → 奥 → 荷さばき場',
+  title: '大きな倉庫', sub: '通路 → 奥 → 荷さばき場 → 冷凍倉庫 → 仕分け場',
   color: '#6a5a2a', hp: 1.18, backdrop: 'dusk', starTime: 15,
   camera: { pos: [0, 1.7, 0.3], look: [0, 1.85, -12] },
   light: { sky: '#ffe2c0', ground: '#3a3630', skyPower: 0.55, sunPower: 0.45, sunColor: '#ffb070', sun: [-0.3, 0.5, -1], bg: '#2a2018',
@@ -245,6 +247,75 @@ export default {
       P.b(Pp, 0.32, 0.816, 0.05, 0.22, 0.012, 0.06, 'metal', 0x8a8c90, 1);
       const T = K.body('sk_phone', { snd: 'plastic' }); P.b(T, 0.5, 0.78, -0.22, 0.2, 0.08, 0.18, 'plastic', 0x2a2c30, 1);
     },
+    // ---- ここから エリア4(冷凍倉庫)・エリア5(仕分け場とクレーン)の物 ----
+    // 氷の山(青白い 氷のかたまりを 積む。1つずつ 割れる)
+    sk_ice(K, P, o) {
+      const nx = o.nx || 4, nz = o.nz || 3, nl = o.nl || 3, s = 0.5;
+      const Pl = K.body('sk_icepallet', { cnt: false }); P.b(Pl, 0, 0, 0, nx * s + 0.1, 0.12, nz * s + 0.1, 'wood', 0x8a7a62, [0.4, 0.12, 0.4]);
+      for (let l = 0; l < nl; l++) for (let i = 0; i < nx - l; i++) for (let j = 0; j < nz - (l > 1 ? 1 : 0); j++) {
+        const I = K.body('sk_iceblock', { shatter: true, snd: 'glass_small' }), x = (i - (nx - l - 1) / 2) * s, z = (j - (nz - (l > 1 ? 1 : 0) - 1) / 2) * s;
+        P.b(I, x, 0.12 + l * s, z, s - 0.01, s, s - 0.01, 'glass', (i + j + l) % 2 ? 0xbfe6f6 : 0xd8f2fc, [0.25, 0.25, 0.25]);
+      }
+    },
+    // 冷凍機(壁かけの 大きな箱・ファン3つ・霜の つらら)
+    sk_cooler(K, P, o) {
+      const w = o.w || 3.0, C = K.body('sk_cooler', { stick: true, snd: 'metal', once: 'electric_big' }), y = o.cy || 3.6;
+      P.b(C, 0, y, 0, w, 0.9, 0.7, 'metal', 0xd8dce0, [0.3, 0.3, 0.35]);
+      for (let i = 0; i < 3; i++) { const x = -w / 3 + i * w / 3; P.b(C, x, y + 0.12, 0.35, 0.66, 0.66, 0.03, 'metal', 0x3a3e44, [0.22, 0.22, 0.03]); P.b(C, x, y + 0.37, 0.375, 0.6, 0.06, 0.02, 'metal', 0x8a9096, 1); P.b(C, x, y + 0.42, 0.375, 0.06, 0.06, 0.03, 'chrome', 0xc8ccd0, 1); }
+      P.b(C, w / 2 - 0.2, y + 0.75, 0.355, 0.12, 0.06, 0.012, 'led', 0x5ad0ff, 1);
+      const I = K.body('sk_icicle', { stick: true, shatter: true }); for (let i = 0; i < 9; i++) P.b(I, -w / 2 + 0.2 + i * (w - 0.4) / 8, y - 0.1 - (i % 3) * 0.06, 0.25, 0.05, 0.11 + (i % 3) * 0.06, 0.05, 'glass', 0xe0f4ff, 1);
+    },
+    // 冷凍の箱の山(白い箱・霜で 白っぽい)
+    sk_frozen(K, P, o) {
+      const B = K.body('sk_pallet'); pallet(K, P, B, 0, 0, 0, 1.1, 0.95);
+      const nl = o.n || 3;
+      for (let l = 0; l < nl; l++) for (const dx of [-0.27, 0.27]) for (const dz of [-0.23, 0.23]) { const X = K.body('sk_fbox', { snd: 'paper' }); P.b(X, dx, 0.1 + l * 0.4, dz, 0.52, 0.4, 0.44, 'paper', (l + (dx > 0 ? 1 : 0)) % 2 ? 0xe8eef2 : 0xd8e2ea, 1); if ((l + (dz > 0 ? 1 : 0)) % 2) P.b(X, dx, 0.1 + l * 0.4 + 0.15, dz + 0.214, 0.3, 0.08, 0.012, 'paper', 0x3a7ac8, 1); }
+    },
+    // 冷凍庫の 重い とびら(壁に つく・銀の板・取っ手)
+    sk_freezerDoor(K, P) {
+      const D = K.body('sk_fdoor', { stick: true, snd: 'metal' });
+      P.b(D, 0, 0, 0, 1.8, 2.6, 0.12, 'metal', 0xc8ccd0, [0.3, 0.33, 0.12]);
+      P.b(D, 0.65, 1.0, 0.08, 0.06, 0.6, 0.06, 'chrome', 0xe0e4e8, 1); P.b(D, 0, 2.3, 0.07, 1.0, 0.1, 0.02, 'paint', 0x3a7ac8, 1);
+      for (const x of [-0.85, 0.85]) P.b(D, x, 0, 0.07, 0.1, 2.6, 0.04, 'rubber', 0x2a2c30, [0.1, 0.33, 0.04]);
+    },
+    // 天井クレーン(黄色い柱4本・横のはり・大きい はり・つりあげた 鉄のコイル)。柱を壊すと全部落ちる
+    sk_crane(K, P, o) {
+      const L = o.len || 6.0, W = o.w || 4.0, H = o.h || 4.5, Y = 0xe8b81a;
+      const C = K.body('sk_crane', { snd: 'metal', landSnd: 'heavy_land' });
+      for (const x of [-W / 2, W / 2]) for (const z of [-L / 2, L / 2]) { P.b(C, x, 0, z, 0.34, H, 0.34, 'metal', Y, [0.34, H / 6, 0.34]); P.b(C, x, 0, z, 0.6, 0.08, 0.6, 'metal', 0x3a3c40, [0.3, 0.08, 0.3]); }
+      for (const z of [-L / 2, L / 2]) { P.b(C, 0, H, z, W + 0.4, 0.4, 0.4, 'metal', Y, [0.4, 0.4, 0.4]); for (let i = 0; i < 5; i++) P.b(C, -W / 2 + 0.4 + i * (W - 0.8) / 4, H - 0.08, z + 0.21, 0.24, 0.1, 0.02, 'paint', i % 2 ? 0x1a1a1a : Y, 1); }
+      P.b(C, 0.3, H + 0.4, 0, 0.5, 0.5, L + 0.4, 'metal', 0xd8a414, [0.5, 0.5, 0.45]);   // 大きい はり(奥へ)
+      for (let i = 0; i < 6; i++) P.b(C, 0.56, H + 0.5, -L / 2 + 0.5 + i * (L - 1) / 5, 0.02, 0.3, 0.3, 'paint', i % 2 ? 0x1a1a1a : 0xf0f0f0, 1);
+      P.b(C, 0.3, H - 0.1, 0.4, 0.7, 0.5, 0.8, 'metal', 0x3a3c40, [0.35, 0.25, 0.4]);   // 巻き上げ機
+      P.b(C, 0.6, H, 0.4, 0.1, 0.2, 0.3, 'led', 0xff7a2a, 1);
+      for (const dz of [0.2, 0.6]) P.b(C, 0.3, 2.45, dz, 0.03, H - 2.4, 0.03, 'metal', 0x1a1a1a, [0.03, 0.4, 0.03]);   // ワイヤー
+      P.b(C, 0.3, 2.3, 0.4, 0.5, 0.18, 0.6, 'metal', 0xe8b81a, [0.25, 0.18, 0.3]);   // フック
+      const K2 = K.body('sk_coil', { stick: true, snd: 'metal', landSnd: 'heavy_land' }), r = 0.7, cy = 2.3 - r - 0.02;
+      for (let i = 0; i < 8; i++) { const t = -1 + (i + 0.5) * 2 / 8, hw = r * Math.sqrt(1 - t * t) * 1.04; P.b(K2, 0.3, cy - r + i * 2 * r / 8, 0.4, 1.1, 2 * r / 8 + 0.002, 2 * hw, 'chrome', i % 2 ? 0xa8b0b8 : 0x98a0a8, [0.37, 2 * r / 8 + 0.002, Math.min(0.4, 2 * hw)]); }
+      P.b(K2, 0.3, cy + r - 0.01, 0.4, 0.12, 0.05, 0.12, 'metal', 0x3a3c40, 1);
+    },
+    // ベルトコンベヤー(脚・黒いベルト・ローラー・上に 箱)。長さ len(x)
+    sk_conveyor(K, P, o) {
+      const L = o.len || 4.0, C = K.body('sk_conveyor', { snd: 'metal' });
+      for (let i = 0; i <= Math.round(L / 1.2); i++) { const x = -L / 2 + 0.1 + i * (L - 0.2) / Math.round(L / 1.2); for (const z of [-0.32, 0.32]) P.b(C, x, 0, z, 0.08, 0.72, 0.08, 'metal', 0x6a7480, [0.08, 0.24, 0.08]); }
+      for (const z of [-0.36, 0.36]) P.b(C, 0, 0.72, z, L, 0.14, 0.06, 'metal', 0x3a6ab8, [0.4, 0.14, 0.06]);
+      P.b(C, 0, 0.74, 0, L, 0.1, 0.66, 'rubber', 0x1e1f22, [0.4, 0.1, 0.33]);
+      for (let i = 0; i < 6; i++) { const X = K.body('sk_cbox', { snd: 'paper' }), w = 0.36 + (i % 3) * 0.08; P.b(X, -L / 2 + 0.4 + i * (L - 0.8) / 5, 0.84, 0, w, 0.28 + (i % 2) * 0.1, 0.4, 'paper', pick(KRAFT), [w / 2, 0.19, 0.2]); P.b(X, -L / 2 + 0.4 + i * (L - 0.8) / 5, 0.84 + 0.1, 0.205, w * 0.6, 0.06, 0.012, 'paper', 0xf0f0e8, 1); }
+    },
+    // 段ボールの 大きな山(ピラミッド。下の段を こわすと 上が 崩れる)
+    sk_boxMountain(K, P, o) {
+      const n = o.n || 5, s = 0.55;
+      for (let l = 0; l < n; l++) for (let i = 0; i < n - l; i++) for (let j = 0; j < 3; j++) {
+        const X = K.body('sk_mbox', { snd: 'paper' }), x = (i - (n - l - 1) / 2) * s, z = (j - 1) * s;
+        P.b(X, x, l * 0.5, z, s - 0.02, 0.5, s - 0.02, 'paper', pick(KRAFT), [0.27, 0.25, 0.27]);
+        if ((i + l + j) % 3 === 0) P.b(X, x, l * 0.5 + 0.2, z + s / 2 - 0.016, 0.22, 0.08, 0.008, 'paper', pick([0x2a4a8a, 0xc83a2a, 0x3a3a3a]), 1);
+      }
+    },
+    // 黄色と黒の 車止め(床に立つ)
+    sk_bollard(K, P) {
+      const B = K.body('sk_bollard', { snd: 'metal' });
+      for (let i = 0; i < 4; i++) P.b(B, 0, i * 0.22, 0, 0.18, 0.22, 0.18, 'metal', i % 2 ? 0x1a1a1a : 0xe8b81a, [0.18, 0.22, 0.18]);
+    },
   },
   areas: [
     // ---- エリア1: 通路の手前 ----
@@ -294,7 +365,7 @@ export default {
       hint: '荷さばき場だ! トラックを こわせ',
       goal: { text: '荷さばき場を こわせ', target: 'トラック' },
       wall: { x: 3.35, z: -12.65, rot: 1, w: 9.7, h: 5.75, color: 0x7a8088, mat: 'metal' },
-      room: { x0: 3.2, x1: 13.5, zf: -7.8, zb: -17.5, h: 5.5, wall: 0x9a9ea4, wallMat: 'metal', baseColor: 0x3a3c40, skip: ['L'], front: true,
+      room: { x0: 3.2, x1: 13.5, zf: -7.8, zb: -17.5, h: 5.5, wall: 0x9a9ea4, wallMat: 'metal', baseColor: 0x3a3c40, skip: ['L', 'B'], front: true,
         windowsF: [[6, 12]], winY: [3.4, 5.0], glass: 0xffd8a8,
         floor: { mat: 'concrete', colors: [0x8e8c86, 0x88867f], tile: 1.0 },
         pillarX: [5.8, 9.8], pillarZ: [-8.3, -17.0], pillarMat: 'metal', pillarColor: 0x5a6a7a, pillarSize: 0.42, beamColor: 0x6a7480, ceilColor: 0x9aa0a6, ceilMat: 'metal', lamps: 'none' },
@@ -305,6 +376,47 @@ export default {
         ['sk_jack', 4.8, -12.0, 3],
         ['sk_palletStack', 5.6, -16.4, 0, { n: 6, free: true }], ['sk_desk', 5.0, -8.5, 2, { free: true }],
         ['sk_lamp', 8.0, -12.65, 0, { top: 5.4, len: 0.6, free: true }], ['sk_lamp', 11.5, -11.1, 0, { top: 5.4, len: 0.6, free: true }],
+      ] },
+    // ---- エリア4: 冷凍倉庫(荷さばき場の 奥の壁の向こう)----
+    { time: 12, camera: { pos: [8.0, 1.75, -16.2], look: [8.0, 1.5, -25.5] }, moveTime: 1.9,
+      spot: { pos: [8.0, 5.0, -19.0], target: [8.0, 0.5, -22.5], power: 70,
+        points: [{ pos: [8.0, 4.2, -21.5], color: '#cfeaff', power: 12, distance: 11 }] },
+      hint: '冷凍倉庫だ! 氷の山と 冷凍機を こわせ',
+      goal: { text: '冷凍倉庫を こわせ', target: '氷の山と冷凍機' },
+      wall: { x: 8.35, z: -17.65, w: 10.3, h: 5.75, color: 0x7a8088, mat: 'metal' },
+      room: { x0: 3.2, x1: 13.5, zf: -17.5, zb: -25.5, h: 5.5, wall: 0xdce4ea, wallMat: 'metal', baseColor: 0x6a7480, skip: ['L'],
+        floor: { mat: 'concrete', colors: [0xc8d2da, 0xbcc6ce], tile: 1.0 },
+        pillarX: [5.6, 10.4], pillarZ: [-18.2, -24.8], pillarMat: 'metal', pillarColor: 0x8aa0b4, pillarSize: 0.42,
+        beamColor: 0x8a9aaa, ceilColor: 0xd8e0e6, ceilMat: 'metal', lamps: 'none' },
+      items: [
+        ['sk_ice', 8.0, -21.6, 0, { nx: 4, nz: 3, nl: 3, target: 0.3 }],
+        ['sk_cooler', 8.0, -25.16, 0, { w: 3.2, cy: 3.4, target: 0.3 }],
+        ['sk_freezerDoor', 5.9, -25.46, 0, { free: true }],
+        ['sk_rackBay', 4.2, -21.5, 1, { w: 2.4, free: true }], ['sk_rackBay', 11.8, -21.5, 3, { w: 2.4, free: true }],
+        ['sk_frozen', 6.2, -19.4, 0, { n: 3 }], ['sk_frozen', 9.8, -19.2, 0, { n: 2 }],
+        ['sk_frozen', 6.1, -23.6, 0, { n: 3 }], ['sk_frozen', 10.0, -23.8, 0, { n: 3 }],
+        ['sk_drum', 9.6, -22.2, 0, { c: 0xd8e2ea }], ['sk_drum', 10.2, -22.0, 0, { c: 0x2a5aa8 }],
+        ['sk_lamp', 8.0, -19.3, 0, { top: 5.4, len: 0.8, free: true }], ['sk_lamp', 8.0, -23.8, 0, { top: 5.4, len: 0.8, free: true }],
+      ] },
+    // ---- エリア5: 仕分け場(左の壁の向こう・さいご)----
+    { time: 14, camera: { pos: [6.6, 1.75, -21.65], look: [-3.2, 2.0, -21.65] }, moveTime: 2.0,
+      spot: { pos: [1.5, 5.0, -21.65], target: [-1.0, 0.5, -21.65], power: 75,
+        points: [{ pos: [0.0, 4.4, -21.65], color: '#ffe8c8', power: 12, distance: 11 }] },
+      hint: '仕分け場だ! クレーンと 箱の山を こわせ',
+      goal: { text: '仕分け場を こわせ', target: 'クレーンと箱の山' },
+      wall: { x: 3.05, z: -21.5, rot: 1, w: 8.0, h: 5.75, color: 0x7a8088, mat: 'metal' },
+      room: { x0: -3.2, x1: 3.2, zf: -17.8, zb: -25.5, h: 5.5, wall: 0x8a8e94, wallMat: 'metal', baseColor: 0x3a3c40, skip: ['R'],
+        windowsL: [[-24.8, -18.6]], winY: [3.4, 5.0], glass: 0xffd8a8,
+        floor: { mat: 'concrete', colors: [0x8a8884, 0x84827e], tile: 1.0 },
+        pillarX: [-2.6, 2.6], pillarZ: [-18.3, -25.0], pillarMat: 'metal', pillarColor: 0x5a6a7a, pillarSize: 0.42,
+        beamColor: 0x6a7480, ceilColor: 0x9aa0a6, ceilMat: 'metal', lamps: 'none' },
+      items: [
+        ['sk_crane', -0.6, -21.65, 0, { len: 5.6, w: 3.6, h: 4.3, target: 0.25 }],
+        ['sk_boxMountain', -1.9, -21.65, 1, { n: 5, target: 0.3 }],
+        ['sk_conveyor', 1.0, -19.5, 0, { len: 3.6 }], ['sk_conveyor', 1.0, -23.8, 0, { len: 3.6 }],
+        ['sk_bollard', 2.4, -20.6, 0], ['sk_bollard', 2.4, -22.7, 0],
+        ['sk_drum', 0.6, -21.0, 0, { c: 0xc83a2a }], ['sk_drum', 0.9, -22.3, 0, { c: 0x2a5aa8 }],
+        ['sk_lamp', 0.0, -19.6, 0, { top: 5.4, len: 0.6, free: true }], ['sk_lamp', 0.0, -24.1, 0, { top: 5.4, len: 0.6, free: true }],
       ] },
   ],
 };
