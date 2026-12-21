@@ -1,6 +1,8 @@
 // 9面「高級車のショールーム」(v2)。夕方の大きなガラス窓・つやのある大理石の床。
 //   まん中の回転台に オリジナルの高級スポーツカー 1台(実在の車種に似せない)。まわりに 受付・パンフレットの台・タイヤの展示・ガラスの壁・2階のラウンジ。
 //   物の名前は cr_ で始める。車は props の cr_car 1つ(ほかの場所にも置ける)
+//   エリア5つ: ショールーム → 整備工場 → タイヤ倉庫 → (整備工場の奥)洗車場 → (洗車場の左)カー用品の売り場(さいご)。
+//   車は エリア1の 1台だけ(少しずつ 壊れる 見せ場を そのままに)。うしろの部屋は 車のまわりの 物で つくる
 //
 // 車の作り: 上から見た 細かい升目(横 0.1m × 前後 0.08m)ごとに、なめらかな式で 高さを決めた 縦の柱を立てる。
 //   となりの柱との 高さの差は 数cm なので、継ぎ目のない 1枚の曲面に見える(レゴのような段にならない)。
@@ -56,6 +58,13 @@ function flatTire(K, P, cx, y0, cz, r, h) {
   P.b(T, cx, y0 + h - 0.012, cz - r * 0.62, r * 0.5, 0.016, 0.03, 'paint', 0xd8d8d0, 1);   // 白い文字の帯(タイヤの横の 印)
 }
 // 車1台。正面が +z。o: { color, glass, leather, rim, caliper, roof }
+// 寝かせた円(x-z の面)/立てた円(x-y の面)= 八角形の板。3本の帯(洗車場・売り場で 使う)
+function dsk(P, B, cx, y0, cz, r, h, mat, col, cell) {
+  for (const [zc, bw, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) { const w = 2 * r * hw; P.b(B, cx, y0, cz + zc * r, w, h, bw * r + 0.002, mat, col, cell || [w > 0.7 ? w / 2 : w, h, bw * r + 0.002]); }
+}
+function dskV(P, B, cx, cy, cz, r, d, mat, col) {
+  for (const [yc, bh, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) { const w = 2 * r * hw; P.b(B, cx, cy + yc * r - bh * r / 2, cz, w, bh * r + 0.002, d, mat, col, [w > 0.7 ? w / 2 : w, bh * r + 0.002, d]); }
+}
 function car(K, P, o) {
   const L = 4.7, W = 2.0, R = 0.35, yb = 0.12, zf = 1.43, zr = -1.45, ra = R + 0.08;
   const dx = 0.1, dz = o.lite ? 0.1 : 0.05, nx = Math.round(W / dx), nz = Math.round(L / dz);
@@ -612,6 +621,94 @@ export default {
       const L = K.body('cr_leaves', { snd: 'soft' });
       for (const [x, y, z, s] of [[0, 0.55, 0, 0.3], [0, 0.85, 0, 0.42], [0.1, 1.27, 0.05, 0.32], [-0.08, 1.59, -0.04, 0.22]]) P.b(L, x, y, z, s, s, s, 'fabric', 0x2f6a3a, [s / 2, s / 2, s / 2]);
     },
+
+    // ===== 洗車場(エリア4) =====
+    // 洗車機の門(青い柱2本・上の はり・たての ブラシ2本・横の ブラシ・上の 光る板)。柱を 折ると 門ごと 倒れる
+    cr_wash(K, P, o) {
+      const w = o.w || 3.6, H = 3.3, F = K.body('cr_washframe', { snd: 'metal', landSnd: 'heavy_land' }), BL = 0x1f5fb0;
+      for (const sx of [-1, 1]) { P.b(F, sx * w / 2, 0, 0, 0.3, 0.12, 0.9, 'metal', 0x2a2c30, [0.3, 0.12, 0.45]); P.b(F, sx * w / 2, 0.12, 0, 0.24, H - 0.12, 0.5, 'paint', BL, [0.24, 0.32, 0.25]); P.b(F, sx * (w / 2 + 0.125), 1.0, 0, 0.012, 1.4, 0.4, 'paint', 0xf0f0ee, [0.012, 0.35, 0.2]); }
+      P.b(F, 0, H, 0, w + 0.24, 0.4, 0.6, 'paint', BL, [0.4, 0.4, 0.3]);
+      P.b(F, 0, H + 0.12, 0.31, w, 0.16, 0.02, 'paint', 0xf0f0ee, [0.6, 0.16, 0.02]);
+      const L = K.body('cr_washled', { stick: true, lamp: true }); for (let i = 0; i < 6; i++) P.b(L, -w / 2 + 0.4 + i * (w - 0.8) / 5, H + 0.06, 0.31, 0.3, 0.05, 0.02, 'led', [0x3fe0ff, 0x40ffb0, 0xffd040][i % 3], 1);
+      for (const sx of [-1, 1]) {   // たての ブラシ(はりから つりさげ)
+        const B = K.body('cr_brush', { stick: true, snd: 'soft', landSnd: 'soft' }), x = sx * (w / 2 - 0.62);
+        P.b(B, x, 2.8, 0, 0.08, H - 2.8 + 0.012, 0.08, 'metal', 0x8a8c90, 1);
+        for (let k = 0; k < 9; k++) dsk(P, B, x, 0.25 + k * 0.28, 0, 0.36, 0.28 + 0.004, 'fabric', k % 2 ? (sx < 0 ? 0x2a6ad8 : 0xd83a6a) : (sx < 0 ? 0x5a9af0 : 0xf07aa0));
+      }
+      const T = K.body('cr_topbrush', { stick: true, snd: 'soft', landSnd: 'soft' });
+      for (const x of [-0.8, 0.8]) P.b(T, x, 2.55, 0, 0.06, H - 2.55 + 0.012, 0.06, 'metal', 0x8a8c90, 1);
+      for (let k = 0; k < 6; k++) P.b(T, -1.0 + k * 0.4, 2.15, 0, 0.4 + 0.004, 0.42, 0.42, 'fabric', k % 2 ? 0x40c0a0 : 0x80e0c8, [0.2, 0.21, 0.21]);
+      P.b(T, 0, 2.55, 0, 2.2, 0.06, 0.08, 'metal', 0x8a8c90, [0.4, 0.06, 0.08]);
+    },
+    // 洗車の 薬の 棚(壁につく・3段・色とりどりの ボトル)
+    cr_soapshelf(K, P, o) {
+      const w = o.w || 2.4, d = 0.4, F = K.body('cr_soapshelf', { stick: true, snd: 'metal' });
+      P.b(F, 0, 0, 0.02, w, 1.9, 0.04, 'metal', 0x6a7078, [w / 4, 0.5, 0.04]);
+      for (const sx of [-1, 1]) P.b(F, sx * (w / 2 - 0.02), 0, d / 2, 0.04, 1.9, d, 'metal', 0x8a9098, [0.04, 0.5, d / 2]);
+      const cols = [0x3fb8ff, 0xffd040, 0xff5a8a, 0x40d090, 0xff8a30, 0xb070ff];
+      [0.0, 0.62, 1.24].forEach((y, r) => {
+        P.b(F, 0, y + 0.1, d / 2, w - 0.06, 0.04, d - 0.04, 'metal', 0xa8aeb6, [w / 4, 0.04, d / 2]);
+        const n = Math.round((w - 0.1) / 0.24);
+        for (let i = 0; i < n; i++) { const B = K.body('bottle', { snd: 'bottle_break' }), x = -w / 2 + 0.05 + (i + 0.5) * (w - 0.1) / n, c = cols[(i + r * 2) % cols.length], t = (i + r) % 2; P.b(B, x, y + 0.14, d / 2, 0.14, t ? 0.32 : 0.24, 0.1, 'bottle', c, 1); P.b(B, x, y + 0.14 + (t ? 0.32 : 0.24), d / 2, 0.05, 0.07, 0.05, 'plastic', 0xf0ece2, 1); }
+      });
+    },
+    // バケツと スポンジの カート
+    cr_buckets(K, P, o) {
+      const C = K.body('cr_bcart', { snd: 'metal' });
+      P.b(C, 0, 0.1, 0, 1.0, 0.04, 0.55, 'metal', 0x8a9098, [0.25, 0.04, 0.275]);
+      for (const [x, z] of [[-0.46, -0.24], [0.46, -0.24], [-0.46, 0.24], [0.46, 0.24]]) P.b(C, x, 0, z, 0.06, 0.1, 0.06, 'rubber', 0x1a1a1c, 1);
+      for (let k = 0; k < 3; k++) { const B = K.body('cr_bucket', { snd: 'plastic' }), x = -0.3 + k * 0.3; for (let j = 0; j < 3 - k % 2; j++) P.b(B, x, 0.14 + j * 0.12, 0, 0.26, 0.12, 0.26, 'plastic', [0xff8a30, 0x3fb8ff, 0xffd040][(k + j) % 3], [0.13, 0.12, 0.13]); }
+      const S = K.body('cr_sponge', { snd: 'soft' }); for (let j = 0; j < 4; j++) P.b(S, 0.36, 0.5 + j * 0.06, 0.15, 0.16, 0.06, 0.1, 'fabric', j % 2 ? 0xffd040 : 0x40d090, 1);
+    },
+    // 高圧の 洗う機械(黄色い箱・ホースの 巻き・ノズル)
+    cr_washer(K, P, o) {
+      const M = K.body('cr_washer', { snd: 'metal' });
+      P.b(M, 0, 0, 0, 0.7, 1.1, 0.5, 'paint', 0xe0b020, [0.35, 0.275, 0.25]);
+      P.b(M, 0, 0.75, 0.255, 0.4, 0.22, 0.012, 'screen', 0x40ff7a, 1);
+      for (let i = 0; i < 3; i++) P.b(M, -0.18 + i * 0.18, 0.5, 0.26, 0.1, 0.1, 0.03, 'plastic', [0xd83a3a, 0x3a8ad8, 0x1a1a1c][i], 1);
+      dskV(P, M, 0.4, 0.6, 0, 0.28, 0.1, 'rubber', 0x1a1a1c);   // 横に 巻いた ホース
+      P.b(M, 0.46, 0.55, 0, 0.06, 0.1, 0.06, 'metal', 0x6a6e74, 1);
+    },
+    // ===== カー用品の 売り場(エリア5) =====
+    // オイル缶の ピラミッド(木の台の上に 5段・1缶ずつ 落ちる)
+    cr_canpyr(K, P, o) {
+      const Pl = K.body('cr_pallet', { cnt: false }); P.b(Pl, 0, 0, 0, 1.4, 0.14, 1.4, 'wood', 0x8a6a40, [0.35, 0.14, 0.35]);
+      const cols = [0xd83a2a, 0x1f5fb0, 0xe0b020, 0x2a8a4a, 0x1a1a1c];
+      let y = 0.14;
+      [5, 4, 3, 2, 1].forEach((m, k) => {
+        for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) {
+          const C = K.body('cr_can', { snd: 'metal' }), x = (i - (m - 1) / 2) * 0.26, z = (j - (m - 1) / 2) * 0.26, c = cols[(i + j + k) % cols.length];
+          P.b(C, x, y, z, 0.24, 0.3, 0.24, 'paint', c, 1);
+          P.b(C, x, y + 0.1, z + 0.121, 0.18, 0.1, 0.004, 'paper', 0xf0ece2, 1);
+        }
+        y += 0.3;
+      });
+    },
+    // ホイールの 壁(銀の ホイールを 3×3。黒い ゴムの わく・まん中の 金具)
+    cr_wheelwall(K, P, o) {
+      const F = K.body('cr_wwall', { stick: true, snd: 'metal' }), w = 2.7;
+      P.b(F, 0, 0, 0.02, w + 0.2, 2.7, 0.04, 'metal', 0x2a2c30, [0.48, 0.45, 0.04]);
+      const rims = [0xdde1e6, 0x2a2b2e, 0xd4a640, 0xc8ccd4, 0x8a2a2a];
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+        const W = K.body('cr_wwheel', { stick: true, snd: 'metal' }), x = (i - 1) * 0.9, cy = 0.45 + j * 0.9;
+        dskV(P, W, x, cy, 0.09, 0.4, 0.1, 'rubber', 0x1a1a1c);
+        dskV(P, W, x, cy, 0.15, 0.3, 0.04, 'chrome', rims[(i + j * 2) % rims.length]);
+        for (const [dx, dy] of [[0, 0.17], [0.16, 0.05], [-0.16, 0.05], [0.1, -0.14], [-0.1, -0.14]]) P.b(W, x + dx - 0.025, cy + dy - 0.06, 0.18, 0.05, 0.12, 0.02, 'chrome', 0xf0f2f6, 1);
+        P.b(W, x - 0.05, cy - 0.05, 0.19, 0.1, 0.1, 0.02, 'gold', 0xd4a640, 1);
+      }
+    },
+    // 部品の ガラスケース(低い・ガラスの 天板とまわり・中に 点火プラグ・ブレーキの 円盤・小さい 箱)
+    cr_pcase(K, P, o) {
+      const w = o.w || 1.6, d = 0.6, F = K.body('cr_pcase');
+      P.b(F, 0, 0, 0, w, 0.7, d, 'paint', 0x1a1a1c, [w / 4, 0.35, 0.3]);
+      const G = K.body('cr_pglass', { shatter: true, stick: true, snd: 'glass_big' }), y = 0.7, hg = 0.36;
+      P.b(G, 0, y, d / 2 - 0.01, w, hg, 0.02, 'glass', 0xe0f0f6, [0.16, 0.12, 0.02]);
+      P.b(G, 0, y, -d / 2 + 0.01, w, hg, 0.02, 'glass', 0xe0f0f6, [0.16, 0.12, 0.02]);
+      for (const sx of [-1, 1]) P.b(G, sx * (w / 2 - 0.01), y, 0, 0.02, hg, d - 0.04, 'glass', 0xe0f0f6, [0.02, 0.12, 0.14]);
+      P.b(G, 0, y + hg, 0, w, 0.02, d, 'glass', 0xe0f0f6, [0.16, 0.02, 0.15]);
+      for (let i = 0; i < 4; i++) { const D = K.body('cr_rotor', { snd: 'metal' }), x = -w / 2 + 0.22 + i * (w - 0.44) / 3; dsk(P, D, x, y, -0.05, 0.13, 0.04, 'chrome', i % 2 ? 0xc8ccd4 : 0xb8302a, 1); P.b(D, x, y + 0.04, -0.05, 0.08, 0.04, 0.08, 'metal', 0x4a4e54, 1); }
+      for (let i = 0; i < 5; i++) { const S = K.body('cr_plug', { snd: 'ceramic_break' }), x = -w / 2 + 0.2 + i * (w - 0.4) / 4; P.b(S, x, y, 0.18, 0.05, 0.12, 0.05, 'ceramic', 0xf0ece2, 1); P.b(S, x, y + 0.12, 0.18, 0.03, 0.05, 0.03, 'metal', 0x8a8c90, 1); }
+    },
   },
   areas: [
     // エリア1: 夕方の ショールーム。▼は まん中の 赤い車
@@ -644,7 +741,7 @@ export default {
       hint: '整備工場だ! エンジンと 部品台を こわせ',
       goal: { pct: 0.26, text: '整備工場を こわせ', target: 'エンジンと部品' },
       wall: { x: 0, z: -9.75, w: 6.8, h: 4.85, color: 0xdedcd8 },
-      room: { x0: -3.4, x1: 3.4, zf: -9.6, zb: -19.6, h: 5.0, wall: 0x8a9096, wallMat: 'concrete', baseColor: 0x2a2c30, skip: ['R'],
+      room: { x0: -3.4, x1: 3.4, zf: -9.6, zb: -19.6, h: 5.0, wall: 0x8a9096, wallMat: 'concrete', baseColor: 0x2a2c30, skip: ['R', 'B'],
         floor: { mat: 'concrete', colors: [0x8a8c8e, 0x828486], tile: 1.2 },
         windowsL: [[-17.8, -15.2], [-14.2, -11.6]], winY: [2.6, 4.4], glass: 0xc8d8e4,
         pillarX: [-3.0], pillarZ: [-12.6, -19.0], pillarMat: 'concrete', pillarColor: 0x9a9ca0, pillarSize: 0.4,
@@ -682,6 +779,39 @@ export default {
         ['cr_tires', 5.0, -11.0, 0, { n: 5 }], ['cr_tires', 5.7, -10.8, 0, { n: 4 }], ['cr_tires', 4.6, -18.4, 0, { n: 6 }],
         ['cr_tires', 10.7, -14.2, 0, { n: 6 }], ['cr_tires', 10.75, -15.0, 0, { n: 4 }],
         ['cr_drum', 7.45, -18.9, 0], ['cr_drum', 6.85, -18.9, 0, { color: 0x2a6a3a }],
+      ] },
+    // エリア4: ふり返ると 整備工場の 奥の壁が はじけて 洗車場。▼は 洗車機の門と 薬の棚
+    { time: 11, camera: { pos: [0, 1.75, -19.2], look: [0, 1.3, -26.2] }, moveTime: 2.0,
+      spot: { pos: [0, 4.6, -21.0], target: [0, 0.8, -24.0], power: 90, angle: 1.0 },
+      hint: '洗車場だ! ブラシの門を たおせ',
+      goal: { pct: 0.26, text: '洗車場を こわせ', target: '洗車機と 薬の棚' },
+      wall: { x: 0, z: -19.75, w: 6.8, h: 5.25, color: 0x8a9096, mat: 'concrete' },
+      room: { x0: -3.4, x1: 3.4, zf: -19.6, zb: -26.2, h: 5.0, wall: 0xd8e0e8, baseColor: 0x3a4048, skip: ['L'],
+        floor: { mat: 'marble', colors: [0x8a98a8, 0x7a8898], tile: 1.7 },
+        pillarX: [2.9], pillarZ: [-25.5], pillarMat: 'concrete', pillarColor: 0xc8d0d8, pillarSize: 0.4,
+        beamColor: 0xa8b0b8, ceilColor: 0xb8c0c8, lampX: [-1.4, 1.4], lampZ: [-22.0, -25.0], lampColor: 0xeef6ff },
+      items: [
+        ['cr_wash', 0, -22.6, 0, { w: 3.2, target: 0.3 }],
+        ['cr_soapshelf', 0, -26.2, 0, { w: 2.4, target: 0.3 }],
+        ['cr_buckets', -2.3, -21.6, 0], ['cr_washer', 2.3, -21.4, 3],
+        ['cr_tires', 2.6, -25.1, 0, { n: 4 }],
+        ['cr_drum', -2.7, -25.4, 0, { color: 0x2a8a4a }], ['cr_drum', -2.7, -24.7, 0],
+      ] },
+    // エリア5: 左を向くと カー用品の 売り場(さいご)。▼は オイル缶の ピラミッドと ホイールの壁
+    { time: 11, camera: { pos: [-2.9, 1.7, -22.8], look: [-11.0, 1.3, -22.8] }, moveTime: 2.0,
+      spot: { pos: [-5.0, 4.6, -22.8], target: [-8.0, 0.6, -22.8], power: 95, angle: 1.0 },
+      hint: 'カー用品の 売り場だ! 缶の山と ホイールを くずせ',
+      goal: { pct: 0.26, text: '売り場を こわせ', target: '缶の山と ホイールの壁' },
+      wall: { x: -3.55, z: -22.8, rot: 1, w: 6.4, h: 5.25, color: 0xd8e0e8 },
+      room: { x0: -11.0, x1: -3.4, zf: -19.6, zb: -26.2, h: 5.0, wall: 0xe8e2d8, baseColor: 0x3a3a3e, skip: ['R'], front: true,
+        floor: { mat: 'marble', colors: [0xe2e2e4, 0xc9cace], tile: 1.7 },
+        pillarX: [-10.4], pillarZ: [-25.5], pillarColor: 0xf0efec, pillarMat: 'plaster', pillarSize: 0.42,
+        beamColor: 0xdedcd8, ceilColor: 0xf2f1ee, lampX: [-5.6, -8.8], lampZ: [-22.8], lampColor: 0xfff8ec },
+      items: [
+        ['cr_canpyr', -6.4, -22.8, 0, { target: 0.3 }],
+        ['cr_wheelwall', -11.0, -22.8, 1, { y: 0.3, target: 0.3 }],
+        ['cr_pcase', -9.2, -20.6, 0, { w: 1.4 }],
+        ['cr_tires', -9.4, -24.6, 0, { n: 5 }], ['cr_tires', -8.6, -25.3, 0, { n: 3 }],
       ] },
   ],
 };
