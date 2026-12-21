@@ -236,13 +236,14 @@ export default {
     },
     // ---- 金庫室の 小物(採点8回目: 物が少ない・手前が空の床) ----
     // 金貨の 木箱(ふたが開いて 金貨が山に)
+    // 採点10回目: 弾が届くかけらが少ないので 数えない物にした
     of_coinCrate(K, P) {
-      const C = K.body('of_crate', { snd: 'wood' });
+      const C = K.body('of_crate', { snd: 'wood', cnt: false });
       P.b(C, 0, 0, 0, 0.8, 0.4, 0.55, 'wood', 0x8a6236, [0.4, 0.2, 0.275]);
       for (let i = 0; i < 3; i++) P.b(C, 0, 0.06 + i * 0.12, 0.27, 0.82, 0.05, 0.03, 'wood', 0x6a4a28, [0.41, 0.05, 0.03]);   // 前の板の すじ
       for (const s of [-1, 1]) P.b(C, s * 0.39, 0, 0.27, 0.05, 0.4, 0.04, 'metal', 0x3a3c40, [0.05, 0.2, 0.04]);   // 角の 鉄の金具
       P.b(C, 0, 0.38, -0.3, 0.8, 0.4, 0.04, 'wood', 0x7a5530, [0.4, 0.2, 0.04]);   // 開いた ふた(うしろに 立つ)
-      const G = K.body('of_coins', { snd: 'gold_clang' });
+      const G = K.body('of_coins', { snd: 'gold_clang', cnt: false });
       for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const h = 0.03 + ((i * 7 + j * 3) % 4) * 0.025; P.b(G, -0.31 + i * 0.124, 0.38, -0.19 + j * 0.124, 0.12, h, 0.12, 'gold', (i + j) % 3 ? 0xd4a640 : 0xe8c060, 1); }
     },
     // 帆布の お金の ふくろ(口を ひもで しばる)
@@ -355,7 +356,7 @@ export default {
         ['of_plant', -3.3, -9.95, 0], ['of_plant', 3.3, -15.7, 0], ['of_trophy', 3.55, -10.1, 3],
       ] },
     // ---- エリア3: サーバー室(右の壁の向こう)----
-    { time: 11, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
+    { time: 14, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
       spot: { pos: [8, 3.0, -12.8], target: [8.5, 0, -12.8], power: 55 },
       hint: 'サーバー室! 光る棚を こわせ',
       goal: { pct: 0.22, text: 'サーバー室を こわせ', target: 'サーバー' },
@@ -373,7 +374,7 @@ export default {
         ['boxes', 6.2, -15.6, 3, { n: 3 }], ['of_floorvent', 7.6, -12.8, 0],
       ] },
     // ---- エリア4: 会議室(サーバー室の奥の壁の向こう)----
-    { time: 15, camera: { pos: [8, 1.62, -16.1], look: [8, 1.0, -23.6] }, moveTime: 1.8,
+    { time: 17, camera: { pos: [8, 1.62, -16.1], look: [8, 1.0, -23.6] }, moveTime: 1.8,
       spot: { pos: [8, 3.0, -19.0], target: [8, 0, -21.2], power: 60 },
       hint: '会議室だ! ガラスと 大画面を こわせ',
       goal: { text: '会議室を こわせ', target: '大画面と会議机' },
@@ -399,7 +400,7 @@ export default {
         ['cabinet', 11.66, -19.6, 3, { free: true }], ['cabinet', 11.66, -20.2, 3, { free: true, color: 0x7f817c }], ['cabinet', 11.66, -20.8, 3, { free: true }],
       ] },
     // ---- エリア5: 金庫室(左の壁の向こう・さいご)----
-    { time: 18, camera: { pos: [6.3, 1.62, -20.0], look: [-4, 1.5, -20.0] }, moveTime: 1.9,
+    { time: 20, camera: { pos: [6.3, 1.62, -20.0], look: [-4, 1.5, -20.0] }, moveTime: 1.9,
       spot: { pos: [0.5, 3.0, -20.0], target: [-2.2, 0, -20.0], power: 70 },
       hint: '金庫室だ! 大きな扉と 金の山を こわせ',
       goal: { text: '金庫室を こわせ', target: '金庫の扉と金の山' },
