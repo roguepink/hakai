@@ -709,7 +709,7 @@ export default {
   },
   areas: [
     // ---- エリア1: バー(カウンターと 酒びんの棚)----
-    { time: 24,
+    { time: 27,
       goal: { text: 'バーを こわせ', target: '酒びんの棚' },
       room: { x0: -3.2, x1: 3.2, zf: 0.25, zb: -8.2, h: 3.4, wall: 0x4a2226, wallMat: 'plaster', baseColor: 0x1a100c, skip: ['L'],
         floor: { mat: 'wood', colors: [0x3e2a1c, 0x4a3222, 0x35241a], tile: 0.6 },
@@ -743,7 +743,7 @@ export default {
         ['bar_booth', 2.75, -3.3, 3, { w: 1.2, color: 0x2a3a30, free: true }],
       ] },
     // ---- エリア2: 酒蔵(左の壁の向こう。レンガの壁・石の床・大だる)----
-    { time: 15, camera: { pos: [-2.3, 1.62, -3.6], look: [-11, 1.25, -3.6] }, moveTime: 1.8,
+    { time: 19, camera: { pos: [-2.3, 1.62, -3.6], look: [-11, 1.25, -3.6] }, moveTime: 1.8,
       spot: { pos: [-5.2, 2.5, -3.6], target: [-10.2, 0.9, -3.6], power: 70 },
       hint: '酒蔵だ! 大だるを こわせ',
       goal: { text: '酒蔵を こわせ', target: '大だる' },
@@ -774,7 +774,7 @@ export default {
         ['bar_lantern', -6.3, -2.1, 0, { top: 3.2, len: 0.8, free: true }], ['bar_lantern', -6.3, -5.1, 0, { top: 3.2, len: 0.8, free: true }],
       ] },
     // ---- エリア3: カラオケ個室(ふり返った うしろ)----
-    { time: 16, camera: { pos: [0, 1.62, -1.5], look: [0, 1.3, 6] }, moveTime: 2.0,
+    { time: 19, camera: { pos: [0, 1.62, -1.5], look: [0, 1.3, 6] }, moveTime: 2.0,
       spot: { pos: [0, 2.7, 1.5], target: [0, 0.6, 4.6], power: 65 },
       hint: 'カラオケだ! 画面と 機械を こわせ',
       goal: { text: 'カラオケを こわせ', target: '画面と機械' },
@@ -803,7 +803,7 @@ export default {
         ['bar_krail', 0, 4.4, 0, { w: 3.2, top: 3.0, free: true }],   // 細くて高い所の 手すりは 数えない
       ] },
     // ---- エリア4: ビリヤードとダーツ(カラオケの 右の壁の向こう)----
-    { time: 24, camera: { pos: [1.7, 1.62, 3.05], look: [10.4, 1.3, 3.05] }, moveTime: 1.9,
+    { time: 27, camera: { pos: [1.7, 1.62, 3.05], look: [10.4, 1.3, 3.05] }, moveTime: 1.9,
       spot: { pos: [5.5, 2.8, 3.05], target: [8.5, 0.5, 3.05], power: 145 },
       hint: 'ビリヤード場だ! 台と ジュークボックスを こわせ',
       goal: { text: 'ビリヤード場を こわせ', target: 'ビリヤード台とジュークボックス' },
@@ -830,7 +830,7 @@ export default {
         ['bar_ballCart', 9.85, 1.75, 3], ['bar_sideTable', 9.85, 4.4, 0],
       ] },
     // ---- エリア5: 蒸留所(ふり返った うしろ・さいご)----
-    { time: 21, camera: { pos: [6.75, 1.62, 0.62], look: [6.75, 1.4, -8.2] }, moveTime: 2.0,
+    { time: 27, camera: { pos: [6.75, 1.62, 0.62], look: [6.75, 1.4, -8.2] }, moveTime: 2.0,
       spot: { pos: [6.75, 3.3, -2.5], target: [6.5, 0.5, -5.5], power: 120 },
       hint: '蒸留所だ! 銅の 大がまを こわせ',
       goal: { text: '蒸留所を こわせ', target: '銅の大がま' },
