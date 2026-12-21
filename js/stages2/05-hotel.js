@@ -682,8 +682,8 @@ export default {
   },
   areas: [
     // ---- エリア1: ロビー ----
-    { time: 40,
-      goal: { text: 'ロビーを こわせ', target: 'シャンデリアと噴水' },
+    { time: 33,   // 採点11回目: 数える物を へらしたので 40→33秒
+      goal: { text: 'ロビーを こわせ', target: 'シャンデリアと噴水', items: 0.75 },   // 採点11回目: slow で 25〜33秒と 長いので 8個中 6個で 次へ
       room: { x0: -4, x1: 4, zf: 0.5, zb: -13, h: 5.0, wall: 0xd8ccb8, wallMat: 'marble', baseColor: 0x2a2220, skip: ['L'],
         windowsB: [[-3.5, -0.45], [0.45, 3.5]], winY: [0.2, 4.4], glass: 0xc8dce8,
         floor: { mat: 'marble', colors: [0xece4d6, 0x2a2624], tile: 0.75 },
@@ -694,9 +694,9 @@ export default {
         ['ht_floor', 0, 0, 0, { px: [-1.9, 1.9], pz: [-3.5, -8.6], top: 4.65, free: true }],
         ['ht_coffer', 0, 0, 0, { y: 4.9, js: [-1.3, -4.3, -5.8, -8.8, -10.3], free: true }],
         // まん中: 噴水の台と その上のシャンデリア
-        ['ht_fountain', 0, -7.3, 0, { target: 0.25 }],
+        ['ht_fountain', 0, -7.3, 0, { target: 0.2 }],   // 採点11回目: slow で さいごに のこりやすいので 0.25→0.2
         ['ht_chandelier', 0, -7.3, 0, { top: 4.9, target: 0.35 }],
-        ['ht_chandelier', 0, -2.8, 0, { top: 4.9, chain: 0.2, rings: [0.7, 0.45] }], ['ht_chandelier', 0, -11.8, 0, { top: 4.9, chain: 0.55, rings: [0.7, 0.5, 0.3], free: true }],
+        ['ht_chandelier', 0, -2.8, 0, { top: 4.9, chain: 0.2, rings: [0.7, 0.45], free: true }], ['ht_chandelier', 0, -11.8, 0, { top: 4.9, chain: 0.55, rings: [0.7, 0.5, 0.3], free: true }],
         ['ht_portal', 0, -10.7, 0, { hw: 1.4, h: 3.2 }],
         // つきあたり: 回転ドア(ガラスの壁の前)
         ['ht_revolving', 0, -11.75, 0, { free: true }],
@@ -705,16 +705,16 @@ export default {
         ['ht_sofa', -2.9, -5.6, 1, { w: 2.0, color: 0x2a3a5a }], ['ht_coffee', -1.9, -5.6, 1, { w: 1.0, free: true }],
         ['ht_sofa', -2.6, -10.0, 1, { w: 2.0, free: true }], ['ht_coffee', -1.6, -10.0, 1, { w: 1.1, free: true }], ['ht_sofa', -0.75, -10.0, 3, { w: 1.4, color: 0x2a3a5a, free: true }],
         // 大きな花びん(手前と柱の間)・荷物のカート
-        ['ht_bigvase', -1.15, -3.0, 0, { c: 0xe8e2d4 }], ['ht_bigvase', 1.15, -3.0, 0, { c: 0x2a4a7a }],
+        ['ht_bigvase', -1.15, -3.0, 0, { c: 0xe8e2d4, free: true }], ['ht_bigvase', 1.15, -3.0, 0, { c: 0x2a4a7a, free: true }],   // 手前で 小さく 当てにくいので 数えない
         ['ht_planter', -1.2, -4.15, 0], ['ht_planter', 1.2, -4.35, 0, { c: 0x2a2624 }],
         ['ht_floorlamp', -3.55, -8.7, 0, { free: true }], ['ht_floorlamp', -3.55, -11.3, 0, { free: true }],
         ['ht_bigvase', -1.75, -11.7, 0, { c: 0x2a4a3a, free: true }],
-        ['ht_cart', 1.45, -5.4, 0],
+        ['ht_cart', 1.45, -5.4, 0, { free: true }],   // 採点11回目: 手前の シャンデリアと カートは 弾が とどきにくいので 数えない
         // 赤いじゅうたんの両側の ロープの柵
         ['ht_stanchions', -0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4, free: true }], ['ht_stanchions', 0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4, free: true }],
       ] },
     // ---- エリア2: 宴会場(左の壁が はじけて 左を向く) ----
-    { time: 13, camera: { pos: [-5.6, 1.7, -6.25], look: [-15.5, 1.4, -6.25] }, moveTime: 2.0,
+    { time: 17, camera: { pos: [-5.6, 1.7, -6.25], look: [-15.5, 1.4, -6.25] }, moveTime: 2.0,
       spot: { pos: [-5.0, 4.6, -6.25], target: [-12.5, 0.8, -6.25], power: 70 },
       hint: '宴会場だ! ケーキと グラスの塔を こわせ',
       goal: { text: '宴会場を こわせ', target: 'ケーキとグラスの塔' },
@@ -733,11 +733,13 @@ export default {
         ['ht_chandelier', -10.6, -5.8, 0, { top: 4.9, chain: 0.7, rings: [1.0, 0.75, 0.5, 0.3] }],
         // 数える物を足す(すぐ終わらないように): 手前に 給仕のワゴンと 贈り物の山・まん中に 氷のバケツ・ステージの前に 花の台2つ
         ['ht_wagon', -8.75, -5.4, 1], ['ht_gifts', -8.6, -7.05, 1], ['ht_iceBucket', -9.6, -6.35, 1],
-        ['ht_iceBucket', -9.0, -3.9, 1],   // 採点10回目: 速い人で 4.8秒だったので 氷のバケツを もう1つ
+        ['ht_iceBucket', -11.6, -5.35, 1],   // 採点10回目: 速い人で 4.8秒だったので 氷のバケツを もう1つ(11回目: 数えられて いなかったので ステージ寄りへ)
+        ['ht_gifts', -11.5, -6.25, 1], ['ht_flowerStand', -8.2, -6.25, 0, { fl: [0xffffff, 0xf4c8d4, 0xf8e0a8] }],   // 採点11回目: 速い人で 3.7秒だったので まん中に 数える物を 4つ
+        ['ht_iceBucket', -11.6, -7.15, 1], ['ht_wagon', -11.9, -4.3, 1],
         ['ht_bench', -13.05, -6.25, 1], ['ht_flowerStand', -12.6, -5.6, 0], ['ht_flowerStand', -12.6, -6.9, 0, { fl: [0xffffff, 0xf8e0a8, 0xd8e8ff, 0xf4c8d4] }],
       ] },
     // ---- エリア3: ホテルのバー(右を向く) ----
-    { time: 17, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
+    { time: 20, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
       spot: { pos: [-9.75, 3.3, 1.0], target: [-9.75, 1.0, 5.0], power: 140,
         points: [{ pos: [-9.75, 2.9, 4.4], color: '#ffd8a8', power: 22, distance: 10 }] },   // バーは 暗いので 明るく(こわれる様子が 見えるように)
       hint: 'バーだ! 光るボトルの塔を こわせ',
@@ -760,7 +762,7 @@ export default {
         ['ht_coffee', -9.85, 1.6, 0, { w: 1.1 }], ['ht_iceBucket', -8.75, 1.9, 0], ['ht_bigvase', -11.0, 1.75, 0, { c: 0x2a1a3a }],
       ] },
     // ---- エリア4: 屋内プール(バーの 左の壁の向こう)----
-    { time: 17, camera: { pos: [-6.0, 1.66, 4.65], look: [4.0, 1.1, 4.65] }, moveTime: 2.0,
+    { time: 20, camera: { pos: [-6.0, 1.66, 4.65], look: [4.0, 1.1, 4.65] }, moveTime: 2.0,
       spot: { pos: [-0.5, 3.6, 4.65], target: [2.4, 0.3, 4.65], power: 90,
         points: [{ pos: [0.5, 3.0, 4.65], color: '#bfeaff', power: 14, distance: 10 }] },
       hint: 'プールだ! すべり台を こわせ',
@@ -785,7 +787,7 @@ export default {
         ['ht_lounger', -0.5, 7.3, 1, { c: 0xe84a3a }], ['ht_lounger', -0.5, 2.05, 1, { c: 0x3a8ad8, free: true }],
       ] },
     // ---- エリア5: スイートルーム(プールの 奥の壁の向こう・さいご)----
-    { time: 20, camera: { pos: [1.6, 1.66, 4.65], look: [12, 1.25, 4.65] }, moveTime: 2.0,
+    { time: 24, camera: { pos: [1.6, 1.66, 4.65], look: [12, 1.25, 4.65] }, moveTime: 2.0,
       spot: { pos: [7.5, 3.6, 4.65], target: [10.0, 0.4, 4.65], power: 90,
         points: [{ pos: [8.5, 3.0, 4.65], color: '#ffd8a8', power: 14, distance: 10 }] },
       hint: 'スイートルームだ! ベッドと バスタブを こわせ',
