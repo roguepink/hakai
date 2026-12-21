@@ -34,7 +34,7 @@ const PROF = {
 
 export default {
   id: 'v2-museum', no: 6,
-  title: '美術館', sub: 'ガラスの ケースごと',
+  title: '美術館', sub: '現代美術 → 古代 → 恐竜 → ガラス工芸 → 大ホール',
   color: '#4a4a5a', hp: 1.3, backdrop: 'day',
   dust: { lift: 0.7, alpha: 0.55 },   // 煙は 薄く 明るい色(白い美術館で 黒いかたまりに 見えないように)
   starTime: 15,
@@ -346,7 +346,7 @@ export default {
       P.b(S, 0, y, 0, 1.4, 0.2, d, 'concrete', 0xe8e4dc, [0.35, 0.2, 0.5]);
       P.b(S, -0.7075, y + 0.02, 0, 0.015, 0.14, d, 'metal', 0x8a8c90, [0.015, 0.14, 0.5]);
       const G = K.body('balcony-glass', { shatter: true, stick: true, snd: 'glass_big' });
-      P.b(G, -0.66, y + 0.2, 0, 0.022, 0.95, d - 0.1, 'glass', 0xd8ecf4, [0.2, 0.19, 0.022]);
+      P.b(G, -0.66, y + 0.2, 0, 0.022, 0.95, d - 0.1, 'glass', 0xd8ecf4, [0.022, 0.19, 0.2]);
       const R = K.body('handrail', { stick: true, snd: 'metal' });
       P.b(R, -0.66, y + 1.15, 0, 0.07, 0.05, d, 'chrome', 0xc9ccd0, [0.07, 0.05, 0.5]);
       for (let i = 0; i <= 5; i++) P.b(R, -0.66, y + 0.2, -d / 2 + 0.05 + i * (d - 0.1) / 5, 0.05, 0.95, 0.05, 'chrome', 0xc9ccd0, [0.05, 0.32, 0.05]);
@@ -420,15 +420,17 @@ export default {
       if (!big) P.b(A, 0, y1 - 0.05 - gap * 2 + 0.05, 0, 0.36, gap - 0.05, 0.36, 'lamp', 0xfff0d0, [0.18, 0.15, 0.18]);   // まん中の 光る芯
       rs.forEach((r, k) => {
         const y = y1 - k * gap - 0.05;
-        if (big) {   // 大シャンデリア: 金の 四角い輪+十字。ふちに すきとおった しずくと ろうそく
+        if (big) {   // 大シャンデリア: 金の 四角い輪+十字。ふちに ガラスの玉の すだれ(長さを 変えて 下へ ふくらむ)・ろうそく
           const GD = 0xd4a640;
           for (const s of [-1, 1]) { P.b(A, 0, y, s * r, 2 * r + 0.05, 0.05, 0.05, 'gold', GD, [0.3, 0.05, 0.05]); P.b(A, s * r, y, 0, 0.05, 0.05, 2 * r, 'gold', GD, [0.05, 0.05, 0.3]); }
           P.b(A, 0, y, 0, 2 * r, 0.05, 0.05, 'gold', GD, [0.3, 0.05, 0.05]); P.b(A, 0, y, 0, 0.05, 0.05, 2 * r, 'gold', GD, [0.05, 0.05, 0.3]);
-          const m = Math.max(2, Math.round(2 * r / 0.3));
+          const m = Math.max(3, Math.round(2 * r / 0.17));
           for (let i = 0; i <= m; i++) for (const s of [-1, 1]) for (const ax of [0, 1]) {
             if (ax === 1 && (i === 0 || i === m)) continue;   // 角は 1回だけ
-            const u = -r + i * 2 * r / m, x = ax ? s * r : u, z = ax ? u : s * r, c = (i + k) % 3;
-            P.b(A, x, y - 0.3 + 0.02, z, 0.06, 0.3, 0.06, c ? 'glass' : 'bottle', c ? 0xf4f8ff : 0xfff0c8, 1);
+            const u = -r + i * 2 * r / m, x = ax ? s * r : u, z = ax ? u : s * r, c = (i + k) % 4;
+            const L = 0.16 + ((i * 7 + k * 3) % 5) * 0.05 + (Math.abs(u) < r * 0.5 ? 0.08 : 0);   // まん中ほど 長く さがる
+            P.b(A, x, y - L + 0.02, z, 0.018, L, 0.018, 'chrome', 0xe8e0c8, 1);   // 細い 糸
+            P.b(A, x, y - L - 0.07, z, 0.09, 0.09, 0.09, c === 3 ? 'bottle' : 'glass', c === 3 ? 0xfff0c8 : 0xf4f8ff, 1);   // ガラスの玉
             if (i % 3 === 0) P.b(A, x, y + 0.04, z, 0.05, 0.12, 0.05, 'lamp', 0xfff0c8, 1);
           }
           return;
@@ -449,7 +451,76 @@ export default {
       P.b(B, 0, h, 0, 0.64, 0.04, 0.64, 'led', 0xfff2d8, [0.32, 0.04, 0.32]);
       vase(K, P, 0, h + 0.04, 0, PROF[o.v || 'bowl'].map(([r, hh]) => [r * (o.s || 1.6), hh * (o.s || 1.6)]), o.color || 0x2a8ad8, { rows: [2], color: o.band || 0xf0d040 }, true, 'bottle');
     },
+    // 天井から さげた 小さな 色ガラスの ランプ(細い棒+色ガラスの かさ+光る 玉)
+    mu_gpend(K, P, o) {
+      const L = K.body('gpend', { stick: true, lamp: true, snd: 'glass_fine', landSnd: 'glass_small' }), top = o.top || 4.6, len = o.len || 1.3, c = o.color || 0xe0482a;
+      P.b(L, 0, top - len, 0, 0.025, len, 0.025, 'chrome', 0xc9ccd0, [0.025, len / 2, 0.025]);
+      P.b(L, 0, top - len - 0.06, 0, 0.16, 0.08, 0.16, 'bottle', c, 1);
+      P.b(L, 0, top - len - 0.2, 0, 0.3, 0.15, 0.3, 'bottle', c, 1);
+      P.b(L, 0, top - len - 0.27, 0, 0.12, 0.08, 0.12, 'lamp', 0xfff0d0, 1);
+    },
+    // 低い 展示台(紺の台・光る ふち・ガラスの 文鎮を 5つ 並べる)。画面の手前の床を うめる
+    mu_glow(K, P, o) {
+      const w = o.w || 1.8, d = 0.7, h = 0.34;
+      const B = K.body('glow-plinth', { snd: 'wood' });
+      P.b(B, 0, 0, 0, w, h, d, 'plaster', 0x2a3248, [w / 4, h, d / 2]);
+      P.b(B, 0, h, 0, w + 0.04, 0.03, d + 0.04, 'wood', 0x3a2a22, [w / 4, 0.03, d / 2]);
+      P.b(B, 0, h - 0.06, d / 2 + 0.005, w - 0.1, 0.03, 0.02, 'led', 0x9ad8ff, [w / 4, 0.03, 0.02]);
+      const pal = [0x2a8ad8, 0xe0482a, 0x30b880, 0xf0d040, 0x9a3ad0];
+      for (let i = 0; i < 5; i++) {
+        const V = K.body('paperweight', { snd: 'glass_fine' }), x = -w / 2 + (i + 0.5) * w / 5, zz = i % 2 ? 0.12 : -0.1, s = 0.16 + (i % 3) * 0.04;
+        P.b(V, x, h + 0.03, zz, s, s * 0.7, s, 'bottle', pal[i], 1);
+        P.b(V, x, h + 0.03 + s * 0.7, zz, s * 0.6, s * 0.3, s * 0.6, 'bottle', pal[(i + 2) % 5], 1);
+      }
+    },
+    // 壁の 色ガラスの 大皿(まるい 皿を 横の帯4本で。まん中に ちがう色の 玉)。当たると まるごと 割れる
+    mu_gplate(K, P, o) {
+      const r = o.r || 0.42, c = o.color || 0x2a8ad8;
+      const F = K.body('gplate-hook', { stick: true, snd: 'metal' });
+      P.b(F, 0, r - 0.04, -0.03, 0.12, 0.08, 0.04, 'chrome', 0xc9ccd0, 1);
+      const G = K.body('gplate', { shatter: true, stick: true, snd: 'glass_big' });
+      for (const [yc, hw] of [[-0.75, 0.62], [-0.25, 0.97], [0.25, 0.97], [0.75, 0.62]]) P.b(G, 0, yc * r - 0.25 * r, 0, 2 * r * hw, 0.5 * r + 0.004, 0.03, 'bottle', c, [r * hw, 0.5 * r, 0.03]);
+      P.b(G, 0, -0.25 * r, 0.02, 0.5 * r, 0.5 * r, 0.02, 'bottle', o.band || 0xf0d040, 1);
+    },
     // ===== 入口の大ホール(エリア5) =====
+    // 壁の 金の 燭台(光る ろうそく2本)
+    mu_sconce(K, P, o) {
+      const L = K.body('sconce', { stick: true, lamp: true, snd: 'gold_clang' });
+      P.b(L, 0, 0, 0.02, 0.14, 0.3, 0.04, 'gold', 0xd4a640, 1);
+      P.b(L, 0, 0.08, 0.1, 0.36, 0.04, 0.16, 'gold', 0xd4a640, [0.18, 0.04, 0.16]);
+      for (const x of [-0.15, 0.15]) { P.b(L, x, 0.12, 0.14, 0.05, 0.16, 0.05, 'plaster', 0xf6f0e0, 1); P.b(L, x, 0.28, 0.14, 0.05, 0.07, 0.05, 'lamp', 0xffe0a0, 1); }
+    },
+    // 順路の 案内板(黒い 足・白い板・金の 矢印)
+    mu_stand(K, P, o) {
+      const S = K.body('guide-stand', { snd: 'metal' });
+      P.b(S, 0, 0, 0, 0.4, 0.03, 0.3, 'metal', 0x2a2b2e, 1);
+      P.b(S, 0, 0.03, 0, 0.04, 1.1, 0.04, 'metal', 0x2a2b2e, [0.04, 0.37, 0.04]);
+      P.b(S, 0, 1.13, 0, 0.6, 0.42, 0.04, 'plastic', 0xf4f2ec, [0.3, 0.21, 0.04]);
+      P.b(S, -0.08, 1.3, -0.025, 0.3, 0.05, 0.01, 'gold', 0xd4a640, 1);
+      P.b(S, 0.1, 1.26, -0.025, 0.08, 0.13, 0.01, 'gold', 0xd4a640, 1);
+      P.b(S, 0, 1.18, -0.025, 0.42, 0.02, 0.01, 'paper', 0x5a5a5a, 1);
+    },
+    // 募金の ガラスの箱(木の台の上)
+    mu_donate(K, P, o) {
+      const B = K.body('donate-stand', { snd: 'wood' });
+      P.b(B, 0, 0, 0, 0.36, 0.9, 0.36, 'wood', 0x5a3a26, [0.18, 0.3, 0.18]);
+      P.b(B, 0, 0.9, 0, 0.4, 0.03, 0.4, 'marble', 0xe8e2d6, 1);
+      const G = K.body('donate-glass', { shatter: true, stick: true, snd: 'glass_small' });
+      P.b(G, 0, 0.93, 0, 0.32, 0.36, 0.32, 'glass', 0xe8f4fa, [0.16, 0.18, 0.16]);
+      const C = K.body('coins', { snd: 'gold_clang' });
+      P.b(C, 0, 0.94, 0, 0.26, 0.08, 0.26, 'gold', 0xd4a640, [0.13, 0.08, 0.13]);
+      P.b(C, -0.03, 1.02, 0.02, 0.1, 0.03, 0.06, 'paper', 0x9ac0a0, 1);
+    },
+    // かさ立て(銀の 筒+色の かさ 3本)
+    mu_umbrella(K, P, o) {
+      const B = K.body('umbrella-stand', { snd: 'metal' });
+      P.b(B, 0, 0, 0, 0.34, 0.5, 0.34, 'chrome', 0xb8bcc0, [0.17, 0.25, 0.17]);
+      [[0x24478a, -0.07, 0.04], [0xb8302a, 0.06, -0.05], [0x2a2b2e, 0.02, 0.08]].forEach(([c, x, z], i) => {
+        const U = K.body('umbrella', { snd: 'soft' });
+        P.b(U, x, 0.5, z, 0.07, 0.36 + i * 0.05, 0.07, 'fabric', c, 1);
+        P.b(U, x, 0.86 + i * 0.05, z, 0.025, 0.12, 0.025, 'wood', 0x6a4a30, 1);
+      });
+    },
     // 金の大きな玉の彫刻(黒い大理石の台 → 細い首 → 玉)。首を 折ると 玉が 落ちる
     mu_gsphere(K, P, o) {
       const S = K.body('sphere-plinth'), R = o.r || 0.95;
@@ -458,10 +529,14 @@ export default {
       P.b(S, 0, 0.35, 0.86, 0.5, 0.08, 0.02, 'gold', 0xd4a640, 1);   // 名前の 金の札
       const N = K.body('sphere-neck', { snd: 'marble_crack' });
       P.b(N, 0, 0.6, 0, 0.36, 0.3, 0.36, 'marble', 0xe8e2d6, [0.18, 0.15, 0.18]);
-      const G = K.body('sphere', { snd: 'gold_clang', landSnd: 'heavy_land' }), c = 0.9 + R, sl = 0.16;
-      for (let y = 0.9; y < c + R - 0.04; y += sl) {
-        const ym = y + sl / 2, r = Math.sqrt(Math.max(0.03, R * R - (ym - c) * (ym - c)));
-        disk(K, P, G, 0, y, 0, Math.max(0.2, r), sl, 'paint', Math.round((y - 0.9) / sl) % 2 ? 0xf0c860 : 0xe4b850);
+      const G = K.body('sphere', { snd: 'gold_clang', landSnd: 'heavy_land' }), c = 0.9 + R, sl = 0.085;
+      for (let y = 0.9; y < c + R - 0.03; y += sl) {
+        const ym = y + sl / 2, r = Math.max(0.16, Math.sqrt(Math.max(0.02, R * R - (ym - c) * (ym - c)))), up = (ym - c) / R;
+        // 奥行き 5本の帯(まん中・内・外)。外の帯ほど 明るい金(光を うけた ふち)・上のほうも 少し 明るく
+        for (const [zc, bd, hw, col] of [[0, 0.4, 0.98, 0xe2b448], [0.4, 0.4, 0.9, 0xecc458], [-0.4, 0.4, 0.9, 0xecc458], [0.8, 0.4, 0.62, 0xf8dc80], [-0.8, 0.4, 0.62, 0xf8dc80]]) {
+          const w = 2 * r * hw, cl = up > 0.55 ? 0xfae6a0 : col;
+          P.b(G, 0, y, zc * r, w, sl, bd * r + 0.002, 'gold', cl, [w > 0.9 ? w / 2 : w, sl, bd * r + 0.002]);
+        }
       }
     },
     // おみやげの棚(木の棚4段・陶器のカップ・小さい花びん・絵はがきの束)
@@ -526,7 +601,7 @@ export default {
         ['mu_frame', 3.26, -8.2, 3, { y: 1.5, w: 1.2, h: 1.4, k: 1, gold: true, free: true }],
       ] },
     // ---- エリア2: 古代の部屋(奥の壁が はじける) ----
-    { time: 13, camera: { pos: [0, 1.62, -7.6], look: [0, 1.25, -19] }, moveTime: 2.0,
+    { time: 18, camera: { pos: [0, 1.62, -7.6], look: [0, 1.25, -19] }, moveTime: 2.0,
       spot: { pos: [0, 4.0, -9.8], target: [0, 0.8, -15.5], power: 70, angle: 0.9 },
       hint: '古代の部屋だ! 石の門と つぼを こわせ',
       goal: { text: '古代の部屋を こわせ', target: 'つぼのケースと 石の門' },
@@ -548,7 +623,7 @@ export default {
         ['mu_case', -2.7, -18.0, 1, { w: 1.2, d: 0.6, v: ['bowl', 'amph'], cols: [0x6a4a2a, 0xb0603a], bands: [0xe0c890], cloth: 0x3a2a1e, free: true }],
       ] },
     // ---- エリア3: 恐竜の部屋(右の壁が はじけて、上を見上げる) ----
-    { time: 15, camera: { pos: [2.0, 1.55, -13.6], look: [14, 5.0, -13.6] }, moveTime: 2.2,
+    { time: 20, camera: { pos: [2.0, 1.55, -13.6], look: [14, 5.0, -13.6] }, moveTime: 2.2,
       spot: { pos: [5.0, 7.6, -13.6], target: [11.0, 2.5, -13.6], power: 90, angle: 1.0 },
       hint: '恐竜の骨だ! 骨を ぜんぶ 落とせ',
       goal: { text: '恐竜の部屋を こわせ', target: '恐竜の骨' },
@@ -570,8 +645,8 @@ export default {
         ['mu_banner', 13.2, -16.7, 1, { top: 8.5, h: 3.2, w: 1.2, c: [0xb8702a, 0xe9e4d8], free: true }],
       ] },
     // ---- エリア4: ガラス工芸の部屋(古代の部屋の 左の壁が はじける) ----
-    { time: 11, camera: { pos: [-2.5, 1.62, -14.1], look: [-12.3, 1.55, -14.1] }, moveTime: 2.4,
-      spot: { pos: [-6.0, 4.3, -14.1], target: [-9.4, 0.5, -14.1], power: 80, angle: 1.0 },
+    { time: 14, camera: { pos: [-2.5, 1.62, -14.1], look: [-12.3, 1.55, -14.1] }, moveTime: 2.4,
+      spot: { pos: [-6.0, 4.3, -14.1], target: [-9.4, 0.5, -14.1], power: 110, angle: 1.05 },
       hint: 'ガラス工芸の部屋だ! 色ガラスを ぜんぶ 割れ',
       goal: { text: 'ガラスの部屋を こわせ', target: 'ガラスの シャンデリアと 塔' },
       wall: { x: -3.45, z: -14.1, rot: 1, w: 9.8, h: 4.65, color: 0xcdb894, mat: 'stone' },
@@ -584,10 +659,15 @@ export default {
         ['mu_gart', -8.4, -14.0, 0, { top: 4.5, target: 0.35 }],
         ['mu_gtower', -9.3, -16.0, 0, { target: 0.4 }],
         ['mu_case', -9.4, -12.2, 1, { w: 1.2, d: 0.7, hb: 0.85, hg: 0.7, v: ['bowl', 'tall', 'bottle'], mat: 'bottle', cols: [0x2a8ad8, 0xe0482a, 0x30b880], bands: [0xf0d040, 0xf0a030, 0x9a3ad0], cloth: 0x15181e }],
-        ['mu_gbowl', -6.3, -12.9, 0, { color: 0xf0a030, band: 0xe0482a }], ['mu_gbowl', -6.3, -15.3, 0, { v: 'jar', s: 1.4, color: 0x30c0a0, band: 0xf0d040 }],
+        ['mu_gbowl', -7.3, -12.6, 0, { color: 0xf0a030, band: 0xe0482a }], ['mu_gbowl', -7.3, -15.6, 0, { v: 'jar', s: 1.4, color: 0x30c0a0, band: 0xf0d040 }],
+        ['mu_glow', -5.4, -14.1, 1, { w: 1.6 }],
+        ['mu_gplate', -12.26, -10.75, 1, { y: 3.5, color: 0x2a8ad8, band: 0xf0d040 }], ['mu_gplate', -12.26, -12.8, 1, { y: 3.5, r: 0.36, color: 0xe0482a, band: 0x30b880 }],
+        ['mu_gplate', -12.26, -15.4, 1, { y: 3.5, r: 0.36, color: 0x30b880, band: 0xf0a030 }], ['mu_gplate', -12.26, -17.45, 1, { y: 3.5, color: 0x9a3ad0, band: 0xf0d040 }],
+        ['mu_gpend', -6.4, -12.6, 0, { top: 4.6, len: 1.0, color: 0x2a8ad8 }], ['mu_gpend', -6.4, -15.6, 0, { top: 4.6, len: 1.0, color: 0x30b880 }],
+        ['mu_gpend', -10.6, -14.1, 0, { top: 4.6, len: 0.9, color: 0xf0a030 }],
       ] },
     // ---- エリア5: 入口の大ホール(ふり返ると 手前の壁が はじける・さいご) ----
-    { time: 16, camera: { pos: [-7.8, 1.65, -10.0], look: [-7.8, 2.3, 1.2] }, moveTime: 2.2,
+    { time: 18, camera: { pos: [-7.8, 1.65, -10.0], look: [-7.8, 2.3, 1.2] }, moveTime: 2.2,
       spot: { pos: [-7.8, 4.9, -8.2], target: [-7.8, 0.8, -1.0], power: 90, angle: 1.0 },
       hint: '大ホールだ! 大シャンデリアと 金の玉を 落とせ',
       goal: { text: '大ホールを こわせ', target: '大シャンデリアと 金の玉' },
@@ -605,6 +685,12 @@ export default {
         ['mu_case', -7.8, -6.9, 2, { w: 1.3, d: 0.6, hb: 0.75, hg: 0.42, v: ['bowl', 'bottle', 'bowl'], cols: [0xe8e2d6, 0x2a5a8a, 0xc8502a], cloth: 0x2a2f3a }],
         ['mu_ped', -5.6, -0.9, 0, { v: 'tall', color: 0x2a5a8a, band: 0xe0c070, h: 0.8 }], ['mu_ped', -10.0, -0.9, 0, { v: 'amph', color: 0xb0603a, band: 0x1a1410, h: 0.8 }],
         ['mu_rope', -7.8, -3.0, 0, { n: 3, sp: 1.1, free: true }],
+        ['mu_frame', -10.4, 0.26, 2, { y: 1.25, w: 1.3, h: 1.7, k: 3, gold: true }], ['mu_frame', -5.25, 0.26, 2, { y: 1.25, w: 1.3, h: 1.7, k: 2, gold: true }],
+        ['mu_bench', -10.4, -0.85, 0, { w: 1.4 }], ['mu_bench', -5.25, -0.85, 0, { w: 1.4 }],
+        ['mu_sconce', -9.75, 0.28, 2, { y: 2.4 }], ['mu_sconce', -5.85, 0.28, 2, { y: 2.4 }],
+        ['mu_stand', -9.6, -3.3, 2],
+        ['mu_donate', -5.7, -3.1, 0],
+        ['mu_umbrella', -11.6, -2.2, 0],
       ] },
   ],
 };
