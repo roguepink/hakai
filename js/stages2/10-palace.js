@@ -451,7 +451,7 @@ export default {
         ['pl_chest', -0.72, -3.05, 0], ['pl_bars', 0.74, -3.0, 0, { rows: 3, deep: 2, free: true }],   // 手前の 宝箱は 小ぶりにして 少し奥へ
       ] },
     // エリア2: 奥の壁が はじけて 宝物庫。▼は 金の延べ棒の 大きな山と 宝箱
-    { time: 18, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,
+    { time: 23, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,
       spot: { pos: [0, 5.0, -14.0], target: [0, 0.3, -17.8], power: 150 },
       hint: '宝物庫だ! 金の山を くずせ',
       goal: { pct: 0.28, text: '宝物庫を こわせ', target: '金の山と宝箱' },
@@ -463,8 +463,8 @@ export default {
       items: [
         ['pl_bars', 0, -17.6, 0, { rows: 6, deep: 4, target: 0.25 }],
         ['pl_chest', -1.5, -19.6, 0, { target: 0.3 }], ['pl_chest', 1.4, -19.9, 0, { target: 0.3 }],
-        ['pl_bars', -1.6, -15.2, 0, { rows: 3, deep: 2, free: true }], ['pl_bars', 1.5, -15.0, 0, { rows: 4, deep: 2, free: true }],
-        ['pl_coinpile', 0.2, -15.6, 0, { r: 0.6, free: true }], ['pl_coinpile', -0.6, -19.2, 0, { r: 0.45, free: true }],
+        ['pl_bars', -1.6, -15.2, 0, { rows: 3, deep: 2 }], ['pl_bars', 1.5, -15.0, 0, { rows: 4, deep: 2 }],   // 手前の 金の山も 数える(すぐ終わらないように)
+        ['pl_coinpile', 0.2, -15.6, 0, { r: 0.6 }], ['pl_coinpile', -0.6, -19.2, 0, { r: 0.45 }],
         ['pl_vshelf', 2.33, -17.4, 3, { w: 2.2 }],
         ['pl_jewelcase', 0, -20.4, 0],
         ['pl_torch', -0.9, -21.0, 0, { free: true }], ['pl_torch', 0.9, -21.0, 0, { free: true }], ['pl_torch', 2.6, -14.4, 3, { free: true }],
@@ -497,7 +497,7 @@ export default {
       ] },
     // エリア4: 宝物庫の 右の壁が はじけて 鏡の間。▼は 大シャンデリアと まん中の 大きな鏡
     { time: 17, camera: { pos: [2.1, 1.85, -16.8], look: [12.0, 2.1, -16.8] }, moveTime: 2.0,
-      spot: { pos: [5.0, 5.2, -16.8], target: [9.0, 1.0, -16.8], power: 95 },
+      spot: { pos: [8.9, 4.7, -16.8], target: [11.0, 0.4, -16.8], power: 125 },   // シャンデリアより 奥から 照らす(鏡に シャンデリアの 影の しみを 落とさない)
       hint: '鏡の間だ! 鏡と シャンデリアを われ',
       goal: { pct: 0.26, text: '鏡の間を こわせ', target: 'シャンデリアと 大きな鏡' },
       wall: { x: 2.75, z: -16.8, rot: 1, w: 8.4, h: H + 0.25, color: 0x9a7a52, mat: 'stone' },
@@ -520,7 +520,7 @@ export default {
         ['pl_coffer', 0, 0, 0, { js: [-14.4, -17.4, -20.4], x0: 2.6, x1: 12.0, free: true }],
       ] },
     // エリア5: 鏡の間の 奥の壁が はじけて 晩さん会の 大食堂(さいご)。▼は 長い食卓と 大シャンデリア
-    { time: 24, camera: { pos: [7.3, 1.85, -20.6], look: [7.3, 1.7, -30.6] }, moveTime: 2.0,
+    { time: 26, camera: { pos: [7.3, 1.85, -20.6], look: [7.3, 1.7, -30.6] }, moveTime: 2.0,
       spot: { pos: [7.3, 5.2, -22.5], target: [7.3, 0.8, -26.5], power: 100 },
       hint: 'さいごの 大食堂だ! ぜんぶ こわせ',
       goal: { pct: 0.26, text: '大食堂を こわせ', target: '食卓と 大シャンデリア' },
