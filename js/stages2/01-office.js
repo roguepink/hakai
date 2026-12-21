@@ -17,6 +17,11 @@ export default {
   blast: 0.6,
   bgm: { tempo: 112, key: 'D', mood: 'light' },
   props: {
+    // 天井の板の 上の ふた(天井に 穴が あいても 黒い空が 見えない)。天井の板とは すき間をあけて 支えに しない(柱を壊すと 天井は 落ちる)
+    of_roof(K, P, o) {
+      const R = K.body('of_roof', { fixed: true, cnt: false });
+      P.b(R, 0, o.y, 0, o.w, 0.1, o.d, 'concrete', 0x3c3b38, [2, 0.1, 2]);
+    },
     // 金庫(厚い鉄の箱・ダイヤル・取っ手)。かたい
     of_safe(K, P, o) {
       const S = K.body('of_safe', { snd: 'safe_clang' }), w = o.w || 0.8, h = o.h || 1.1;
@@ -309,12 +314,13 @@ export default {
   },
   areas: [
     // ---- エリア1: オフィス(机の島・自動販売機・コピー機)----
-    { time: 23,
+    { time: 28,
       goal: { pct: 0.17, text: 'オフィスを こわせ', target: '自販機とコピー機' },
       room: { x0: -4, x1: 4, zf: 0.8, zb: -9.3, h: 3.3, wall: 0xc9c5bc, skip: ['B'],
         windowsL: [[-8.0, -5.4], [-4.4, -2.0]],
         pillarX: [-2.3, 2.3], pillarZ: [-0.9, -4.6, -8.4], lampX: [-1.15, 1.15], lampZ: [-1.0, -4.0, -7.0] },
       items: [
+        ['of_roof', 0.0, -4.25, 0, { w: 7.9, d: 10.0, y: 3.45 }],   // 天井の上の ふた
         // 手前の島(画面のまん中に入るように 寄せる)
         ['desk', -0.62, -3.1, 0, { i: 0, mug: 0xd9d4c8 }], ['desk', 0.62, -3.1, 0, { i: 1 }],
         ['chair', -0.62, -2.35, 0], ['chair', 0.62, -2.35, 0, { color: 0x3b3f46 }],
@@ -324,18 +330,19 @@ export default {
         // 奥の島
         ['desk', -1.7, -7.0, 0, { i: 4, mon: 1 }], ['desk', 1.7, -7.0, 0, { i: 5 }],
         ['chair', -1.7, -6.25, 0], ['chair', 1.7, -6.25, 0, { color: 0x3b3f46 }],
-        ['boxes', 0, -7.2, 0, { n: 4 }],
+        ['boxes', 0.5, -7.3, 0, { n: 4 }],
         // 奥の壁ぎわ(主役の 自販機・コピー機)
         //   ▼の2つは 縦長の画面でも 見えるように まん中寄り(柱の内がわ)
-        ['cabinet', -3.05, -8.9, 0], ['copier', -1.5, -8.4, 0, { target: 0.4 }],
-        ['water', -0.75, -8.95, 0], ['bookshelf', 0.25, -8.95, 0, { w: 1.0 }],
+        //   コピー機は 机の島の あいだ(まん中の すき間)から 見える所。左に よせると モニターの 陰に かくれる
+        ['cabinet', -3.05, -8.9, 0], ['water', -1.55, -8.95, 0],
+        ['copier', -0.75, -8.6, 0, { target: 0.3 }], ['bookshelf', 0.25, -8.95, 0, { w: 1.0 }],
         ['vending', 1.5, -8.6, 0, { target: 0.4 }], ['cabinet', 3.2, -8.9, 0, { color: 0x7f817c }],
         // 左右の壁ぎわ(奥のほうだけ 画面に入る)
         ['bookshelf', -3.8, -7.2, 1, { w: 1.2 }], ['rack', 3.5, -7.0, 3], ['rack', 3.5, -6.35, 3],
         ['cabinet', -3.66, -5.6, 1], ['cabinet', 3.66, -5.4, 3, { color: 0x7f817c }],
       ] },
     // ---- エリア2: 社長室(奥の壁の向こう)----
-    { time: 16, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
+    { time: 21, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
       spot: { pos: [0, 3.0, -11.5], target: [0, 0, -13.5], power: 60 },
       hint: '社長室だ! 金庫を こわせ',
       goal: { pct: 0.18, text: '社長室を こわせ', target: '金庫' },
@@ -345,6 +352,7 @@ export default {
         windowsL: [[-14.6, -12.0]], windowsB: [[-3.4, -0.6], [0.6, 3.4]],
         pillarX: [-2.3, 2.3], pillarZ: [-9.95, -15.6], lampX: [-1.15, 1.15], lampZ: [-11.0, -14.0], lampColor: 0xffe6b8 },
       items: [
+        ['of_roof', 0.0, -12.8, 0, { w: 7.9, d: 6.9, y: 3.45 }],   // 天井の上の ふた
         ['of_ceoDesk', 0, -13.0, 0], ['of_ceoChair', 0, -14.2, 0],
         ['of_safe', -1.75, -15.5, 0, { target: 0.45 }], ['of_safe', 1.75, -15.5, 0, { target: 0.45, w: 0.7, h: 1.0 }],
         ['of_portrait', 0, -16.285, 0],
@@ -356,7 +364,7 @@ export default {
         ['of_plant', -3.3, -9.95, 0], ['of_plant', 3.3, -15.7, 0], ['of_trophy', 3.55, -10.1, 3],
       ] },
     // ---- エリア3: サーバー室(右の壁の向こう)----
-    { time: 14, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
+    { time: 24, camera: { pos: [1.4, 1.62, -12.8], look: [11, 1.15, -12.8] }, moveTime: 1.8,
       spot: { pos: [8, 3.0, -12.8], target: [8.5, 0, -12.8], power: 55 },
       hint: 'サーバー室! 光る棚を こわせ',
       goal: { pct: 0.22, text: 'サーバー室を こわせ', target: 'サーバー' },
@@ -365,6 +373,7 @@ export default {
         floor: { mat: 'marble', colors: [0x9ea4aa, 0x8e949a], tile: 0.6 },
         pillarX: [8.0], pillarZ: [-9.9, -15.7], lampX: [6.2, 9.8], lampZ: [-11.0, -14.6], lampColor: 0xe0f0ff },
       items: [
+        ['of_roof', 8.0, -12.8, 0, { w: 7.9, d: 6.9, y: 3.45 }],   // 天井の上の ふた
         //   ▼は まん中寄りの 3台。奥の列は 手前の列に かくれて ねらいにくいので 数えない(free)
         ['of_server', 9.5, -10.6, 3], ['of_server', 9.5, -11.4, 3, { target: 0.4 }], ['of_server', 9.5, -12.2, 3, { target: 0.4 }],
         ['of_server', 9.5, -13.4, 3], ['of_server', 9.5, -14.2, 3, { target: 0.4 }], ['of_server', 9.5, -15.0, 3],
@@ -374,7 +383,7 @@ export default {
         ['boxes', 6.2, -15.6, 3, { n: 3 }], ['of_floorvent', 7.6, -12.8, 0],
       ] },
     // ---- エリア4: 会議室(サーバー室の奥の壁の向こう)----
-    { time: 17, camera: { pos: [8, 1.62, -16.1], look: [8, 1.0, -23.6] }, moveTime: 1.8,
+    { time: 20, camera: { pos: [8, 1.62, -16.1], look: [8, 1.0, -23.6] }, moveTime: 1.8,
       spot: { pos: [8, 3.0, -19.0], target: [8, 0, -21.2], power: 60 },
       hint: '会議室だ! ガラスと 大画面を こわせ',
       goal: { text: '会議室を こわせ', target: '大画面と会議机' },
@@ -384,6 +393,7 @@ export default {
         windowsR: [[-22.4, -19.8]],
         pillarX: [4.7, 11.3], pillarZ: [-17.0, -23.0], lampX: [6.6, 9.4], lampZ: [-18.6, -21.6], lampColor: 0xfff3de },
       items: [
+        ['of_roof', 8.0, -19.95, 0, { w: 7.9, d: 7.2, y: 3.45 }],   // 天井の上の ふた
         // ガラスの会議室(左右がガラス。ガラスの向こうの物は 数えない = free)
         ['glassWall', 5.4, -20.6, 1, { w: 4.6, h: 2.5 }], ['glassWall', 10.6, -20.6, 3, { w: 4.6, h: 2.5 }],
         ['of_mtgTable', 8, -20.4, 0, { len: 3.4, target: 0.4 }],
@@ -400,7 +410,7 @@ export default {
         ['cabinet', 11.66, -19.6, 3, { free: true }], ['cabinet', 11.66, -20.2, 3, { free: true, color: 0x7f817c }], ['cabinet', 11.66, -20.8, 3, { free: true }],
       ] },
     // ---- エリア5: 金庫室(左の壁の向こう・さいご)----
-    { time: 20, camera: { pos: [6.3, 1.62, -20.0], look: [-4, 1.5, -20.0] }, moveTime: 1.9,
+    { time: 22, camera: { pos: [6.3, 1.62, -20.0], look: [-4, 1.5, -20.0] }, moveTime: 1.9,
       spot: { pos: [0.5, 3.0, -20.0], target: [-2.2, 0, -20.0], power: 70 },
       hint: '金庫室だ! 大きな扉と 金の山を こわせ',
       goal: { text: '金庫室を こわせ', target: '金庫の扉と金の山' },
@@ -409,6 +419,7 @@ export default {
         floor: { mat: 'metal', colors: [0x5a6068, 0x50565e], tile: 0.6 },
         pillarX: [-2.4, 1.4], pillarZ: [-17.4, -22.7], pillarColor: 0x7a8088, lampX: [-1.8, 1.2], lampZ: [-18.3, -21.7], lampColor: 0xe8f0ff },
       items: [
+        ['of_roof', 0.0, -20.1, 0, { w: 7.9, d: 6.9, y: 3.45 }],   // 天井の上の ふた
         ['of_vaultDoor', -3.76, -20.0, 1, { target: 0.35 }],
         ['of_goldPile', -1.0, -20.0, 1, { target: 0.4 }],
         ['of_lockers', -0.9, -23.38, 0, { w: 4.8 }], ['of_lockers', -0.9, -16.82, 2, { w: 4.8 }],
