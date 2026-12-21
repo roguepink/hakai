@@ -714,7 +714,7 @@ export default {
         ['ht_stanchions', -0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4, free: true }], ['ht_stanchions', 0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4, free: true }],
       ] },
     // ---- エリア2: 宴会場(左の壁が はじけて 左を向く) ----
-    { time: 12, camera: { pos: [-5.6, 1.7, -6.25], look: [-15.5, 1.4, -6.25] }, moveTime: 2.0,
+    { time: 13, camera: { pos: [-5.6, 1.7, -6.25], look: [-15.5, 1.4, -6.25] }, moveTime: 2.0,
       spot: { pos: [-5.0, 4.6, -6.25], target: [-12.5, 0.8, -6.25], power: 70 },
       hint: '宴会場だ! ケーキと グラスの塔を こわせ',
       goal: { text: '宴会場を こわせ', target: 'ケーキとグラスの塔' },
@@ -733,6 +733,7 @@ export default {
         ['ht_chandelier', -10.6, -5.8, 0, { top: 4.9, chain: 0.7, rings: [1.0, 0.75, 0.5, 0.3] }],
         // 数える物を足す(すぐ終わらないように): 手前に 給仕のワゴンと 贈り物の山・まん中に 氷のバケツ・ステージの前に 花の台2つ
         ['ht_wagon', -8.75, -5.4, 1], ['ht_gifts', -8.6, -7.05, 1], ['ht_iceBucket', -9.6, -6.35, 1],
+        ['ht_iceBucket', -9.0, -3.9, 1],   // 採点10回目: 速い人で 4.8秒だったので 氷のバケツを もう1つ
         ['ht_bench', -13.05, -6.25, 1], ['ht_flowerStand', -12.6, -5.6, 0], ['ht_flowerStand', -12.6, -6.9, 0, { fl: [0xffffff, 0xf8e0a8, 0xd8e8ff, 0xf4c8d4] }],
       ] },
     // ---- エリア3: ホテルのバー(右を向く) ----
@@ -779,8 +780,9 @@ export default {
         ['ht_buoy', 3.98, 4.0, 3, { by: 2.6 }], ['ht_towels', 3.7, 1.55, 3],
         // 手前の 寝いす2台は 画面を ふさぐので やめて、低い ビート板の山・はしご・天井の 旗
         ['ht_kickboards', -2.75, 3.95, 1], ['ht_ladder', -1.95, 5.35, 1],
+        ['ht_kickboards', -2.75, 5.65, 1],   // 採点10回目: 速い人で 4.3秒だったので ビート板の山と 赤い寝いすを 数える物に
         ['ht_flags', -0.6, 4.65, 0, { len: 7.4, top: 4.0, free: true }], ['ht_flags', 2.0, 4.65, 0, { len: 7.4, top: 4.0, free: true }],
-        ['ht_lounger', -0.5, 7.3, 1, { c: 0xe84a3a, free: true }], ['ht_lounger', -0.5, 2.05, 1, { c: 0x3a8ad8, free: true }],
+        ['ht_lounger', -0.5, 7.3, 1, { c: 0xe84a3a }], ['ht_lounger', -0.5, 2.05, 1, { c: 0x3a8ad8, free: true }],
       ] },
     // ---- エリア5: スイートルーム(プールの 奥の壁の向こう・さいご)----
     { time: 20, camera: { pos: [1.6, 1.66, 4.65], look: [12, 1.25, 4.65] }, moveTime: 2.0,
