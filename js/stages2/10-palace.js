@@ -329,7 +329,54 @@ export default {
       P.b(C, cx, 0.88, 0, 0.3, 0.08, 0.18, GM, GOLD, 1); P.b(C, cx, 0.96, 0, 0.22, 0.3, 0.14, GM, GOLDL, [0.22, 0.15, 0.14]);
       P.b(C, cx, 1.04, 0.075, 0.14, 0.14, 0.012, 'ceramic', 0xfaf6ee, 1); P.b(C, cx, 1.26, 0, 0.1, 0.1, 0.1, GM, GOLD, 1);
     },
+    // ---- 鏡の間の 小物 ----
+    // 赤い ビロードの 長いす(金の 脚・ふちに 金の 帯)。長い向きが x
+    pl_bench(K, P, o) {
+      const w = o.w || 1.1, L = K.body('pl_benchlegs', { snd: 'gold_clang' });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.b(L, sx * (w / 2 - 0.08), 0, sz * 0.15, 0.07, 0.3, 0.07, GM, GOLD, [0.07, 0.3, 0.07]);
+      P.b(L, 0, 0.26, 0, w, 0.06, 0.44, GM, GOLD, [w / 3, 0.06, 0.22]);
+      const S = K.body('pl_benchseat', { snd: 'soft' });
+      P.b(S, 0, 0.32, 0, w - 0.04, 0.13, 0.4, 'fabric', RED, [w / 3, 0.13, 0.2]);
+      for (let i = 1; i < 4; i++) P.b(S, -w / 2 + i * w / 4, 0.45, 0, 0.03, 0.012, 0.36, 'fabric', RED2, 1);   // ボタンの みぞ
+    },
+    // まるい 腰かけ(赤い 布の 八角・金の 帯)
+    pl_pouf(K, P, o) {
+      const B = K.body('pl_poufbase', { snd: 'gold_clang' }); round(K, P, B, 0, 0, 0, 0.42, 0.1, GM, GOLD);
+      const S = K.body('pl_pouf', { snd: 'soft' }); round(K, P, S, 0, 0.1, 0, 0.45, 0.3, 'fabric', RED);
+      round(K, P, S, 0, 0.4, 0, 0.36, 0.05, 'fabric', RED2, 1);
+      P.b(S, 0, 0.45, 0, 0.1, 0.03, 0.1, GM, GOLDL, 1);
+    },
+    // 金の 柱と 赤い つなの 柵
+    pl_rope(K, P, o) {
+      const n = o.n || 2, sp = o.sp || 1.1, x0 = -(n - 1) * sp / 2;
+      for (let i = 0; i < n; i++) {
+        const S = K.body('pl_post', { snd: 'gold_clang' }), x = x0 + i * sp;
+        round(K, P, S, x, 0, 0, 0.14, 0.04, GM, GOLD, 1);
+        P.b(S, x, 0.04, 0, 0.05, 0.86, 0.05, GM, GOLD, [0.05, 0.29, 0.05]);
+        P.b(S, x, 0.9, 0, 0.1, 0.08, 0.1, GM, GOLDL, 1);
+        if (i < n - 1) { const R = K.body('pl_rope', { stick: true, snd: 'soft' }); P.b(R, x + sp / 2, 0.8, 0, sp - 0.04, 0.06, 0.06, 'fabric', RED, [sp / 2, 0.06, 0.06]); }
+      }
+    },
     // ===== 晩さん会の 大食堂(エリア5) =====
+    // ---- 大食堂の 小物 ----
+    // ワインを 冷やす 金の 台(細い 脚・金の おけ・びん2本)
+    pl_wine(K, P, o) {
+      const S = K.body('pl_winestand', { snd: 'gold_clang' });
+      round(K, P, S, 0, 0, 0, 0.2, 0.04, GM, GOLD, 1);
+      P.b(S, 0, 0.04, 0, 0.05, 0.7, 0.05, GM, GOLD, [0.05, 0.35, 0.05]);
+      round(K, P, S, 0, 0.74, 0, 0.2, 0.26, GM, GOLDL, 1);
+      for (const [x, c] of [[-0.06, 0x2a3a1a], [0.07, 0x5a1a20]]) { const B = K.body('bottle', { stick: true, snd: 'bottle_break' }); P.b(B, x, 0.9, 0, 0.08, 0.26, 0.08, 'bottle', c, 1); P.b(B, x, 1.16, 0, 0.035, 0.09, 0.035, GM, GOLD, 1); }
+    },
+    // 給仕の ワゴン(金の わく・2段・上に 銀の ふたの 皿と ポット)
+    pl_cart(K, P, o) {
+      const C = K.body('pl_cart', { snd: 'gold_clang' });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.b(C, sx * 0.36, 0, sz * 0.22, 0.04, 0.86, 0.04, GM, GOLD, [0.04, 0.29, 0.04]);
+      for (const y of [0.22, 0.82]) P.b(C, 0, y, 0, 0.8, 0.04, 0.52, 'wood', DARKWOOD, [0.4, 0.04, 0.26]);
+      const D = K.body('pl_cloche', { snd: 'metal' });
+      P.b(D, -0.16, 0.86, 0, 0.32, 0.02, 0.32, 'chrome', 0xd8dce4, 1); P.b(D, -0.16, 0.88, 0, 0.26, 0.14, 0.26, 'chrome', 0xd8dce4, [0.26, 0.14, 0.26]); P.b(D, -0.16, 1.02, 0, 0.05, 0.04, 0.05, 'chrome', 0xd8dce4, 1);
+      const T = K.body('pl_teapot', { snd: 'ceramic_break' });
+      P.b(T, 0.2, 0.86, 0, 0.18, 0.18, 0.16, 'ceramic', 0xfaf6ee, 1); P.b(T, 0.32, 0.92, 0, 0.08, 0.04, 0.04, 'ceramic', 0xfaf6ee, 1); P.b(T, 0.2, 1.04, 0, 0.08, 0.04, 0.08, GM, GOLD, 1);
+    },
     // 長い 食卓(白い布・赤い帯・金の皿・グラス・ワインの びん・燭台)。長い向きが z
     pl_btable(K, P, o) {
       const len = o.len || 5.0, w = o.w || 1.4, T = K.body('pl_btable', { snd: 'wood' });
@@ -425,7 +472,7 @@ export default {
         ['pl_chandelier', 0, -18.2, 0, { rings: [0.8, 0.5], chain: 1.2 }],
       ] },
     // エリア3: 左を向くと 玉座の間。▼は 金の玉座と 段の上の つぼ
-    { time: 18, camera: { pos: [-2.1, 1.85, -16.8], look: [-13, 2.2, -16.8] }, moveTime: 2.0,
+    { time: 22, camera: { pos: [-2.1, 1.85, -16.8], look: [-13, 2.2, -16.8] }, moveTime: 2.0,
       spot: { pos: [-5.0, 5.2, -16.8], target: [-9.5, 1.0, -16.8], power: 90 },
       hint: '玉座の間だ! さいごの 玉座を こわせ',
       goal: { pct: 0.28, text: '玉座の間を こわせ', target: '玉座とつぼ' },
@@ -449,7 +496,7 @@ export default {
         ['pl_coinpile', -6.6, -15.6, 0, { r: 0.45, free: true }],
       ] },
     // エリア4: 宝物庫の 右の壁が はじけて 鏡の間。▼は 大シャンデリアと まん中の 大きな鏡
-    { time: 13, camera: { pos: [2.1, 1.85, -16.8], look: [12.0, 2.1, -16.8] }, moveTime: 2.0,
+    { time: 17, camera: { pos: [2.1, 1.85, -16.8], look: [12.0, 2.1, -16.8] }, moveTime: 2.0,
       spot: { pos: [5.0, 5.2, -16.8], target: [9.0, 1.0, -16.8], power: 95 },
       hint: '鏡の間だ! 鏡と シャンデリアを われ',
       goal: { pct: 0.26, text: '鏡の間を こわせ', target: 'シャンデリアと 大きな鏡' },
@@ -465,11 +512,15 @@ export default {
         ['pl_console', 11.7, -14.8, 3, { w: 1.4, free: true }], ['pl_console', 11.7, -18.8, 3, { w: 1.4, free: true }],
         ['pl_chandelier', 8.3, -17.4, 0, { rings: [1.3, 0.95, 0.6], chain: 0.9, target: 0.35 }],
         ['pl_candela', 10.2, -15.6, 0, { free: true }], ['pl_candela', 10.2, -18.0, 0, { free: true }],
-        ['pl_urn', 6.0, -15.3, 0, { s: 0.9, free: true }], ['pl_urn', 6.0, -18.3, 0, { s: 0.9, free: true }],
+        ['pl_runner', 11.7, -16.8, 1, { z1: -8.5, free: true }],
+        ['pl_bench', 5.8, -16.0, 0, { w: 1.0 }], ['pl_bench', 5.8, -17.6, 0, { w: 1.0 }],
+        ['pl_pouf', 7.6, -16.8, 0],
+        ['pl_urn', 10.95, -15.85, 0, { s: 0.45 }], ['pl_urn', 10.95, -17.75, 0, { s: 0.45 }],
+        ['pl_rope', 10.7, -16.8, 1, { n: 2, sp: 1.1 }],
         ['pl_coffer', 0, 0, 0, { js: [-14.4, -17.4, -20.4], x0: 2.6, x1: 12.0, free: true }],
       ] },
     // エリア5: 鏡の間の 奥の壁が はじけて 晩さん会の 大食堂(さいご)。▼は 長い食卓と 大シャンデリア
-    { time: 22, camera: { pos: [7.3, 1.85, -20.6], look: [7.3, 1.7, -30.6] }, moveTime: 2.0,
+    { time: 24, camera: { pos: [7.3, 1.85, -20.6], look: [7.3, 1.7, -30.6] }, moveTime: 2.0,
       spot: { pos: [7.3, 5.2, -22.5], target: [7.3, 0.8, -26.5], power: 100 },
       hint: 'さいごの 大食堂だ! ぜんぶ こわせ',
       goal: { pct: 0.26, text: '大食堂を こわせ', target: '食卓と 大シャンデリア' },
@@ -488,6 +539,9 @@ export default {
         ['pl_chandelier', 7.3, -27.3, 0, { rings: [0.9, 0.6, 0.35], chain: 1.0 }],
         ['pl_organ', 7.3, -30.18, 0, { w: 4.2 }],
         ['pl_candela', 4.0, -23.2, 0], ['pl_candela', 10.6, -23.2, 0],
+        ['pl_wine', 5.7, -28.9, 0, { free: true }], ['pl_wine', 8.9, -28.9, 0, { free: true }],   // いすの かげで 弾が とどきにくいので 数えない
+        ['pl_cart', 9.7, -27.6, 3, { free: true }],
+        ['pl_urn', 4.9, -29.5, 0, { s: 0.55, free: true }], ['pl_urn', 9.7, -29.5, 0, { s: 0.55, free: true }],
         ['pl_coffer', 0, 0, 0, { js: [-24.3, -27.3], x0: 2.6, x1: 12.0, free: true }],
       ] },
   ],
