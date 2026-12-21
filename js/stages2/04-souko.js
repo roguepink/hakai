@@ -250,12 +250,60 @@ export default {
     // ---- ここから エリア4(冷凍倉庫)・エリア5(仕分け場とクレーン)の物 ----
     // 氷の山(青白い 氷のかたまりを 積む。1つずつ 割れる)
     sk_ice(K, P, o) {
+      //   氷の かたまり 1つ = 中の 白っぽい しん(不透明・白〜水色の むら)+ まわりの すける 氷 + 上の 霜。いちばん上の段は 高さと 位置を 不ぞろいに
       const nx = o.nx || 4, nz = o.nz || 3, nl = o.nl || 3, s = 0.5;
       const Pl = K.body('sk_icepallet', { cnt: false }); P.b(Pl, 0, 0, 0, nx * s + 0.1, 0.12, nz * s + 0.1, 'wood', 0x8a7a62, [0.4, 0.12, 0.4]);
+      const CORE = [0xeef8fc, 0xd6eef8, 0xc4e6f4, 0xf8fcfe, 0xb4dcf0], SHELL = [0x9ed4ee, 0xb6e0f4, 0x8cc8e6, 0xc8eaf8];
+      const hs = [];   // 下の段の 高さ(上の段を のせるため)
       for (let l = 0; l < nl; l++) for (let i = 0; i < nx - l; i++) for (let j = 0; j < nz - (l > 1 ? 1 : 0); j++) {
-        const I = K.body('sk_iceblock', { shatter: true, snd: 'glass_small' }), x = (i - (nx - l - 1) / 2) * s, z = (j - (nz - (l > 1 ? 1 : 0) - 1) / 2) * s;
-        P.b(I, x, 0.12 + l * s, z, s - 0.01, s, s - 0.01, 'glass', (i + j + l) % 2 ? 0xbfe6f6 : 0xd8f2fc, [0.25, 0.25, 0.25]);
+        const I = K.body('sk_iceblock', { shatter: true, snd: 'glass_small' }), top = l === nl - 1 || i === nx - l - 1 || i === 0;
+        const x = (i - (nx - l - 1) / 2) * s + (top ? (rnd() - 0.5) * 0.06 : 0), z = (j - (nz - (l > 1 ? 1 : 0) - 1) / 2) * s;
+        const h = l === nl - 1 ? s * (0.72 + rnd() * 0.42) : s, y = 0.12 + l * s;
+        const c = pick(CORE);
+        P.b(I, x, y, z, s - 0.02, h * 0.55, s - 0.02, 'plastic', pick(SHELL), [0.25, h * 0.275, 0.25]);   // 下は 青みの 氷
+        P.b(I, x, y + h * 0.55 - 0.004, z, s - 0.02, h * 0.45 + 0.004, s - 0.02, 'plastic', c, [0.25, h * 0.225, 0.25]);   // 上は 白っぽい 氷(むら)
+        P.b(I, x + 0.06, y + 0.06, z + s / 2 - 0.004, s * 0.4, h * 0.5, 0.012, 'glass', 0xf4fcff, 1);   // 前の すける 光
+        P.b(I, x - s / 2 + 0.03, y, z + s / 2 - 0.006, 0.03, h, 0.012, 'paint', 0xf8fcff, 1);   // 角の 白い すじ
+        P.b(I, x, y + h - 0.004, z, s - 0.05, 0.022, s - 0.05, 'paint', rnd() < 0.5 ? 0xf6fbff : 0xe4f2fa, 1);   // 上の 霜
+        if (rnd() < 0.45) P.b(I, x - 0.08 + rnd() * 0.16, y + 0.08 + rnd() * (h - 0.2), z + s / 2 - 0.004, 0.14, 0.03, 0.012, 'paint', 0xffffff, 1);   // 前の 白い ひび
       }
+    },
+    // 床に 落ちた 氷の かけら(低い 山・手前に 置く)
+    sk_icePile(K, P, o) {
+      const n = o.n || 7;
+      for (let k = 0; k < n; k++) { const I = K.body('sk_iceshard', { shatter: true, snd: 'glass_small' }), w = 0.14 + rnd() * 0.16, h = 0.08 + rnd() * 0.14, a = k / n * Math.PI * 2, r = k ? 0.22 + rnd() * 0.14 : 0;
+        P.b(I, Math.cos(a) * r, 0, Math.sin(a) * r, w, h, w * (0.7 + rnd() * 0.5), k % 3 ? 'glass' : 'marble', k % 3 ? pick([0xc4e8f8, 0xdcf3fc]) : 0xe4f4fb, 1); }
+      const T = K.body('sk_iceshard', { shatter: true, snd: 'glass_small' }); P.b(T, 0, 0, 0, 0.24, 0.3, 0.2, 'marble', 0xd8eef8, 1); P.b(T, 0.02, 0.29, 0, 0.16, 0.014, 0.14, 'paint', 0xf6fbff, 1);
+    },
+    // 氷の 台車(銀の かご・中に 氷の ふくろ)
+    sk_iceCart(K, P) {
+      const C = K.body('sk_icecart', { snd: 'metal' });
+      P.b(C, 0, 0.12, 0, 0.9, 0.04, 0.6, 'metal', 0xb8c0c8, [0.3, 0.04, 0.3]);
+      for (const [x, z] of [[-0.42, -0.27], [0.42, -0.27], [-0.42, 0.27], [0.42, 0.27]]) { P.b(C, x, 0, z, 0.07, 0.12, 0.07, 'rubber', 0x1a1a1c, 1); P.b(C, x, 0.16, z, 0.03, 0.5, 0.03, 'chrome', 0xc8ccd0, [0.03, 0.25, 0.03]); }
+      for (const z of [-0.29, 0.29]) P.b(C, 0, 0.62, z, 0.9, 0.03, 0.03, 'chrome', 0xc8ccd0, [0.3, 0.03, 0.03]);
+      P.b(C, -0.45, 0.62, 0, 0.03, 0.4, 0.6, 'chrome', 0xc8ccd0, [0.03, 0.2, 0.3]);   // 取っ手
+      for (let i = 0; i < 6; i++) { const B = K.body('sk_icebag', { snd: 'soft' }); P.b(B, -0.27 + (i % 3) * 0.27, 0.16 + Math.floor(i / 3) * 0.2, i < 3 ? -0.12 : 0.12, 0.26, 0.2, 0.26, 'plastic', i % 2 ? 0xe8f4fa : 0xd8ecf6, [0.13, 0.2, 0.13]); P.b(B, -0.27 + (i % 3) * 0.27, 0.24 + Math.floor(i / 3) * 0.2, (i < 3 ? -0.12 : 0.12) + 0.131, 0.14, 0.05, 0.006, 'paint', 0x3a7ac8, 1); }
+    },
+    // 壁の 温度計の 板(赤い 数字の 画面・青い わく)
+    sk_thermo(K, P) {
+      const T = K.body('sk_thermo', { stick: true, snd: 'plastic' });
+      P.b(T, 0, 1.3, 0, 0.7, 0.5, 0.08, 'metal', 0x2a4a7a, [0.35, 0.25, 0.08]);
+      P.b(T, 0, 1.42, 0.045, 0.56, 0.24, 0.012, 'screen', 0xff3a2a, [0.28, 0.24, 0.012]);
+      for (let i = 0; i < 3; i++) P.b(T, -0.16 + i * 0.16, 1.36, 0.054, 0.1, 0.03, 0.006, 'paint', 0x1a0a0a, 1);
+      P.b(T, 0, 1.34, 0.045, 0.6, 0.04, 0.012, 'led', 0x5ad0ff, 1);
+    },
+    // とびらの 前の すけた ビニールの のれん(細い帯)
+    sk_curtain(K, P) {
+      const C = K.body('sk_curtainbar', { stick: true, snd: 'metal' }); P.b(C, 0, 2.6, 0.1, 1.9, 0.08, 0.1, 'metal', 0x8a9096, [0.38, 0.08, 0.1]);
+      for (let i = 0; i < 9; i++) { const S = K.body('sk_strip', { stick: true, snd: 'plastic' }); P.b(S, -0.84 + i * 0.21, 0.03, 0.14, 0.19, 2.6, 0.012, 'glass', i % 2 ? 0xd8eef8 : 0xc8e4f4, [0.19, 0.33, 0.012]); }
+    },
+    // 霜の ついた 管(壁の 上を 横に)
+    sk_frostPipe(K, P, o) {
+      const T = K.body('sk_frostpipe', { stick: true, snd: 'metal' }), L = o.len || 8;
+      P.b(T, 0, 0, 0.12, L, 0.16, 0.16, 'metal', 0xb8c0c8, [0.5, 0.16, 0.16]);
+      P.b(T, 0, 0.15, 0.12, L - 0.1, 0.04, 0.18, 'paint', 0xf0f8fc, [0.5, 0.04, 0.18]);
+      for (let x = -L / 2 + 0.5; x < L / 2; x += 1.5) P.b(T, x, -0.04, 0.02, 0.06, 0.24, 0.2, 'metal', 0x6a7480, 1);
+      const I = K.body('sk_icicle', { stick: true, shatter: true }); for (let i = 0; i < 14; i++) P.b(I, -L / 2 + 0.3 + i * (L - 0.6) / 13, -0.1 - (i % 3) * 0.05, 0.14, 0.04, 0.12 + (i % 3) * 0.05, 0.04, 'glass', 0xe0f4ff, 1);
     },
     // 冷凍機(壁かけの 大きな箱・ファン3つ・霜の つらら)
     sk_cooler(K, P, o) {
@@ -379,8 +427,8 @@ export default {
       ] },
     // ---- エリア4: 冷凍倉庫(荷さばき場の 奥の壁の向こう)----
     { time: 13, camera: { pos: [8.0, 1.75, -16.2], look: [8.0, 1.5, -25.5] }, moveTime: 1.9,
-      spot: { pos: [8.0, 5.0, -19.0], target: [8.0, 0.5, -22.5], power: 70,
-        points: [{ pos: [8.0, 4.2, -21.5], color: '#cfeaff', power: 12, distance: 11 }] },
+      spot: { pos: [7.4, 3.5, -18.0], target: [8.0, 0.9, -22.0], power: 90,
+        points: [{ pos: [8.0, 3.2, -19.2], color: '#dff2ff', power: 14, distance: 10 }] },
       hint: '冷凍倉庫だ! 氷の山と 冷凍機を こわせ',
       goal: { text: '冷凍倉庫を こわせ', target: '氷の山と冷凍機' },
       wall: { x: 8.35, z: -17.65, w: 10.3, h: 5.75, color: 0x7a8088, mat: 'metal' },
@@ -397,6 +445,11 @@ export default {
         ['sk_frozen', 6.1, -23.6, 0, { n: 3 }], ['sk_frozen', 10.0, -23.8, 0, { n: 3 }],
         ['sk_drum', 9.6, -22.2, 0, { c: 0xd8e2ea }], ['sk_drum', 10.2, -22.0, 0, { c: 0x2a5aa8 }],
         ['sk_lamp', 8.0, -19.3, 0, { top: 5.4, len: 0.8, free: true }], ['sk_lamp', 8.0, -23.8, 0, { top: 5.4, len: 0.8, free: true }],
+        // 手前の 氷の かけら・氷の 台車・壁の 温度計・とびらの のれん・霜の 管
+        ['sk_icePile', 6.9, -18.5, 0, { n: 7 }], ['sk_icePile', 9.3, -18.35, 0, { n: 6 }], ['sk_icePile', 8.1, -18.0, 0, { n: 5 }],
+        ['sk_iceCart', 6.05, -21.5, 1],
+        ['sk_thermo', 10.9, -25.46, 0], ['sk_curtain', 5.9, -25.46, 0, { free: true }],
+        ['sk_frostPipe', 8.35, -25.42, 0, { len: 9.6, y: 4.6, free: true }],
       ] },
     // ---- エリア5: 仕分け場(左の壁の向こう・さいご)----
     { time: 18, camera: { pos: [6.6, 1.75, -21.65], look: [-3.2, 2.0, -21.65] }, moveTime: 2.0,
