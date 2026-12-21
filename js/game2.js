@@ -419,7 +419,7 @@ export const Game = {
     const a = this.areaNo;
     this.areasDone = a + 1;
     const last = a + 1 >= this.areas.length;
-    if (this.auto) { console.log('RESULT AREA', a + 1, 'のこり', this.timeLeft.toFixed(1), '秒', 'つかった', (this._playT - (this._areaT0 || 0)).toFixed(1), this._one ? 'さいごの1個 ' + (this._playT - this._one.t).toFixed(1) + '秒 ' + JSON.stringify(this._one.r.items.map(o => [o.name, o.mark, o.tot, o.need, o.hp, o.vis, o.reach])) : ''); this._one = null; } this._areaT0 = this._playT;
+    if (this.auto) { console.log('RESULT AREA', a + 1, 'のこり', this.timeLeft.toFixed(1), '秒', 'つかった', (this._playT - (this._areaT0 || 0)).toFixed(1), this._one ? 'さいごの1個 ' + (this._playT - this._one.t).toFixed(1) + '秒 ' + JSON.stringify(this._one.r.items.map(o => [o.name, o.mark, o.tot, o.need, o.hp, o.vis, o.reach])) : ''); this._one = null; } this._usedT = this._playT - (this._areaT0 || 0); this._areaT0 = this._playT;
     const bonus = Math.round(this.timeLeft) * 100;
     Score.score += bonus;
     if (last) {
@@ -436,7 +436,11 @@ export const Game = {
     const CARRY = this.oni ? ONI_CARRY : CARRY_NORMAL, over = Math.max(0, this.timeLeft - CARRY);
     if (over > 0) { this.timeLeft = CARRY; Score.score += Math.round(over) * 200; }
     this.timeLeft += add; this.timeMax = this.timeLeft;
-    UI.big('つぎの へやへ!', over >= 1 ? 'あまった時間 +' + (Math.round(over) * 200) + '点' : '+' + add + '秒', 1.2); Audio.play('star');
+    // はやく こわせたら スピードボーナス(急ぐ 得を 見せる)
+    const qk = this._usedT != null && this._usedT <= this.areaTime(this.areas[a]) * 0.45, qb = qk ? 1500 : 0;
+    if (qb) Score.score += qb;
+    const sub = [qk ? '⚡はやい! +' + qb : '', over >= 1 ? 'あまった時間 +' + (Math.round(over) * 200) + '点' : '+' + add + '秒'].filter(Boolean).join('  ');
+    UI.big('つぎの へやへ!', sub, 1.2); Audio.play('star');
     Score.combo = 0; Score.comboT = 0;   // コンボは 部屋ごとに 切る
     // 間の壁が はじけ飛んで、カメラが 次へ動く
     this.areaNo = a + 1; this.moveT = 0.0001; this.moveDur = N.moveTime || 1.6;
@@ -444,6 +448,7 @@ export const Game = {
     const c = Object.assign({}, this.stage.camera, N.camera);
     this._camTo = { p: new Engine.basePos.constructor().fromArray(c.pos), l: new Engine.baseLook.constructor().fromArray(c.look) };
     { const f = this._camFrom, t = this._camTo, y0 = Math.atan2(f.l.x - f.p.x, f.l.z - f.p.z), y1 = Math.atan2(t.l.x - t.p.x, t.l.z - t.p.z); let d = Math.abs(y1 - y0) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; this._turnBig = d > 2.2; }
+    this._midClear = false;
     Input.enabled = false; Input.clear();
     setTimeout(() => { if (World.openTo(this.areaNo, this._camFrom.p)) { Engine.shake(1.0); Fx.flash(0.3); Sound.play('wall_burst', { vol: 1 }); } }, 350);
     if (N.spot) { const s = N.spot; this._spotTo = s; }
@@ -459,6 +464,7 @@ export const Game = {
     let e = ez(k), er = e;
     if (this._turnBig) { er = ez(Math.min(1, k / 0.38)); e = ez(Math.max(0, (k - 0.25) / 0.75)); }   // ふり返り: 先に その場で 向きを変えて(柱の 横で 画面が ふさがらない)、それから 進む
     Engine.basePos.lerpVectors(this._camFrom.p, this._camTo.p, e);
+    if (k >= 0.5 && !this._midClear && World.clearWall) { this._midClear = true; World.clearWall(this.areaNo, this._camTo.p, 3.0); }   // 着く前に 手前の かけらを 消す
     // 向きは 角度で まわす(見る点を まっすぐ 動かすと ふり返るとき 上や 下を 向いて 何もない所が 見える)
     const ang = (p, l) => { const dx = l.x - p.x, dy = l.y - p.y, dz = l.z - p.z, h = Math.hypot(dx, dz); return [Math.atan2(dx, dz), Math.atan2(dy, h), Math.hypot(h, dy)]; };
     const A0 = ang(this._camFrom.p, this._camFrom.l), A1 = ang(this._camTo.p, this._camTo.l);
@@ -468,7 +474,7 @@ export const Game = {
     if (k >= 1) Engine.baseLook.copy(this._camTo.l);
     if (k >= 1) {
       this.moveT = 0; Input.enabled = true; Input.clear(); this._scopeArea(this.areaNo);
-      if (World.clearWall) { const a = this.areaNo, c = Engine.basePos.clone(); World.clearWall(a, c, 2.6); setTimeout(() => { if (this.areaNo === a) World.clearWall(a, c, 2.6); }, 1200); }   // 飛ばした壁の かけらが 手前に 残らないように
+      if (World.clearWall) { const a = this.areaNo, c = Engine.basePos.clone(); World.clearWall(a, c, 3.0); setTimeout(() => { if (this.areaNo === a) World.clearWall(a, c, 3.0); }, 1200); }   // 飛ばした壁の かけらが 手前に 残らないように
       if (this._spotTo) { this._applySpot(this._spotTo); this._spotTo = null; }
       const A = this.areas[this.areaNo]; if (A.hint) UI.hint(A.hint, 2.4);
     }
