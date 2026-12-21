@@ -21,6 +21,9 @@ export const Records = {
     if (stars > (+s[id] || 0)) { s[id] = stars; set(K.stars, JSON.stringify(s)); }
     return { newBest };
   },
+  // クリアタイム(秒・小さいほど よい)
+  bestTime(id) { return +getJSON('hakai-time')[id] || 0; },
+  saveTime(id, t) { const m = getJSON('hakai-time'); m[id] = t; set('hakai-time', JSON.stringify(m)); },
   opened() { return Math.max(1, +get(K.opened, '1') || 1); },
   open(n) { if (n > this.opened()) set(K.opened, n); },
   last() { return +get(K.last, '0') || 0; },

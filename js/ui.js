@@ -24,6 +24,9 @@ export const UI = {
     on('btnPauseSelect', () => this.h.onToSelect());
     on('btnAgain', () => this.h.onRetry());
     on('btnNext', () => this.h.onNext());
+    on('btnOni', () => this.h.onOni && this.h.onOni());
+    this.mode = 'normal';
+    document.querySelectorAll('#modeSeg button').forEach((b) => b.addEventListener('click', () => { this.mode = b.dataset.mode; if (this._cardArgs) this.cards.apply(this, this._cardArgs); }));
     on('btnResSelect', () => this.h.onToSelect());
     on('btnSound', () => this.h.onSound());
     on('btnSoundTitle', () => this.h.onSound());
@@ -93,6 +96,7 @@ export const UI = {
       const r = $('bigText').getBoundingClientRect();
       if (y > r.top - 30 * Engine.s && y < r.bottom + 30 * Engine.s) y = r.bottom + 40 * Engine.s;
     }
+    { const L = this._lastF; if (cls !== 'gold' && L && now - L.t < 350 && Math.abs(L.x - x) < 70 * Engine.s && Math.abs(L.y - y) < 40 * Engine.s) { x = L.x + (L.k % 2 ? -1 : 1) * 64 * Engine.s; y = L.y - 14 * Engine.s; this._lastF = { x, y, t: now, k: L.k + 1 }; } else this._lastF = { x, y, t: now, k: 0 }; }   // 同じ所に 続けて出る点数の字は 左右に ずらす
     const m = Math.max((cls && cls.indexOf('chain') >= 0 ? 90 : 50) * Engine.s, el.offsetWidth / 2 + 6); el.style.left = Math.max(m, Math.min(Engine.w - m, x)) + 'px'; el.style.top = Math.max(118 * Engine.s, Engine.h * 0.2, Math.min(Engine.h - 40, y)) + 'px';   // 上の帯(コンボ・ボタン)と重ねない
     void el.offsetWidth; el.classList.add('go');
   },
@@ -100,7 +104,10 @@ export const UI = {
   // 大きな字(同時に1つ)。cls: 'gold' など
   // quiet = 出ている間は 点数の飛び出る字(金色以外)を出さない。今 出ている字も消す
   big(text, cls, sec, quiet) {
-    const el = $('bigText'); el.textContent = text; el.className = 'big ' + (cls || ''); el.classList.remove('hidden'); this._bigT = sec || 1.2;
+    // 2つ目は 色の名前('gold')か、下に小さく出す 2行目の字(前は 2行目が 色の名前に まちがって 入っていて 出ていなかった)
+    const el = $('bigText'), isCls = cls === 'gold', sub = isCls ? '' : (cls || '');
+    el.textContent = text; if (sub) { const sm = document.createElement('small'); sm.textContent = sub; el.appendChild(sm); }
+    el.className = 'big ' + (isCls ? cls : ''); el.classList.remove('hidden'); this._bigT = sec || 1.2;
     if (quiet) { this._quietT = this._bigT; for (const f of this.floats) f.el.classList.remove('go'); $('comboBig').classList.remove('go'); }
   },
   hint(text, sec) { const el = $('hint'); el.textContent = text; el.classList.remove('hidden'); this._hintT = sec || 3; },
@@ -125,26 +132,35 @@ export const UI = {
 
   // ステージ選び(カードは配列の長さから自動)
   cards(stages, bests, stars, opened, onPick) {
+    this._cardArgs = [stages, bests, stars, opened, onPick];
     const wrap = $('cards'); wrap.innerHTML = '';
-    let starSum = 0, perfect = 0;
+    // 👹おにモード: ★3つを とった面が 1つでも あれば 切りかえが 出る
+    const anyOni = stages.some((st) => (stars[st.id] || 0) >= 3);
+    if (!anyOni) this.mode = 'normal';
+    $('modeSeg').classList.toggle('hidden', !anyOni);
+    document.querySelectorAll('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === this.mode));
+    const oniM = this.mode === 'oni';
+    wrap.classList.toggle('oni', oniM);
+    let starSum = 0, perfect = 0, oniClear = 0;
     stages.forEach((st, i) => {
-      const no = i + 1, open = no <= opened, s = stars[st.id] || 0, best = bests[st.id] || 0;
-      starSum += s; if (s === 3) perfect++;
+      const no = i + 1, s0 = stars[st.id] || 0, so = stars[st.id + '_oni'] || 0;
+      const open = oniM ? s0 >= 3 : no <= opened, s = oniM ? so : s0, best = bests[oniM ? st.id + '_oni' : st.id] || 0;
+      starSum += s0; if (s0 === 3) perfect++; if (so >= 3) oniClear++;
       const card = document.createElement('button'); card.type = 'button';
       card.className = 'card' + (open ? '' : ' locked') + (open && !best ? ' new' : '');
       card.style.setProperty('--c', st.color || '#334');
       card.innerHTML = open
         ? `<span class="no">${no}</span><span class="ico">${ICONS[st.id] || '💥'}</span><span class="name${st.title.length > 9 ? ' long' : ''}">${st.title}</span>` +
-          (best ? `<span class="rec"><span class="stars">${STAR(s)}</span> ${fmt(best)}</span>` : `<span class="rec newtag">NEW</span>`)
+          (best ? `<span class="rec"><span class="stars">${oniM ? (so >= 3 ? '👹クリア' : '👹') : STAR(s)}</span> ${fmt(best)}</span>` : `<span class="rec newtag">${oniM ? '👹' : 'NEW'}</span>`) + (!oniM && so >= 3 ? '<span class="onib">👹</span>' : '')
         : `<span class="no">${no}</span><span class="ico">🔒</span><span class="name">${st.title}</span><span class="rec"></span>`;
       card.addEventListener('click', () => {
         card.blur();
-        if (!open) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); this.toast('前のステージを遊ぶと開くよ'); return; }
-        onPick(no);
+        if (!open) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); this.toast(oniM ? 'ふつうで ★3つ とると 開くよ' : '前のステージを遊ぶと開くよ'); return; }
+        onPick(no, oniM);
       });
       wrap.appendChild(card);
     });
-    $('selectTotal').textContent = 'あつめた★ ' + starSum + '/' + stages.length * 3 + '  ・  ★3つ ' + perfect + '面';
+    $('selectTotal').textContent = 'あつめた★ ' + starSum + '/' + stages.length * 3 + '  ・  ★3つ ' + perfect + '面' + (anyOni ? '  ・  👹クリア ' + oniClear + '面' : '');
   },
   toast(text) { const el = $('toast'); el.textContent = text; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); },
 
@@ -163,6 +179,8 @@ export const UI = {
     $('btnNext').classList.toggle('hidden', !!d.isLast); $('btnNext').classList.toggle('gold', !!d.perfect);
     $('btnResSelect').classList.toggle('big-alt', !!d.isLast);
     $('resKing').classList.toggle('hidden', !d.king);
+    const bo = $('btnOni'); bo.classList.toggle('hidden', !d.oni); bo.textContent = d.oniNew ? '👹 おにモードが ひらいた! ちょうせん' : '👹 おにモードに ちょうせん';
+    const rh = $('resHint'); rh.classList.toggle('hidden', !d.hintStar); rh.textContent = d.hintStar || '';
     // 数え上げ 1秒 → 星 0.3秒ずつ
     const target = Math.round(d.ratio * 100), t0 = performance.now();
     if (this._resultTimer) cancelAnimationFrame(this._resultTimer);

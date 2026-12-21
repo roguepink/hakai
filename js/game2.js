@@ -30,6 +30,9 @@ const hit = { i: -1, t: 0, point: new THREE.Vector3(), normal: new THREE.Vector3
 const ray = new THREE.Raycaster();
 // ★ エリアを クリアする決まり: 見えている物の 何割を こわせば 次へ進めるか(▼の物は いつも ぜんぶ)。ここ1か所で 変える
 const CLEAR_ITEMS = 0.8;
+// 👹おにモード(★3つの面で あそべる): 時間は 0.6倍・ぜんぶ こわさないと 次へ すすめない・持ちこしは 4秒まで
+const ONI_TIME = 0.6, ONI_CARRY = 4, CARRY_NORMAL = 8;
+const isOniHash = () => /(^|[#&])oni(&|$)/.test(location.hash);
 const SPARK = { metal: 0xffb066, glass: 0xffffff, lamp: 0xffffff, screen: 0x9fd0ff, led: 0x9fffb0 };
 const SND = { plaster: 'concrete', concrete: 'concrete', ceil: 'concrete', wood: 'wood', metal: 'metal', plastic: 'plastic', fabric: 'soft', paper: 'paper', carpet: 'debris', glass: 'glass_big', lamp: 'glass_small', screen: 'tv_break', led: 'zap',
   marble: 'marble_crack', stone: 'concrete', gold: 'gold_clang', chrome: 'metal', paint: 'car_crush', rubber: 'soft', ceramic: 'ceramic_break', bottle: 'bottle_break', neon: 'neon' };
@@ -84,9 +87,10 @@ export const Game = {
       onPause: () => this.pause(),
       onGo: () => { if (this.state === 'play' && this._passed && !(this.crumbleT > 0) && !(this.moveT > 0)) { Audio.play('ui'); this._goNext = true; this._checkArea(); } },
       onResume: () => this.resume(),
-      onRetry: () => { Audio.play('ui'); this.startStage(this.stageNo); },
+      onRetry: () => { Audio.play('ui'); this.startStage(this.stageNo, this.oni); },
       onToSelect: () => { Audio.play('ui'); this.toSelect(); },
-      onNext: () => { Audio.play('ui'); this.startStage(this.stageNo < STAGES.length ? this.stageNo + 1 : 1); },
+      onNext: () => { Audio.play('ui'); this.startStage(this.stageNo < STAGES.length ? this.stageNo + 1 : 1, this.oni && Records.stars(STAGES[this.stageNo < STAGES.length ? this.stageNo : 0].id) >= 3); },
+      onOni: () => { Audio.play('ui'); this.startStage(this.stageNo, true); },
       onSound: () => { this._unlock(); Audio.setMuted(!Audio.muted); UI.setSound(!Audio.muted); if (!Audio.muted) Audio.play('ui'); },
       onShake: (v) => { Records.setShake(v); Engine.shakeWeak = v === 'weak'; UI.setShake(v); },
       onQuality: (v) => { Records.setQuality(v); UI.setQuality(v); if (v === 'low') { Engine.autoQ = false; Engine.setQuality('low'); this._applyQuality(); } else Engine.autoQ = true; },
@@ -153,12 +157,16 @@ export const Game = {
   },
   toSelect() {
     this.state = 'select'; Input.enabled = false; Engine.renderMode = 'menu'; this.demo = true;
-    UI.cards(STAGES, Records.allBest(), Records.allStars(), STAGES.length, (n) => { Audio.play('ui'); this.startStage(n); });
+    UI.cards(STAGES, Records.allBest(), Records.allStars(), STAGES.length, (n, oni) => { Audio.play('ui'); this.startStage(n, oni); });
     UI.show('select');
   },
-  async startStage(no) {
+  // その部屋の時間(おにモードは 0.6倍、0.5秒きざみ)
+  areaTime(A) { const t = (A && A.time != null ? A.time : null) || this.stage.time || CONFIG.STAGE_TIME; return this.oni ? Math.max(4, Math.round(t * ONI_TIME * 2) / 2) : t; },
+  recId(st) { return (st || this.stage).id + (this.oni ? '_oni' : ''); },
+  async startStage(no, oni) {
     if (this._loading) return;
     this._loading = true;
+    this.oni = !!oni || isOniHash();
     const st = STAGES[no - 1]; this.stage = st; this.stageNo = no; this.demo = false;
     this.state = 'loading'; Input.enabled = false; Engine.renderMode = 'menu';
     Audio.stopBGM(0.3);
@@ -171,7 +179,7 @@ export const Game = {
     this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false; this._helpMiss = {}; this.finale = false; this._sinkAt = null; World.endFinale(); this._passed = false; this._goNext = false; this.perfects = 0; UI.goBtn(false);
     { const ja = parseInt(hashValue('area') || '0', 10) - 1;   // 確かめ用: #area=2 で 2つ目のエリアから
       if (ja > 0 && ja < this.areas.length) { this.areaNo = ja; this.areasDone = ja; const c = Object.assign({}, st.camera, this.areas[ja].camera); Engine.basePos.fromArray(c.pos); Engine.baseLook.fromArray(c.look); for (let k = 0; k < ja; k++) { World.collapseArea(k, Engine.basePos); World.openTo(k + 1, Engine.basePos); } World.clearDyn && World.clearDyn(); const sp = this.areas[ja].spot; if (sp) this._applySpot(sp); } }
-    this.timeLeft = (this.areas[this.areaNo].time || st.time || CONFIG.STAGE_TIME); this.timeMax = this.timeLeft; this.countT = CONFIG.COUNTDOWN; this.shots = 0; this.misses = 0; this.snapped = 0; this.collapses = 0; this.finalSlow = false;
+    this.timeLeft = this.areaTime(this.areas[this.areaNo]); this.timeMax = this.timeLeft; this.countT = CONFIG.COUNTDOWN; this.shots = 0; this.misses = 0; this.snapped = 0; this.collapses = 0; this.finalSlow = false;
     Engine.resetMeasure(); Engine.timeScale = 1; Engine.slowT = 0; Engine.hitStopT = 0; Engine.renderMode = 'play';
     UI.show('play'); UI.hud(0, this.timeLeft, 0, 0, 0, 0); UI.countdown('3');
     this.state = 'countdown'; this._loading = false;
@@ -180,6 +188,7 @@ export const Game = {
     this.state = 'play'; Input.enabled = true; Input.clear(); UI.countdown(null); this._playT = 0; this._areaT0 = 0; this._scopeArea(this.areaNo);
     Audio.startBGM(CONFIG.BGM_VOL * 0.8);
     if (!Records.hintShown()) { UI.hint('どこでも タップ! なぞると 連射', 2.8); Records.setHintShown(); }
+    if (this.oni) UI.big('👹 おにモード', 'ぜんぶ こわさないと すすめない!', 2.0);
   },
   pause() {
     if (this.state !== 'play' && this.state !== 'countdown') return;
@@ -332,12 +341,12 @@ export const Game = {
 
   // ---------- エリア ----------
   // エリアの目標 = 見えている物の CLEAR_ITEMS 割を こわす(面で goal.items を それより低く書いたら そちら)。▼の物は ぜんぶ
-  areaNeed(a) { const A = this.areas[a] || {}, all = World.targetsAll(a, true); return Math.max(1, Math.ceil(all * Math.min(CLEAR_ITEMS, (A.goal && A.goal.items) || 1) - 1e-6)); },
+  areaNeed(a) { const A = this.areas[a] || {}, all = World.targetsAll(a, true); return Math.max(1, Math.ceil(all * (this.oni ? 1 : Math.min(CLEAR_ITEMS, (A.goal && A.goal.items) || 1)) - 1e-6)); },
   areaLeftItems(a) { const all = World.targetsAll(a, true), left = World.targetsLeft(a, true); return Math.max(0, this.areaNeed(a) - (all - left)); },
-  areaProgress() { const a = this.areaNo, need = this.areaNeed(a); return Math.min(World.targetsLeft(a) > 0 ? 0.95 : 1, (need - this.areaLeftItems(a)) / need); },   // ▼が のこっている間は 95% で止める(100% なのに 合格しない、を なくす)
+  areaProgress() { if (this.moveT > 0 || this.crumbleT > 0) return 1; const a = this.areaNo, need = this.areaNeed(a); return Math.min(World.targetsLeft(a) > 0 ? 0.95 : 1, (need - this.areaLeftItems(a)) / need); },   // ▼が のこっている間は 95% で止める(100% なのに 合格しない、を なくす)
   goalText() {
     const A = this.areas[this.areaNo] || {}, tL = World.targetsLeft(this.areaNo), n = this.areas.length;
-    const head = n > 1 ? 'エリア' + (this.areaNo + 1) + '/' + n + ' ' : '';
+    const head = (this.oni ? '👹' : '') + (n > 1 ? 'エリア' + (this.areaNo + 1) + '/' + n + ' ' : '');
     if (this.moveT > 0 || this.crumbleT > 0) return head + (this.finale || this.cleared ? 'ぜんぶ こわした!' : 'つぎへ!');
     const g = A.goal || {}, li = this.areaLeftItems(this.areaNo);
     if (this._passed) { const al = World.targetsLeft(this.areaNo, true); return head + '合格! ' + (al > 0 ? 'のこり' + al + '個 こわせる' : ''); }
@@ -422,9 +431,9 @@ export const Game = {
       this.finish(true); return;
     }
     const N = this.areas[a + 1];
-    const add = N.time != null ? N.time : 20;
+    const add = N.time != null ? this.areaTime(N) : 20;
     // 持ちこしは 8秒まで(のこりが 多すぎて 時計が 1分を こえると ギリギリ感が なくなる)。こえた分は 点に
-    const CARRY = 8, over = Math.max(0, this.timeLeft - CARRY);
+    const CARRY = this.oni ? ONI_CARRY : CARRY_NORMAL, over = Math.max(0, this.timeLeft - CARRY);
     if (over > 0) { this.timeLeft = CARRY; Score.score += Math.round(over) * 200; }
     this.timeLeft += add; this.timeMax = this.timeLeft;
     UI.big('つぎの へやへ!', over >= 1 ? 'あまった時間 +' + (Math.round(over) * 200) + '点' : '+' + add + '秒', 1.2); Audio.play('star');
@@ -472,13 +481,19 @@ export const Game = {
   showResult() {
     this.state = 'result'; Engine.renderMode = 'menu';
     const ratio = World.ratio(), st = this.stage, n = this.areas.length;
-    // ★: 1 = 最初のエリア、2 = 全部クリア、3 = 全部クリアで 時間を 残した(面ごとに starTime 秒)
-    const stars = n > 1 ? (this.cleared ? (this.timeLeft >= (st.starTime || 10) || (this.perfects || 0) >= Math.ceil(n / 2) ? 3 : 2) : this.areasDone >= 1 ? 1 : 0) : Score.stars(ratio);
-    const { newBest } = Records.save(st.id, Score.score, stars);
+    // ★: 1 = 最初のエリア、2 = 全部クリア、3 = 全部クリアで ほぼ全部の部屋を パーフェクト(5部屋なら 4部屋)。おにモードは クリアで ★3つ
+    const pf = this.perfects || 0, stars = n > 1 ? (this.cleared ? (this.oni || pf >= Math.max(1, n - 1) ? 3 : 2) : this.areasDone >= 1 ? 1 : 0) : Score.stars(ratio);
+    const rid = this.recId(st), hadOni = Records.stars(st.id) >= 3;
+    const { newBest } = Records.save(rid, Score.score, stars);
+    // クリアタイム(はやいほど よい)
+    let tLabel = null;
+    if (n > 1 && this.cleared) { const t = Math.round(this._playT * 10) / 10, bt = Records.bestTime(rid), nb = !bt || t < bt; if (nb) Records.saveTime(rid, t); tLabel = 'クリアタイム ' + t.toFixed(1) + '秒' + (nb ? (bt ? '  ⏱ 新記録!' : '') : '  (ベスト ' + bt.toFixed(1) + '秒)'); }
     Audio.play('result');
-    UI.result({ title: st.title, ratio, score: Score.score, best: Records.best(st.id), newBest, stars, maxCombo: Score.maxCombo, chain: this.collapses,
-      head: n > 1 ? (this.cleared ? 'クリア!' : 'エリア ' + this.areasDone + '/' + n) : '', label: n > 1 ? (this.cleared ? 'のこり ' + Math.round(this.timeLeft) + '秒' : 'まで すすんだ') : null, clear: this.cleared,
-      perfect: false, perfectBonus: 0, isLast: this.stageNo >= STAGES.length, king: false, onStar: () => Audio.play('star') });
+    const oniOpen = !this.oni && n > 1 && stars >= 3;
+    UI.result({ title: (this.oni ? '👹 ' : '') + st.title, ratio, score: Score.score, best: Records.best(rid), newBest, stars, maxCombo: Score.maxCombo, chain: this.collapses,
+      head: n > 1 ? (this.cleared ? 'クリア!' : 'エリア ' + this.areasDone + '/' + n) : '', label: n > 1 ? (this.cleared ? tLabel : 'まで すすんだ') : null, clear: this.cleared,
+      perfect: false, perfectBonus: 0, isLast: this.stageNo >= STAGES.length, king: false, onStar: () => Audio.play('star'),
+      oni: oniOpen, oniNew: oniOpen && !hadOni, hintStar: !this.oni && n > 1 && this.cleared && stars < 3 ? '★3つ = ' + Math.max(1, n - 1) + '部屋 パーフェクト(いま ' + pf + ')' : '' });
     const sub = document.getElementById('resSub'); if (sub) sub.innerHTML = [n > 1 ? Math.round(ratio * 100) + '% こわした' : '', 'さいだい ' + Score.maxCombo + 'コンボ', '大くずれ ' + this.collapses + '回'].filter(Boolean).map(t => '<span class="nw">' + t + '</span>').join(' ・ ');
     if (this.auto) console.log('RESULT', JSON.stringify(this._statsLine()));
   },
