@@ -682,7 +682,7 @@ export default {
   },
   areas: [
     // ---- エリア1: ロビー ----
-    { time: 33,   // 採点11回目: 数える物を へらしたので 40→33秒
+    { time: 36,   // 採点11回目: 数える物を へらしたので 40→33秒
       goal: { text: 'ロビーを こわせ', target: 'シャンデリアと噴水', items: 0.75 },   // 採点11回目: slow で 25〜33秒と 長いので 8個中 6個で 次へ
       room: { x0: -4, x1: 4, zf: 0.5, zb: -13, h: 5.0, wall: 0xd8ccb8, wallMat: 'marble', baseColor: 0x2a2220, skip: ['L'],
         windowsB: [[-3.5, -0.45], [0.45, 3.5]], winY: [0.2, 4.4], glass: 0xc8dce8,
@@ -739,7 +739,7 @@ export default {
         ['ht_bench', -13.05, -6.25, 1], ['ht_flowerStand', -12.6, -5.6, 0], ['ht_flowerStand', -12.6, -6.9, 0, { fl: [0xffffff, 0xf8e0a8, 0xd8e8ff, 0xf4c8d4] }],
       ] },
     // ---- エリア3: ホテルのバー(右を向く) ----
-    { time: 22, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
+    { time: 23, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
       spot: { pos: [-9.75, 3.3, 1.0], target: [-9.75, 1.0, 5.0], power: 140,
         points: [{ pos: [-9.75, 2.9, 4.4], color: '#ffd8a8', power: 22, distance: 10 }] },   // バーは 暗いので 明るく(こわれる様子が 見えるように)
       hint: 'バーだ! 光るボトルの塔を こわせ',
@@ -788,7 +788,7 @@ export default {
         ['ht_kickboards', 1.5, 7.3, 0], ['ht_kickboards', 1.6, 2.05, 0],   // 採点12回目: 速い人で 4.7秒だったので ビート板の山を もう2つ
       ] },
     // ---- エリア5: スイートルーム(プールの 奥の壁の向こう・さいご)----
-    { time: 24, camera: { pos: [1.6, 1.66, 4.65], look: [12, 1.25, 4.65] }, moveTime: 2.0,
+    { time: 25, camera: { pos: [1.6, 1.66, 4.65], look: [12, 1.25, 4.65] }, moveTime: 2.0,
       spot: { pos: [7.5, 3.6, 4.65], target: [10.0, 0.4, 4.65], power: 90,
         points: [{ pos: [8.5, 3.0, 4.65], color: '#ffd8a8', power: 14, distance: 10 }] },
       hint: 'スイートルームだ! ベッドと バスタブを こわせ',

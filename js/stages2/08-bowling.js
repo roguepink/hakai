@@ -562,7 +562,7 @@ export default {
   },
   areas: [
     // ---- エリア1: レーン ----
-    { time: 28,
+    { time: 29,
       goal: { text: 'レーンを こわせ', target: '点数の板' },
       room: { x0: -2.95, x1: 2.95, zf: -2.9, zb: -12.8, h: 3.6, wall: 0x2c2650, baseColor: 0x0c0a18, skip: ['B'],
         floor: { mat: 'carpet', colors: [0x2a2d62, 0x34245e], tile: 0.8 },
@@ -603,7 +603,7 @@ export default {
         ['bw_tube', 0, -16.1, 0, { top: 3.3, free: true }], ['bw_tube', 0, -14.6, 0, { top: 3.3, free: true }],
       ] },
     // ---- エリア3: 横の ゲームコーナー(右の壁が はじける) ----
-    { time: 21, camera: { pos: [0.6, 1.65, -16.15], look: [11.5, 1.3, -16.15] }, moveTime: 2.2,
+    { time: 23, camera: { pos: [0.6, 1.65, -16.15], look: [11.5, 1.3, -16.15] }, moveTime: 2.2,
       spot: { pos: [3.6, 3.2, -16.15], target: [8.0, 0.8, -16.15], power: 80, angle: 1.0 },
       hint: 'ゲームコーナー! クレーンと メダル機と ホッケー台を こわせ',
       goal: { text: 'ゲームコーナーを こわせ', target: 'クレーンと メダル機と ホッケー台' },
