@@ -581,7 +581,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 現代美術の部屋 ----
-    { time: 27,
+    { time: 30,   // 採点11回目: slow で 残り2.7秒だったので +3秒
       goal: { text: '展示室を こわせ', target: 'ガラスのケースと 吊りオブジェ' },
       room: { x0: -3.3, x1: 3.3, zf: 1.2, zb: -9.2, h: 5.2, wall: 0xf3f1ec, baseColor: 0xbdb7ac, skip: ['B'],
         floor: { mat: 'wood', colors: [0xc6a47a, 0xb89566], tile: 0.8 },
@@ -653,7 +653,7 @@ export default {
         ['mu_banner', 13.2, -16.7, 1, { top: 8.5, h: 3.2, w: 1.2, c: [0xb8702a, 0xe9e4d8], free: true }],
       ] },
     // ---- エリア4: ガラス工芸の部屋(古代の部屋の 左の壁が はじける) ----
-    { time: 16, camera: { pos: [-2.5, 1.62, -14.1], look: [-12.3, 1.55, -14.1] }, moveTime: 2.4,
+    { time: 16, camera: { pos: [-2.5, 1.62, -14.1], look: [-12.3, 1.55, -14.45] }, moveTime: 2.0,   // 採点11回目: 見る点を 少し奥へ。ふり返りが 奥(展示の多い側)回りになり、手前の 壁で 画面が ふさがらない
       spot: { pos: [-6.0, 4.3, -14.1], target: [-9.4, 0.5, -14.1], power: 145, angle: 1.05 },
       hint: 'ガラス工芸の部屋だ! 色ガラスを ぜんぶ 割れ',
       goal: { text: 'ガラスの部屋を こわせ', target: 'ガラスの シャンデリアと 塔' },
@@ -675,7 +675,7 @@ export default {
         ['mu_gpend', -10.6, -14.1, 0, { top: 4.6, len: 0.9, color: 0xf0a030 }],
       ] },
     // ---- エリア5: 入口の大ホール(ふり返ると 手前の壁が はじける・さいご) ----
-    { time: 24, camera: { pos: [-7.8, 1.65, -10.0], look: [-7.8, 2.3, 1.2] }, moveTime: 2.2,
+    { time: 25, camera: { pos: [-7.8, 1.65, -10.0], look: [-7.8, 2.3, 1.2] }, moveTime: 2.2,
       spot: { pos: [-7.8, 4.9, -8.2], target: [-7.8, 0.8, -1.0], power: 90, angle: 1.0 },
       hint: '大ホールだ! 大シャンデリアと 金の玉を 落とせ',
       goal: { text: '大ホールを こわせ', target: '大シャンデリアと 金の玉' },
