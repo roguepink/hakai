@@ -278,6 +278,26 @@ export default {
       P.b(A, 0, 0, 0, 0.22, 0.03, 0.22, 'metal', 0x2a2c30, 1);
       P.b(A, 0, 0.03, 0, 0.16, 0.1, 0.16, 'led', 0xff2a1a, 1);
     },
+    // 会議室の 低い書類の箱(ふたつき・横に 取っ手の穴・ラベル)
+    of_docBox(K, P, o) {
+      const n = o.n || 2; let y = 0;
+      for (let i = 0; i < n; i++) {
+        const B = K.body('of_docbox', { snd: 'paper' }), h = 0.27;
+        P.b(B, i * 0.03, y, 0, 0.44, h, 0.34, 'paper', i % 2 ? 0xd8d0be : 0xe6e0d0, [0.22, 0.135, 0.17]);
+        P.b(B, i * 0.03, y + h - 0.012, 0, 0.46, 0.04, 0.36, 'paper', 0xc8bea8, [0.23, 0.04, 0.18]);   // ふた
+        P.b(B, i * 0.03, y + 0.1, 0.168, 0.16, 0.08, 0.006, 'paper', 0xf6f4ee, 1);   // ラベル
+        P.b(B, i * 0.03, y + 0.13, 0.172, 0.12, 0.012, 0.004, 'paper', i % 2 ? 0x3a6ab0 : 0xb04a3a, 1);
+        y += h + 0.028;
+      }
+    },
+    // ごみ箱(灰色の 丸っぽい箱・中に 丸めた紙)
+    of_trash(K, P) {
+      const T = K.body('of_trash', { snd: 'plastic' });
+      P.b(T, 0, 0, 0, 0.3, 0.42, 0.3, 'plastic', 0x5a5e64, [0.15, 0.21, 0.15]);
+      P.b(T, 0, 0.4, 0, 0.33, 0.035, 0.33, 'plastic', 0x6a6e74, [0.165, 0.035, 0.165]);
+      const W = K.body('of_paperball', { snd: 'paper' });
+      P.b(W, -0.04, 0.42, 0.02, 0.1, 0.08, 0.09, 'paper', 0xf2f0ea, 1); P.b(W, 0.05, 0.42, -0.04, 0.08, 0.07, 0.08, 'paper', 0xe8e6de, 1);
+    },
     // 扉の横の 暗証番号の パネル(ボタン12個・小さい画面)
     of_keypad(K, P) {
       const Kp = K.body('of_keypad', { stick: true, snd: 'plastic' });
@@ -314,7 +334,7 @@ export default {
         ['cabinet', -3.66, -5.6, 1], ['cabinet', 3.66, -5.4, 3, { color: 0x7f817c }],
       ] },
     // ---- エリア2: 社長室(奥の壁の向こう)----
-    { time: 15, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
+    { time: 16, camera: { pos: [0, 1.62, -7.6], look: [0, 1.05, -15] },
       spot: { pos: [0, 3.0, -11.5], target: [0, 0, -13.5], power: 60 },
       hint: '社長室だ! 金庫を こわせ',
       goal: { pct: 0.18, text: '社長室を こわせ', target: '金庫' },
@@ -353,7 +373,7 @@ export default {
         ['boxes', 6.2, -15.6, 3, { n: 3 }], ['of_floorvent', 7.6, -12.8, 0],
       ] },
     // ---- エリア4: 会議室(サーバー室の奥の壁の向こう)----
-    { time: 14, camera: { pos: [8, 1.62, -16.1], look: [8, 1.0, -23.6] }, moveTime: 1.8,
+    { time: 15, camera: { pos: [8, 1.62, -16.1], look: [8, 1.0, -23.6] }, moveTime: 1.8,
       spot: { pos: [8, 3.0, -19.0], target: [8, 0, -21.2], power: 60 },
       hint: '会議室だ! ガラスと 大画面を こわせ',
       goal: { text: '会議室を こわせ', target: '大画面と会議机' },
@@ -370,6 +390,9 @@ export default {
         ['chair', 8.95, -19.3, 3, { color: 0x3b3f46 }], ['chair', 8.95, -20.4, 3], ['chair', 8.95, -21.5, 3, { color: 0x3b3f46 }],
         ['of_videoWall', 8, -23.57, 0, { target: 0.4 }], ['of_credenza', 8, -23.35, 0],
         ['whiteboard', 10.05, -19.4, 3], ['water', 5.95, -18.9, 0],
+        // 手前の 低い物(画面の下が 空の じゅうたんに ならないように)・左の 壁ぎわに もう1枚 ホワイトボード
+        ['of_docBox', 7.35, -18.4, 0, { n: 2 }], ['of_docBox', 8.7, -18.42, 1, { n: 1 }], ['of_trash', 8.05, -18.1, 0],
+        ['whiteboard', 5.95, -21.7, 1],
         ['of_plant', 6.0, -23.0, 0], ['of_plant', 10.0, -23.0, 0],
         ['of_drinkCart', 5.65, -17.45, 1],
         ['bookshelf', 4.2, -20.0, 1, { w: 1.2, free: true }], ['bookshelf', 4.2, -21.4, 1, { w: 1.2, free: true }],
