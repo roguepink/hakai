@@ -410,7 +410,7 @@ export default {
         ['cabinet', 11.66, -19.6, 3, { free: true }], ['cabinet', 11.66, -20.2, 3, { free: true, color: 0x7f817c }], ['cabinet', 11.66, -20.8, 3, { free: true }],
       ] },
     // ---- エリア5: 金庫室(左の壁の向こう・さいご)----
-    { time: 22, camera: { pos: [6.3, 1.62, -20.0], look: [-4, 1.5, -20.0] }, moveTime: 1.9,
+    { time: 26, camera: { pos: [6.3, 1.62, -20.0], look: [-4, 1.5, -20.0] }, moveTime: 1.9,
       spot: { pos: [0.5, 3.0, -20.0], target: [-2.2, 0, -20.0], power: 70 },
       hint: '金庫室だ! 大きな扉と 金の山を こわせ',
       goal: { text: '金庫室を こわせ', target: '金庫の扉と金の山' },

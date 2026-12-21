@@ -228,7 +228,7 @@ export const Game = {
       const done = World.tgDone(m.t);
       if (done && !m.done) { m.done = true; m.k = 1; Audio.play('star'); if (this.state === 'play' && !(this.crumbleT > 0)) { Engine.slowMo(0.35, 0.4); Fx.flash(0.25); Engine.shake(0.8); const T = (this.areas[m.a] || {}).goal; UI.float(Engine.w / 2, Engine.h * 0.36, (T && T.target ? T.target : '大物') + ' げきは!', 'gold'); } }
       if (m.done) { m.k -= dt * 3; m.s.scale.setScalar(Math.max(0, 0.075 * (1 + (1 - m.k)))); m.s.material.opacity = Math.max(0, m.k); m.s.visible = m.k > 0; continue; }
-      m.s.visible = m.a === this.areaNo && this.state !== 'result';
+      m.s.visible = m.a === this.areaNo && this.state !== 'result' && !(this.moveT > 0 && this.moveT < this.moveDur * 0.55);   // 移る前半は 出さない(割れる前の 壁の上に 浮いて見える)
       m.s.position.y = m.y + Math.sin(this._mT * 4) * 0.08;
       if (m.s.visible) this._keepMarkBelowBar(m);
     }

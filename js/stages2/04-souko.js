@@ -367,7 +367,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 通路の手前 ----
-    { time: 29,
+    { time: 33,
       goal: { text: '倉庫を こわせ', target: 'フォークリフト' },
       room: { x0: -3.2, x1: 3.2, zf: 0.5, zb: -7.8, h: 5.5, wall: 0x8a8e94, wallMat: 'metal', baseColor: 0x3a3c40, skip: ['B'],
         floor: { mat: 'concrete', colors: [0x8a8884, 0x84827e], tile: 1.0 },
@@ -408,7 +408,7 @@ export default {
         ['sk_lamp', 0, -9.6, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', 0, -14.1, 0, { top: 5.4, len: 0.7, free: true }],
       ] },
     // ---- エリア3: 荷さばき場(右を向く) ----
-    { time: 17, camera: { pos: [1.0, 1.75, -12.25], look: [13, 1.5, -12.45] }, moveTime: 2.0,
+    { time: 21, camera: { pos: [1.0, 1.75, -12.25], look: [13, 1.5, -12.45] }, moveTime: 2.0,
       spot: { pos: [4.0, 5.0, -12.65], target: [9.0, 0.8, -12.65], power: 70 },
       hint: '荷さばき場だ! トラックを こわせ',
       goal: { text: '荷さばき場を こわせ', target: 'トラック' },
@@ -432,7 +432,7 @@ export default {
         ['sk_lamp', 8.0, -12.65, 0, { top: 5.4, len: 0.6, free: true }], ['sk_lamp', 11.5, -11.1, 0, { top: 5.4, len: 0.6, free: true }],
       ] },
     // ---- エリア4: 冷凍倉庫(荷さばき場の 奥の壁の向こう)----
-    { time: 17, camera: { pos: [8.0, 1.75, -16.2], look: [8.0, 1.5, -25.5] }, moveTime: 1.9,
+    { time: 19, camera: { pos: [8.0, 1.75, -16.2], look: [8.0, 1.5, -25.5] }, moveTime: 1.9,
       spot: { pos: [7.4, 3.5, -18.0], target: [8.0, 0.9, -22.0], power: 90,
         points: [{ pos: [8.0, 3.2, -19.2], color: '#dff2ff', power: 14, distance: 10 }] },
       hint: '冷凍倉庫だ! 氷の山と 冷凍機を こわせ',
@@ -458,7 +458,7 @@ export default {
         ['sk_frostPipe', 8.35, -25.42, 0, { len: 9.6, y: 4.6, free: true }],
       ] },
     // ---- エリア5: 仕分け場(左の壁の向こう・さいご)----
-    { time: 25, camera: { pos: [6.6, 1.75, -21.65], look: [-3.2, 2.0, -21.65] }, moveTime: 2.0,
+    { time: 28, camera: { pos: [6.6, 1.75, -21.65], look: [-3.2, 2.0, -21.65] }, moveTime: 2.0,
       spot: { pos: [1.5, 5.0, -21.65], target: [-1.0, 0.5, -21.65], power: 75,
         points: [{ pos: [0.0, 4.4, -21.65], color: '#ffe8c8', power: 12, distance: 11 }] },
       hint: '仕分け場だ! クレーンと 箱の山を こわせ',

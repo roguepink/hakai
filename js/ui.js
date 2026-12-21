@@ -185,10 +185,10 @@ export const UI = {
     const target = Math.round(d.ratio * 100), t0 = performance.now();
     if (this._resultTimer) cancelAnimationFrame(this._resultTimer);
     const tick = () => {
-      const k = Math.min(1, (performance.now() - t0) / 1000);
+      const k = Math.min(1, (performance.now() - t0) / 650);
       pctEl.textContent = d.head ? d.head : Math.round(target * (1 - Math.pow(1 - k, 3))) + '%';
       if (k < 1) this._resultTimer = requestAnimationFrame(tick);
-      else { pctEl.classList.toggle('gold', d.ratio >= 1 || !!d.clear); for (let i = 0; i < 3; i++) setTimeout(() => { const s = document.createElement('span'); s.textContent = i < d.stars ? '★' : '☆'; s.className = i < d.stars ? 'on' : ''; starsEl.appendChild(s); if (i < d.stars && d.onStar) d.onStar(i); }, 200 + i * 300); }
+      else { pctEl.classList.toggle('gold', d.ratio >= 1 || !!d.clear); for (let i = 0; i < 3; i++) setTimeout(() => { const s = document.createElement('span'); s.textContent = i < d.stars ? '★' : '☆'; s.className = i < d.stars ? 'on' : ''; starsEl.appendChild(s); if (i < d.stars && d.onStar) d.onStar(i); }, 100 + i * 180); }
     };
     tick();
   },
