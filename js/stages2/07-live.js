@@ -39,7 +39,7 @@ function spk(K, P, rails) {
 
 export default {
   id: 'v2-live', no: 7,
-  title: 'ライブハウス', sub: 'ステージを 鳴らしてこわす',
+  title: 'ライブハウス', sub: 'ステージ → 機材部屋 → バー → 録音スタジオ → クラブ',
   color: '#5a2a6a', minLight: 0.62, hp: 1.36, backdrop: 'night',
   starTime: 15,
   camera: { pos: [0, 1.85, -5.4], look: [0, 1.85, -11], fov: 68 },   // 前に出て 少し下を向く(床だけの所を へらす)
@@ -563,6 +563,71 @@ export default {
       const n = o.n || 4, B = K.body('foam', { stick: true, snd: 'soft' });
       for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) P.b(B, (i - (n - 1) / 2) * 0.62, j * 0.62, (0.08 - ((i + j) % 2) * 0.03) / 2, 0.58, 0.58, 0.08 - ((i + j) % 2) * 0.03, 'fabric', (i + j) % 2 ? 0x3a2a5a : 0x5a2a3a, [0.29, 0.29, 0.08]);
     },
+    // ===== 録音スタジオの 小物(エリア4) =====
+    // 床の じゅうたん(ふちどり・まん中に ひし形の 模様)
+    lv_rug(K, P, o) {
+      const w = o.w || 2.6, d = o.d || 1.8, R = K.body('rug', { snd: 'soft' });
+      P.b(R, 0, 0, 0, w, 0.02, d, 'carpet', 0x6a2a24, [w / 3, 0.02, d / 2]);
+      for (const sz of [-1, 1]) P.b(R, 0, 0.02, sz * (d / 2 - 0.1), w - 0.1, 0.008, 0.08, 'carpet', 0xd8b870, [w / 3, 0.008, 0.08]);
+      for (const sx of [-1, 1]) P.b(R, sx * (w / 2 - 0.1), 0.02, 0, 0.08, 0.008, d - 0.28, 'carpet', 0xd8b870, [0.08, 0.008, d / 2]);
+      for (const [x, z, s2] of [[0, 0, 0.5], [-0.7, 0, 0.25], [0.7, 0, 0.25]]) P.b(R, x, 0.02, z, s2, 0.008, s2, 'carpet', 0x1e2a4a, 1);
+    },
+    // スタジオの いす(5本の脚・黒い 座面と 背もたれ)
+    lv_chair(K, P, o) {
+      const L = K.body('chair-base', { snd: 'metal' });
+      P.b(L, 0, 0, 0, 0.56, 0.05, 0.08, 'metal', 0x2a2b30, [0.28, 0.05, 0.08]); P.b(L, 0, 0, 0, 0.08, 0.05, 0.56, 'metal', 0x2a2b30, [0.08, 0.05, 0.28]);
+      P.b(L, 0, 0.05, 0, 0.06, 0.38, 0.06, 'chrome', 0xc0c3c8, [0.06, 0.19, 0.06]);
+      const S = K.body('chair', { snd: 'soft' });
+      P.b(S, 0, 0.43, 0, 0.5, 0.09, 0.48, 'fabric', 0x1a1a1e, [0.25, 0.09, 0.24]);
+      P.b(S, 0, 0.52, -0.22, 0.46, 0.6, 0.08, 'fabric', 0x1a1a1e, [0.23, 0.3, 0.08]);
+      for (const sx of [-1, 1]) P.b(S, sx * 0.26, 0.52, 0, 0.05, 0.2, 0.32, 'plastic', 0x2a2b30, [0.05, 0.2, 0.32]);
+    },
+    // マイクの スタンド(3本足・まっすぐな 棒・銀の マイク・まるい ポップガード)
+    lv_mstand(K, P, o) {
+      const S = K.body('mstand', { snd: 'metal' });
+      for (const [x, z] of [[0.22, 0], [-0.12, 0.18], [-0.12, -0.18]]) P.b(S, x / 2, 0, z / 2, Math.abs(x) + 0.04, 0.03, Math.abs(z) + 0.04, 'metal', 0x1a1a1c, 1);
+      P.b(S, 0, 0.03, 0, 0.035, 1.45, 0.035, 'metal', 0x2a2b30, [0.035, 0.36, 0.035]);
+      const M = K.body('studiomic', { stick: true, snd: 'metal' });
+      P.b(M, 0, 1.44, 0.03, 0.09, 0.22, 0.09, 'chrome', 0xd0d4d8, [0.09, 0.11, 0.09]);
+      P.b(M, 0, 1.4, 0, 0.06, 0.06, 0.06, 'metal', 0x1a1a1c, 1);
+      P.b(M, 0, 1.43, 0.2, 0.2, 0.22, 0.012, 'fabric', 0x111114, 1); P.b(M, 0, 1.46, 0.2, 0.25, 0.16, 0.01, 'fabric', 0x111114, 1);
+      P.b(M, 0, 1.53, 0.14, 0.02, 0.02, 0.17, 'metal', 0x1a1a1c, 1);
+    },
+    // 床に立つ あかり(黒い棒・布の かさ・光る 芯)
+    lv_flamp(K, P, o) {
+      const L = K.body('floorlamp', { lamp: true, snd: 'metal' });
+      P.b(L, 0, 0, 0, 0.32, 0.03, 0.32, 'metal', 0x1a1a1c, [0.16, 0.03, 0.16]);
+      P.b(L, 0, 0.03, 0, 0.03, 1.4, 0.03, 'metal', 0x2a2b30, [0.03, 0.35, 0.03]);
+      P.b(L, 0, 1.38, 0, 0.12, 0.12, 0.12, 'lamp', 0xffd890, 1);
+      P.b(L, 0, 1.34, 0, 0.44, 0.34, 0.44, 'fabric', 0xe8d8b0, [0.22, 0.34, 0.22]);
+    },
+    // 録音中の 赤い ランプの箱(字は 書かない・赤く 光る 板と 金具)
+    lv_onair(K, P, o) {
+      const L = K.body('onair', { stick: true, lamp: true, snd: 'glass_small' });
+      P.b(L, 0, 0, 0.04, 1.1, 0.3, 0.08, 'metal', 0x1a1a1c, [0.275, 0.3, 0.08]);
+      P.b(L, 0, 0.04, 0.085, 1.0, 0.22, 0.02, 'neon', 0xff2a2a, [0.25, 0.22, 0.02]);
+    },
+    // 天井から さげた 吸音の 雲(布の 大きな板)
+    lv_cloud(K, P, o) {
+      const C = K.body('cloud', { stick: true, snd: 'soft', landSnd: 'soft' }), top = o.top || 3.4, w = o.w || 1.6, d = o.d || 1.0;
+      for (const sx of [-1, 1]) P.b(C, sx * (w / 2 - 0.1), top - 0.53, 0, 0.02, 0.53, 0.02, 'metal', 0x8a8c90, 1);
+      P.b(C, 0, top - 0.6, 0, w, 0.1, d, 'fabric', o.c || 0x3a2a5a, [w / 2, 0.1, d / 2]);
+    },
+    // レコードの 木箱(箱の中に 色の せびょうしが ならぶ)
+    lv_vinyl(K, P, o) {
+      const B = K.body('vinyl-crate', { snd: 'wood' });
+      P.b(B, 0, 0, 0, 0.7, 0.04, 0.4, 'wood', 0x8a6444, [0.35, 0.04, 0.4]);
+      for (const sx of [-1, 1]) P.b(B, sx * 0.33, 0.04, 0, 0.04, 0.3, 0.4, 'wood', 0x8a6444, [0.04, 0.3, 0.4]);
+      for (const sz of [-1, 1]) P.b(B, 0, 0.04, sz * 0.18, 0.62, 0.18, 0.04, 'wood', 0x7a5638, [0.31, 0.18, 0.04]);
+      const cols = [0xd83a3a, 0x3a8ad8, 0xe8c040, 0x1a1a1c, 0x40b07a, 0xe8e4da, 0x8a3ad0];
+      for (let i = 0; i < 7; i++) { const R = K.body('record', { snd: 'paper' }); P.b(R, -0.27 + i * 0.09, 0.04, 0, 0.03, 0.31, 0.3, 'paper', cols[i], 1); }
+    },
+    // 天井から さげた 光る ネオンの 管(クラブ)
+    lv_tube(K, P, o) {
+      const L = K.body('tube', { stick: true, lamp: true, snd: 'neon', landSnd: 'glass_small' }), top = o.top || 4.6, len = o.len || 1.6;
+      P.b(L, 0, top - 0.5, 0, 0.015, 0.5, 0.015, 'metal', 0x1a1a1a, 1);
+      P.b(L, 0, top - 0.5 - len + 0.01, 0, 0.06, len, 0.06, 'neon', o.col || 0xff3fa0, [0.06, len / 3, 0.06]);
+    },
     // ===== クラブのフロア(エリア5) =====
     // DJ の 台(黒い台 0.9m・光る ふち)。上に スピーカーの山を 乗せる
     lv_riser(K, P, o) {
@@ -599,11 +664,15 @@ export default {
       const B = K.body('bigball', { stick: true, landSnd: 'glass_big', snd: 'glass_small' }), r = o.r || 0.8, cy = o.cy, n = 11, top = o.top || 4.5;
       P.b(B, 0, cy + r - 0.02, 0, 0.08, top - cy - r + 0.02, 0.08, 'chrome', 0x9a9ca2, 1);
       P.b(B, 0, cy + r - 0.05, 0, 0.22, 0.1, 0.22, 'chrome', 0xb8bcc2, 1);
-      for (let i = 0; i < n; i++) {
-        const t = -1 + (i + 0.5) * 2 / n, rr = r * Math.sqrt(1 - t * t) * 1.04, y = cy - r + i * 2 * r / n;
+      // 鏡の 小さな板(約 9cm 角)を 市松に 並べる。明るさを 4つに ばらして きらきら 見せる。板と板の間に 暗い すき間
+      const n2 = Math.round(2 * r / 0.09), TILE = [0xffffff, 0xc4ccdc, 0xe8eef8, 0x8a94aa];
+      P.b(B, 0, cy - r * 0.7, 0, r * 1.3, r * 1.4, r * 1.3, 'metal', 0x15161a, [r * 0.65, r * 0.7, r * 0.65]);   // 中の 暗い芯(すき間から 見える)
+      for (let i = 0; i < n2; i++) {
+        const t = -1 + (i + 0.5) * 2 / n2, rr = r * Math.sqrt(1 - t * t) * 1.03, y = cy - r + i * 2 * r / n2, hh = 2 * r / n2 - 0.008;
+        if (rr < 0.08) continue;
         for (const [zc, bw, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) {
-          const ww = 2 * rr * hw, m = Math.max(1, Math.round(ww / 0.3));
-          for (let k = 0; k < m; k++) P.b(B, -ww / 2 + (k + 0.5) * ww / m, y, zc * rr, ww / m + 0.004, 2 * r / n + 0.002, bw * rr + 0.002, 'chrome', (i + k) % 2 ? 0xf4f6fa : 0xc8d0e0, 1);
+          const ww = 2 * rr * hw, m = Math.max(1, Math.round(ww / 0.09));
+          for (let k = 0; k < m; k++) P.b(B, -ww / 2 + (k + 0.5) * ww / m, y, zc * rr, ww / m - 0.008, hh, bw * rr + 0.002, 'chrome', TILE[((i + k) % 2) * 2 + ((i * 3 + k * 5) % 7 < 2 ? 1 : 0)], 1);
         }
       }
     },
@@ -681,7 +750,7 @@ export default {
         ['lv_poster', 3.6, -4.4, 3, { y: 1.0, k: 1, free: true }], ['lv_poster', 3.6, -8.4, 3, { y: 1.1, k: 2, free: true }], ['lv_poster', -3.6, -8.4, 1, { y: 1.1, k: 0, free: true }],
       ] },
     // ---- エリア2: ステージ裏の機材部屋(奥の壁が はじける) ----
-    { time: 10, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
+    { time: 12, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
       spot: { pos: [0, 3.2, -14.0], target: [0, 0.6, -19.0], power: 70, angle: 0.95 },
       hint: 'ステージの裏だ! 楽屋の鏡と 機材を こわせ',
       goal: { text: '機材部屋を こわせ', target: '楽屋の鏡と 機材ケース' },
@@ -722,8 +791,8 @@ export default {
         ['lv_pendant', -1.15, 3.7, 0, { top: 3.5, free: true }], ['lv_pendant', -0.35, 3.7, 0, { top: 3.5, c: 0x8a1c22, free: true }], ['lv_pendant', 0.45, 3.7, 0, { top: 3.5, free: true }],
       ] },
     // ---- エリア4: 録音スタジオ(機材部屋の 右の壁が はじける) ----
-    { time: 14, camera: { pos: [2.7, 1.62, -17.2], look: [12.0, 1.1, -17.2] }, moveTime: 2.2,
-      spot: { pos: [5.5, 3.2, -17.2], target: [8.5, 0.6, -17.2], power: 75, angle: 1.0 },
+    { time: 18, camera: { pos: [2.7, 1.62, -17.2], look: [12.0, 1.1, -17.2] }, moveTime: 2.2,
+      spot: { pos: [5.5, 3.2, -17.2], target: [8.8, 0.6, -17.2], power: 115, angle: 1.05 },
       hint: '録音スタジオだ! ミキサーと 金のレコードを こわせ',
       goal: { text: 'スタジオを こわせ', target: 'ミキサーと 金のレコード' },
       wall: { x: 3.75, z: -17.2, rot: 1, w: 7.6, h: 3.65, color: 0x4a4a50, mat: 'concrete' },
@@ -732,16 +801,21 @@ export default {
         pillarX: [11.3], pillarZ: [-14.0, -20.4], pillarColor: 0x4a3a2e, pillarSize: 0.5,
         beamColor: 0x3a2e24, ceilColor: 0x2a221c, ceilMat: 'wood', lamps: 'panel', lampX: [6.0, 9.6], lampZ: [-17.2], lampColor: 0xffe8c8 },
       items: [
-        ['lv_console', 5.9, -17.2, 3, { w: 2.9, target: 0.3 }],
+        ['lv_console', 7.0, -17.2, 3, { w: 2.9, target: 0.3 }],
         ['lv_goldrec', 12.0, -17.2, 3, { y: 1.0, n: 4, target: 0.35 }],
         ['lv_outrack', 11.55, -19.3, 3], ['lv_outrack', 11.55, -15.1, 3],
         ['lv_synth', 9.6, -19.0, 3, { c: 0x8a2a1e }], ['lv_synth', 9.6, -15.4, 3],
         ['lv_amp', 10.6, -20.5, 0], ['lv_guitars', 10.5, -13.95, 2],
         ['lv_ctable', 8.6, -18.4, 1], ['sofa', 9.9, -17.2, 3, { color: 0x5a2a2a, w: 2.0, free: true }],
         ['lv_foam', 7.6, -13.4, 2, { y: 1.0, n: 5, free: true }],
+        ['lv_rug', 5.1, -17.2, 1, { w: 2.8, d: 1.7, free: true }],
+        ['lv_chair', 9.0, -19.9, 0], ['lv_mstand', 8.6, -15.6, 3], ['lv_flamp', 11.1, -16.0, 0],
+        ['lv_onair', 12.0, -17.2, 3, { y: 2.92 }],
+        ['lv_cloud', 7.4, -15.6, 0, { c: 0x3a2a5a, free: true }], ['lv_cloud', 7.4, -18.8, 0, { c: 0x5a2a3a, free: true }],
+        ['lv_vinyl', 8.4, -20.4, 0],
       ] },
     // ---- エリア5: クラブの フロア(スタジオの 奥の壁が はじける・さいご) ----
-    { time: 19, camera: { pos: [7.8, 1.75, -20.4], look: [7.8, 2.0, -30.6] }, moveTime: 2.0,
+    { time: 23, camera: { pos: [7.8, 1.75, -20.4], look: [7.8, 2.0, -30.6] }, moveTime: 2.0,
       spot: { pos: [7.8, 4.3, -22.5], target: [7.8, 0.8, -27.5], power: 100, angle: 1.0 },
       hint: 'クラブだ! ミラーボールと DJ の台を こわせ',
       goal: { text: 'クラブを こわせ', target: 'ミラーボールと DJ の台' },
@@ -755,12 +829,16 @@ export default {
         ['lv_djbooth', 7.8, -29.2, 0, { y: ST, target: 0.3 }],
         ['lv_stack', 5.3, -29.6, 0, { y: ST }], ['lv_stack', 10.3, -29.6, 0, { y: ST }],
         ['lv_led', 7.8, -30.58, 0, { y: 1.15, w: 4.6, h: 2.6, free: true }],
-        ['lv_bigball', 7.8, -25.8, 0, { cy: 3.0, r: 0.7, target: 0.3 }],
+        ['lv_bigball', 7.8, -24.9, 0, { cy: 3.35, r: 0.6, top: 4.6, target: 0.3 }],
         ['lv_truss', 7.8, -27.3, 0, { free: true, w: 7.6, y0: 3.7, hang: [-3.2, 3.2], lights: [[-2.4, 0.13, 1], [-1.2, -0.13, 1], [0, 0.13, 1], [1.2, -0.13, 1], [2.4, 0.13, 1]], ci: 2 }],
         ['lv_gtower', 6.7, -23.9, 0],
         ['lv_icebar', 9.1, -24.6, 0, { w: 1.2 }],
         ['sofa', 4.5, -25.5, 1, { color: 0x5a1e3a, free: true }], ['sofa', 11.1, -25.5, 3, { color: 0x1e2a5a, free: true }],
         ['lv_neon', 3.6, -27.0, 1, { y: 2.2, k: 'star', col: 0x3fe0ff, free: true }], ['lv_neon', 12.0, -27.0, 3, { y: 2.2, k: 'heart', col: 0xff3fa0, free: true }],
+        ['lv_htable', 6.3, -26.7, 0, { cups: [[0.08, 0.05, 2], [-0.1, -0.08, 1], [0.1, -0.1, 0]] }], ['lv_htable', 9.4, -26.9, 0, { cups: [[-0.08, 0.06, 1], [0.1, -0.04, 2]] }],
+        ['lv_stool', 10.0, -25.4, 0, { c: 0x2a2a6a, free: true }], ['lv_stool', 10.5, -24.4, 0, { free: true }],
+        ['lv_tube', 5.9, -27.9, 0, { col: 0xff3fa0, free: true }], ['lv_tube', 9.7, -27.9, 0, { col: 0x3fe0ff, free: true }],
+        ['lv_fstack', 7.8, -27.75, 0, { s: [[1.1, 0.5, 0.6, 0x1a1a1c]], c: 2 }],
       ] },
   ],
 };
