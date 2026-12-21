@@ -1,5 +1,6 @@
 // 8面「ボウリング場」(v2)。夜の光るボウリング(レーンのふちが光る)。
-//   エリア制: レーン → 奥の ピンを並べる機械の裏 → 横の ゲームコーナー(クレーンゲーム・メダル)
+//   エリア制(5つ): レーン → 奥の ピンを並べる機械の裏 → 横の ゲームコーナー(クレーンゲーム・メダル)
+//   → 機械の裏の 左の壁の向こうの 貸しぐつと ボールの売り場 → ふり返って 受付のロビー(大きなピンの像・さいご)
 //   カメラは レーンの中ほど(助走の先)に立ち、つきあたりの ピンと 機械を 大きく見る。
 //   手前から: 3本のレーン(木の板・光るふち)→ ピンの台と 10本ずつのピン → ピンを取る機械(よこの鉄の板と 黄色いバー)
 //   → その上の 光る飾りの壁(レーンごとに1枚。点数の画面・ネオン・ピンを照らす明かり)→ 奥のクッション
@@ -34,6 +35,15 @@ function disk(K, P, B, cx, y0, cz, r, h, mat, col) {
   for (const [zc, bw, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) {
     const w = 2 * r * hw;
     P.b(B, cx, y0, cz + zc * r, w, h, bw * r + 0.002, mat, col, [w > 0.7 ? w / 2 : w, h, bw * r + 0.002]);
+  }
+}
+// 台の上に のせる ボール(bw_ball と同じ形・y0 = 下の高さ)
+function rball(K, P, cx, y0, cz, r, c, c2) {
+  const B = K.body('bw_rball', { snd: 'metal' }), n = 7, h = 2 * r / n;
+  for (let k = 0; k < n; k++) {
+    const yc = -r + (k + 0.5) * h, w = 2 * Math.sqrt(Math.max(0, r * r - yc * yc)) * 0.98 + 0.02;
+    P.b(B, cx, y0 + k * h - (k ? 0.012 : 0), cz, w, h + (k ? 0.012 : 0), w, 'paint', k % 3 === 1 ? c2 : c, 1);
+    if (w > r) P.b(B, cx, y0 + k * h - (k ? 0.012 : 0), cz, w * 1.12, h + (k ? 0.012 : 0), w * 0.6, 'paint', c, 1);   // 角を おとして 丸く
   }
 }
 // 7つの棒の数字(ネオン)。cx = まん中、y0 = 下、s = 高さ
@@ -371,6 +381,113 @@ export default {
       const N = K.body('bw_neonstar', { stick: true, lamp: true, snd: 'neon' });
       pt.forEach((r, j) => { for (let i = 0; i < cols; i++) if (r[i] === '#') P.b(N, -cols * px / 2 + (i + 0.5) * px, 0.06 + (rows - 1 - j) * px, 0.035, px, px, 0.03, 'neon', o.col || 0xffd040, 1); });
     },
+
+    // ===== 貸しぐつと ボールの売り場(エリア4) =====
+    // ボールの台(2段の だんだん・色とりどりの ボール 9こずつ)
+    bw_ballrack(K, P, o) {
+      const w = o.w || 2.6, F = K.body('bw_ballrack', { snd: 'metal' });
+      for (const sx of [-1, 1]) P.b(F, sx * (w / 2 - 0.03), 0, -0.05, 0.06, 0.62, 0.62, 'metal', 0x2a2b40, [0.06, 0.31, 0.31]);
+      const cols = [[0x2a3a9a, 0x4a5ac0], [0xb0203e, 0xe06a3a], [0x1a8a5a, 0x5ad08a], [0xe0a020, 0xf0d060], [0x6a2aa0, 0xb06ae0], [0x111114, 0x3a3a44], [0xe04a9a, 0xf0a0c8]];
+      [[0.0, 0.16], [0.36, -0.14]].forEach(([y, z], k) => {
+        P.b(F, 0, y, z, w - 0.12 + 0.024, 0.2 + (k ? 0.06 : 0), 0.32, 'plastic', k ? 0x3a2a6a : 0x2a2a5a, [w / 6, 0.2, 0.32]);
+        const top = y + 0.2 + (k ? 0.06 : 0);
+        P.b(F, 0, top, z + 0.15, w - 0.12, 0.04, 0.03, 'chrome', 0xc0c3c8, [w / 6, 0.04, 0.03]);   // 手前の ふち
+        const n = Math.floor((w - 0.16) / 0.27);
+        for (let i = 0; i < n; i++) { const c = cols[(i * 3 + k * 2) % cols.length]; rball(K, P, -((n - 1) / 2) * 0.27 + i * 0.27, top, z, 0.12, c[0], c[1]); }
+      });
+      const L = K.body('bw_racknum', { stick: true, lamp: true }); P.b(L, 0, 0.06, 0.32, w - 0.2, 0.04, 0.02, 'led', 0x3fe0ff, [w / 6, 0.04, 0.02]);
+    },
+    // 貸しぐつの 棚(壁につく・木の 升目 7×5・中に くつ 1足ずつ)
+    bw_shoewall(K, P, o) {
+      const w = o.w || 3.2, cols = 7, rows = 5, cw = w / cols, ch = 0.4, d = 0.4, F = K.body('bw_shoewall', { stick: true, snd: 'wood' });
+      P.b(F, 0, 0, 0.02, w, rows * ch + 0.5, 0.04, 'wood', 0x6a4a30, [w / 4, 0.5, 0.04]);
+      P.b(F, 0, 0, d / 2, w, 0.5, d, 'wood', 0x5a3e28, [w / 4, 0.25, d / 2]);
+      for (let j = 0; j <= rows; j++) P.b(F, 0, 0.5 + j * ch, d / 2, w, 0.03, d, 'wood', 0xb08a5a, [w / 4, 0.03, d / 2]);
+      for (let i = 0; i <= cols; i++) P.b(F, -w / 2 + i * cw, 0.53, d / 2, 0.03, rows * ch - 0.03, d, 'wood', 0xb08a5a, [0.03, ch, d / 2]);
+      const sc = [[0xc8202a, 0xf0ece2], [0x2a4ab0, 0xf0ece2], [0x1a1a1c, 0xd8d8d8], [0x3a8a4a, 0xf0ece2], [0xe0a020, 0x1a1a1c]];
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        if ((i * 3 + j * 5) % 11 === 4) continue;   // ところどころ 空き
+        const S = K.body('bw_shoes', { snd: 'soft' }), x = -w / 2 + (i + 0.5) * cw, y = 0.53 + j * ch, [c1, c2] = sc[(i + j * 2) % sc.length];
+        for (const sx of [-0.055, 0.055]) { P.b(S, x + sx, y, d / 2 + 0.03, 0.09, 0.06, 0.26, 'fabric', c1, 1); P.b(S, x + sx, y + 0.06, d / 2 - 0.03, 0.09, 0.07, 0.12, 'fabric', c2, 1); }
+      }
+      const N = K.body('bw_shoesign', { stick: true, lamp: true, snd: 'neon' });
+      for (let k = 0; k < 9; k++) P.b(N, -0.8 + k * 0.2, rows * ch + 0.62, 0.01, 0.16, 0.12, 0.02, 'neon', NEON[k % 4], 1);
+    },
+    // 貸しぐつの カウンター(上に ガラスの 小さい ケース・レジ・くつの 消毒スプレー)
+    bw_counter(K, P, o) {
+      const w = o.w || 2.4, C = K.body('bw_counter', { snd: 'wood' });
+      P.b(C, 0, 0, 0, w, 1.0, 0.65, 'wood', 0x2a2a5a, [0.4, 0.33, 0.33]);
+      for (let i = 0; i < 6; i++) P.b(C, -w / 2 + (i + 0.5) * w / 6, 0.15, 0.33, w / 6 - 0.04, 0.7, 0.02, 'paint', NEON[i % 4], [w / 12, 0.35, 0.02]);
+      P.b(C, 0, 1.0, 0, w + 0.06, 0.05, 0.71, 'marble', 0xe8e4dc, [0.4, 0.05, 0.36]);
+      const G = K.body('bw_cglass', { shatter: true, stick: true, snd: 'glass_big' }), gx = w / 2 - 0.45, gw = 0.7, gd = 0.5, gh = 0.4;
+      P.b(G, gx, 1.05, gd / 2 - 0.01, gw, gh, 0.02, 'glass', 0xe0f0f6, [0.12, 0.12, 0.02]);
+      P.b(G, gx, 1.05, -gd / 2 + 0.01, gw, gh, 0.02, 'glass', 0xe0f0f6, [0.12, 0.12, 0.02]);
+      for (const s of [-1, 1]) P.b(G, gx + s * (gw / 2 - 0.01), 1.05, 0, 0.02, gh, gd - 0.04, 'glass', 0xe0f0f6, [0.02, 0.12, 0.12]);
+      P.b(G, gx, 1.05 + gh, 0, gw, 0.02, gd, 'glass', 0xe0f0f6, [0.12, 0.02, 0.12]);
+      for (let k = 0; k < 3; k++) { const T = K.body('bw_mini', { snd: 'gold_clang' }), x = gx - 0.22 + k * 0.22; P.b(T, x, 1.05, 0, 0.1, 0.04, 0.1, 'gold', 0xd4a640, 1); P.b(T, x, 1.09, 0, 0.03, 0.14, 0.03, 'gold', 0xd4a640, 1); P.b(T, x, 1.23, 0, 0.1, 0.08, 0.1, 'gold', 0xe0b850, 1); }
+      const R = K.body('bw_register', { snd: 'plastic' });
+      P.b(R, -w / 2 + 0.4, 1.05, -0.05, 0.4, 0.14, 0.36, 'plastic', 0x2a2c30, [0.2, 0.14, 0.18]);
+      P.b(R, -w / 2 + 0.4, 1.19, -0.15, 0.34, 0.22, 0.04, 'plastic', 0x1a1a1c, [0.17, 0.11, 0.04]);
+      P.b(R, -w / 2 + 0.4, 1.23, -0.125, 0.28, 0.14, 0.01, 'screen', 0x40ff7a, 1);
+      for (let k = 0; k < 3; k++) { const B = K.body('bottle', { snd: 'bottle_break' }), x = -0.25 + k * 0.14; P.b(B, x, 1.05, 0.1, 0.08, 0.22, 0.08, 'bottle', [0x3fb8ff, 0x40ffb0, 0xff3fa0][k], 1); P.b(B, x, 1.27, 0.1, 0.04, 0.08, 0.04, 'plastic', 0xf0ece2, 1); }
+      const S = K.body('bw_shoes', { snd: 'soft' }); for (const sx of [-0.06, 0.06]) { P.b(S, 0.25 + sx, 1.05, -0.1, 0.1, 0.07, 0.28, 'fabric', 0xc8202a, 1); P.b(S, 0.25 + sx, 1.12, -0.16, 0.1, 0.07, 0.13, 'fabric', 0xf0ece2, 1); }
+    },
+    // ===== 受付のロビー(エリア5) =====
+    // 大きなピンの像(黒い台の上・高さ 2.4m・首に 赤い帯 2本)。首を けずると 上が 落ちる
+    bw_bigpin(K, P, o) {
+      const S = K.body('bw_pinbase');
+      P.b(S, 0, 0, 0, 1.4, 0.4, 1.4, 'marble', 0x1a1a22, [0.35, 0.2, 0.35]);
+      P.b(S, 0, 0.4, 0, 1.46, 0.05, 1.46, 'marble', 0x2a2a34, [0.365, 0.05, 0.365]);
+      const L = K.body('bw_pinbase-led', { stick: true, lamp: true }); for (const s of [-1, 1]) { P.b(L, 0, 0.18, s * 0.71, 1.4, 0.05, 0.02, 'led', NEON[1], [0.35, 0.05, 0.02]); P.b(L, s * 0.71, 0.18, 0, 0.02, 0.05, 1.4, 'led', NEON[0], [0.02, 0.05, 0.35]); }
+      const B = K.body('bw_bigpin', { snd: 'pins', landSnd: 'heavy_land' });
+      let y = 0.45;
+      [[0.28, 0.15], [0.4, 0.25], [0.46, 0.3], [0.44, 0.25], [0.36, 0.2], [0.26, 0.18], [0.2, 0.15, 1], [0.19, 0.1], [0.2, 0.1, 1], [0.24, 0.15], [0.28, 0.2], [0.28, 0.2], [0.23, 0.14], [0.14, 0.08]].forEach(([r, h, red]) => {
+        const c = red ? 0xc8202a : 0xf6f4f0;
+        for (const [zc, bw, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) { const ww = 2 * r * hw; P.b(B, 0, y, zc * r, ww, h, bw * r + 0.002, 'ceramic', c, [0.23, 0.15, 0.23]); }
+        y += h;
+      });
+    },
+    // トロフィーの ガラスケース(3段・金と銀の トロフィー)
+    bw_trophy(K, P, o) {
+      const w = o.w || 1.1, d = 0.5, H = 1.9, F = K.body('bw_tcase');
+      P.b(F, 0, 0, 0, w, 0.3, d, 'wood', 0x2a1e16, [w / 3, 0.3, d / 2]);
+      P.b(F, 0, 0.3, -d / 2 + 0.02, w, H - 0.3, 0.04, 'wood', 0x3a2a1e, [w / 3, 0.4, 0.04]);
+      P.b(F, 0, H, 0, w, 0.08, d, 'wood', 0x2a1e16, [w / 3, 0.08, d / 2]);
+      const G = K.body('bw_tglass', { shatter: true, stick: true, snd: 'glass_big' });
+      P.b(G, 0, 0.3, d / 2 - 0.01, w, H - 0.3, 0.02, 'glass', 0xe0f0f6, [0.15, 0.15, 0.02]);
+      for (const s of [-1, 1]) P.b(G, s * (w / 2 - 0.01), 0.3, 0.01, 0.02, H - 0.3, d - 0.06, 'glass', 0xe0f0f6, [0.02, 0.15, 0.15]);
+      [0.3, 0.82, 1.34].forEach((y, k) => {
+        const Sh = K.body('bw_tshelf', { shatter: true, stick: true, snd: 'glass_big' }); P.b(Sh, 0, y, 0.01, w - 0.04, 0.02, d - 0.06, 'glass', 0xe0f0f6, [0.2, 0.02, 0.2]);
+        for (let i = 0; i < 3; i++) {
+          const T = K.body('bw_trophy', { snd: 'gold_clang' }), x = -w / 3 + i * w / 3, gold = (i + k) % 3 !== 1, c = gold ? 0xd4a640 : 0xc8ccd4, m = gold ? 'gold' : 'chrome', s = 1 - k * 0.12, yy = y + 0.02;
+          P.b(T, x, yy, 0.02, 0.16 * s, 0.06, 0.12, 'marble', 0x1a1a1c, 1);
+          P.b(T, x, yy + 0.06, 0.02, 0.04, 0.16 * s, 0.04, m, c, 1);
+          P.b(T, x, yy + 0.06 + 0.16 * s, 0.02, 0.18 * s, 0.14 * s, 0.14 * s, m, c, 1);
+          for (const sx of [-1, 1]) P.b(T, x + sx * 0.11 * s, yy + 0.1 + 0.16 * s, 0.02, 0.04, 0.08, 0.03, m, c, 1);
+        }
+      });
+    },
+    // 売店の カウンター(ジュースの機械・紙コップの 山・びん)
+    bw_snack(K, P, o) {
+      const w = o.w || 1.6, C = K.body('bw_snack', { snd: 'wood' });
+      P.b(C, 0, 0, 0, w, 1.0, 0.6, 'wood', 0x5a1e2a, [0.4, 0.33, 0.3]);
+      P.b(C, 0, 0.3, 0.305, w - 0.1, 0.06, 0.02, 'led', NEON[2], [0.4, 0.06, 0.02]);
+      P.b(C, 0, 1.0, 0, w + 0.06, 0.05, 0.66, 'marble', 0xe8e4dc, [0.4, 0.05, 0.33]);
+      const M = K.body('bw_soda', { snd: 'metal' }), mx = -w / 2 + 0.4;
+      P.b(M, mx, 1.05, -0.1, 0.6, 0.6, 0.42, 'chrome', 0xc0c3c8, [0.3, 0.3, 0.21]);
+      P.b(M, mx, 1.4, 0.115, 0.5, 0.2, 0.02, 'screen', 0xff6a3a, [0.25, 0.2, 0.02]);
+      for (let i = 0; i < 4; i++) P.b(M, mx - 0.18 + i * 0.12, 1.22, 0.13, 0.05, 0.08, 0.05, 'plastic', 0x1a1a1c, 1);
+      for (let k = 0; k < 3; k++) { const Cp = K.body('bw_cups', { snd: 'plastic' }), x = 0.05 + k * 0.16; for (let j = 0; j < 4 + k; j++) P.b(Cp, x, 1.05 + j * 0.06, 0.12, 0.1, 0.06, 0.1, 'plastic', j % 2 ? 0xf0ece2 : 0xc8202a, 1); }
+      for (let k = 0; k < 3; k++) { const B = K.body('bottle', { snd: 'bottle_break' }), x = w / 2 - 0.12 - k * 0.12; P.b(B, x, 1.05, -0.12, 0.08, 0.26, 0.08, 'bottle', [0x6a3a12, 0x2a5a2a, 0xd8e8f0][k], 1); P.b(B, x, 1.31, -0.12, 0.035, 0.08, 0.035, 'bottle', [0x6a3a12, 0x2a5a2a, 0xd8e8f0][k], 1); }
+    },
+    // 光る ピンの かんばん(壁につく)
+    bw_neonPin(K, P, o) {
+      const pt = ['..##..', '.####.', '..##..', '.####.', '######', '######', '.####.'], px = o.px || 0.09, rows = pt.length, cols = pt[0].length;
+      const B = K.body('bw_neonboard', { stick: true, snd: 'plastic' });
+      P.b(B, 0, 0, 0.01, cols * px + 0.12, rows * px + 0.12, 0.02, 'plastic', 0x101014, [0.3, 0.3, 0.02]);
+      const N = K.body('bw_neonpin', { stick: true, lamp: true, snd: 'neon' });
+      pt.forEach((r, j) => { for (let i = 0; i < cols; i++) if (r[i] === '#') P.b(N, -cols * px / 2 + (i + 0.5) * px, 0.06 + (rows - 1 - j) * px, 0.035, px, px, 0.03, 'neon', j === 2 ? 0xff3a4a : (o.col || 0xf0f0ff), 1); });
+    },
   },
   areas: [
     // ---- エリア1: レーン ----
@@ -402,7 +519,7 @@ export default {
       hint: '機械の裏だ! ピンの機械と 棚を こわせ',
       goal: { text: '機械の部屋を こわせ', target: 'ピンの機械と ピンの棚' },
       wall: { x: 0, z: -12.95, w: 5.9, h: 3.85, color: 0x2c2650 },
-      room: { x0: -2.95, x1: 2.95, zf: -12.8, zb: -19.5, h: 3.4, wall: 0x5a5a62, wallMat: 'concrete', baseColor: 0x1a1a1c, skip: ['R'],
+      room: { x0: -2.95, x1: 2.95, zf: -12.8, zb: -19.5, h: 3.4, wall: 0x5a5a62, wallMat: 'concrete', baseColor: 0x1a1a1c, skip: ['R', 'L'],
         floor: { mat: 'concrete', colors: [0x5a5a60, 0x54545a], tile: 1.0 },
         pillarX: [-2.5, 2.5], pillarZ: [-13.3, -19.0], pillarColor: 0x5a5a62, pillarSize: 0.4,
         beamColor: 0x3a3a40, ceilColor: 0x46464c, lamps: 'none' },
@@ -432,6 +549,43 @@ export default {
         ['bw_hockey', 5.2, -16.3, 1],
         ['bw_prizes', 11.5, -16.2, 3, { w: 2.6, free: true }],   // 奥の景品だなは 機械の かげで 弾が とどきにくいので 数えない
         ['bw_neonStar', 11.5, -16.2, 3, { y: 2.1, col: 0xffd040 }],
+      ] },
+    // ---- エリア4: 貸しぐつと ボールの売り場(機械の裏の 左の壁が はじける) ----
+    { time: 11, camera: { pos: [-0.6, 1.65, -16.15], look: [-11.5, 1.2, -16.15] }, moveTime: 2.2,
+      spot: { pos: [-4.0, 3.2, -16.15], target: [-8.0, 0.6, -16.15], power: 80, angle: 1.0 },
+      hint: '貸しぐつの 売り場だ! くつの棚と ボールを こわせ',
+      goal: { text: '売り場を こわせ', target: 'くつの棚と ボールの台' },
+      wall: { x: -3.1, z: -16.15, rot: 1, w: 6.7, h: 3.65, color: 0x5a5a62, mat: 'concrete' },
+      room: { x0: -11.5, x1: -2.95, zf: -12.8, zb: -19.5, h: 3.4, wall: 0x3a3070, baseColor: 0x0c0a18, skip: ['R'],
+        floor: { mat: 'carpet', colors: [0x1e3a6a, 0x3a1e5a], tile: 1.0 },
+        pillarX: [-11.0], pillarZ: [-13.3, -19.0], pillarColor: 0x3a3070, pillarSize: 0.4,
+        beamColor: 0x1e1c38, ceilColor: 0x1a1934, lamps: 'panel', lampX: [-5.6, -9.0], lampZ: [-16.15], lampColor: 0xeef2ff },
+      items: [
+        ['bw_ballrack', -4.5, -16.15, 1, { w: 2.6, target: 0.2 }],
+        ['bw_counter', -7.6, -16.15, 1, { w: 2.4 }],
+        ['bw_shoewall', -11.5, -16.15, 1, { w: 3.2, target: 0.2 }],
+        ['vending', -10.85, -18.3, 1], ['vending', -10.85, -14.05, 1],
+        ['bw_neonStar', -6.0, -19.5, 0, { y: 1.6, col: 0x3fe0ff, px: 0.09, free: true }], ['bw_neonStar', -6.0, -12.8, 2, { y: 1.6, col: 0xff3fa0, px: 0.09, free: true }],
+      ] },
+    // ---- エリア5: 受付の ロビー(ふり返ると 手前の壁が はじける・さいご) ----
+    { time: 12, camera: { pos: [-7.2, 1.65, -13.3], look: [-7.2, 1.5, -2.9] }, moveTime: 2.2,
+      spot: { pos: [-7.2, 3.3, -11.0], target: [-7.2, 0.8, -6.5], power: 90, angle: 1.0 },
+      hint: 'ロビーだ! 大きなピンを たおせ',
+      goal: { text: 'ロビーを こわせ', target: '大きなピンと トロフィー' },
+      wall: { x: -7.2, z: -12.95, w: 8.55, h: 3.65, color: 0x3a3070 },
+      room: { x0: -11.5, x1: -2.95, zf: -2.9, zb: -12.8, h: 3.6, wall: 0x2a4a7a, baseColor: 0x0c0a18, skip: ['R', 'B'], front: true,
+        windowsF: [[-8.8, -5.6]], winY: [0.9, 2.5], glass: 0x8a9ac8,
+        floor: { mat: 'carpet', colors: [0x2a1a5a, 0x1a2a5a, 0x3a1a4a], tile: 1.0 },
+        pillarX: [-9.4, -5.0], pillarZ: [-4.2], pillarColor: 0x2a2a5a, pillarSize: 0.4,
+        beamColor: 0x1e1c38, ceilColor: 0x1a1934, lamps: 'panel', lampX: [-7.2], lampZ: [-9.5, -5.6], lampColor: 0xfff2e0 },
+      items: [
+        ['bw_bigpin', -7.2, -6.2, 0, { target: 0.25 }],
+        ['bw_trophy', -5.9, -8.4, 2, { w: 1.1, target: 0.3 }],
+        ['bw_snack', -8.7, -8.6, 2, { w: 1.6 }],
+        ['bw_ballrack', -7.2, -9.9, 2, { w: 1.6 }],
+        ['vending', -10.6, -3.45, 2], ['vending', -3.8, -3.45, 2],
+        ['bw_neonPin', -7.2, -2.9, 2, { y: 2.55, px: 0.085 }],
+        ['sofa', -10.6, -10.4, 1, { color: 0x3a2a6a, free: true }], ['sofa', -3.85, -10.4, 3, { color: 0x6a2a4a, free: true }],
       ] },
   ],
 };
