@@ -712,7 +712,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 客席から見たステージ ----
-    { time: 27,
+    { time: 30,
       goal: { text: 'ステージを こわせ', target: 'スピーカーの山' },
       room: { x0: -3.6, x1: 3.6, zf: -0.6, zb: -13.4, h: 4.6, wall: 0x2e2c36, baseColor: 0x0c0c0e, skip: ['B'],
         floor: { mat: 'concrete', colors: [0x5a5866, 0x666472], tile: 1.0 },
@@ -750,7 +750,7 @@ export default {
         ['lv_poster', 3.6, -4.4, 3, { y: 1.0, k: 1, free: true }], ['lv_poster', 3.6, -8.4, 3, { y: 1.1, k: 2, free: true }], ['lv_poster', -3.6, -8.4, 1, { y: 1.1, k: 0, free: true }],
       ] },
     // ---- エリア2: ステージ裏の機材部屋(奥の壁が はじける) ----
-    { time: 15, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
+    { time: 17, camera: { pos: [0, 2.45, -12.4], look: [0, 0.9, -21] }, moveTime: 2.0,
       spot: { pos: [0, 3.2, -14.0], target: [0, 0.6, -19.0], power: 70, angle: 0.95 },
       hint: 'ステージの裏だ! 楽屋の鏡と 機材を こわせ',
       goal: { text: '機材部屋を こわせ', target: '楽屋の鏡と 機材ケース' },

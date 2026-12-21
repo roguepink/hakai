@@ -607,7 +607,7 @@ export default {
         ['mu_frame', 3.26, -8.2, 3, { y: 1.5, w: 1.2, h: 1.4, k: 1, gold: true, free: true }],
       ] },
     // ---- エリア2: 古代の部屋(奥の壁が はじける) ----
-    { time: 21, camera: { pos: [0, 1.62, -7.6], look: [0, 1.25, -19] }, moveTime: 2.0,
+    { time: 23, camera: { pos: [0, 1.62, -7.6], look: [0, 1.25, -19] }, moveTime: 2.0,
       spot: { pos: [0, 4.0, -9.8], target: [0, 0.8, -15.5], power: 70, angle: 0.9 },
       hint: '古代の部屋だ! 石の門と つぼを こわせ',
       goal: { text: '古代の部屋を こわせ', target: 'つぼのケースと 石の門' },

@@ -649,7 +649,7 @@ export default {
         ['dk_banner', -2.2, -4.3, 0, { top: 3.9, c: 0xe8402a, free: true }], ['dk_banner', 2.2, -4.3, 0, { top: 3.9, c: 0x2a6ad8, free: true }],
       ] },
     // ---- エリア2: 奥の在庫置き場(テレビの壁が はじけて まっすぐ前へ) ----
-    { time: 22, camera: { pos: [0, 1.7, -6.8], look: [0, 1.05, -16.5] }, moveTime: 1.8,
+    { time: 23, camera: { pos: [0, 1.7, -6.8], look: [0, 1.05, -16.5] }, moveTime: 1.8,
       spot: { pos: [0, 3.6, -9.0], target: [0, 0.8, -14.0], power: 55 },
       hint: '在庫置き場だ! 箱の山と 修理台を こわせ',
       goal: { text: '在庫置き場を こわせ', target: '箱の山と修理台' },
@@ -697,7 +697,7 @@ export default {
         ['dk_gameBin', -8.4, -13.0, 1, { tag: 0xf0c020 }],
       ] },
     // ---- エリア4: 照明売り場(ゲーム売り場の 奥の壁の向こう)----
-    { time: 20, camera: { pos: [-6.3, 1.62, -14.6], look: [-7.9, 1.05, -24.0] }, moveTime: 1.9,
+    { time: 22, camera: { pos: [-6.3, 1.62, -14.6], look: [-7.9, 1.05, -24.0] }, moveTime: 1.9,
       spot: { pos: [-7.4, 3.2, -18.5], target: [-7.8, 0.6, -21.5], power: 60 },
       hint: '照明売り場だ! 光る輪と 電球の壁を こわせ',
       goal: { text: '照明売り場を こわせ', target: '光る輪と電球の壁' },

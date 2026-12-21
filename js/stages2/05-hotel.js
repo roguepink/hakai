@@ -682,7 +682,7 @@ export default {
   },
   areas: [
     // ---- エリア1: ロビー ----
-    { time: 36,   // 採点11回目: 数える物を へらしたので 40→33秒
+    { time: 38,   // 採点11回目: 数える物を へらしたので 40→33秒
       goal: { text: 'ロビーを こわせ', target: 'シャンデリアと噴水', items: 0.75 },   // 採点11回目: slow で 25〜33秒と 長いので 8個中 6個で 次へ
       room: { x0: -4, x1: 4, zf: 0.5, zb: -13, h: 5.0, wall: 0xd8ccb8, wallMat: 'marble', baseColor: 0x2a2220, skip: ['L'],
         windowsB: [[-3.5, -0.45], [0.45, 3.5]], winY: [0.2, 4.4], glass: 0xc8dce8,

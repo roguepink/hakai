@@ -176,7 +176,7 @@ export const Game = {
     this.buildStage(st);
     await bgmP;
     Score.reset(World.total);
-    this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false; this._helpMiss = {}; this.finale = false; this._sinkAt = null; World.endFinale(); this._passed = false; this._goNext = false; this.perfects = 0; UI.goBtn(false);
+    this._helped = false; this.areaNo = 0; this.areasDone = 0; this.moveT = 0; this.crumbleT = 0; this.cleared = false; this._helpMiss = {}; this.finale = false; this._sinkAt = null; World.endFinale(); this._passed = false; this._goNext = false; this.perfects = 0; UI.goBtn(false);
     { const ja = parseInt(hashValue('area') || '0', 10) - 1;   // 確かめ用: #area=2 で 2つ目のエリアから
       if (ja > 0 && ja < this.areas.length) { this.areaNo = ja; this.areasDone = ja; const c = Object.assign({}, st.camera, this.areas[ja].camera); Engine.basePos.fromArray(c.pos); Engine.baseLook.fromArray(c.look); for (let k = 0; k < ja; k++) { World.collapseArea(k, Engine.basePos); World.openTo(k + 1, Engine.basePos); } World.clearDyn && World.clearDyn(); const sp = this.areas[ja].spot; if (sp) this._applySpot(sp); } }
     this.timeLeft = this.areaTime(this.areas[this.areaNo]); this.timeMax = this.timeLeft; this.countT = CONFIG.COUNTDOWN; this.shots = 0; this.misses = 0; this.snapped = 0; this.collapses = 0; this.finalSlow = false;
@@ -436,6 +436,8 @@ export const Game = {
     // 持ちこしは 8秒まで(のこりが 多すぎて 時計が 1分を こえると ギリギリ感が なくなる)。こえた分は 点に
     const CARRY = this.oni ? ONI_CARRY : CARRY_NORMAL, over = Math.max(0, this.timeLeft - CARRY);
     if (over > 0) { this.timeLeft = CARRY; Score.score += Math.round(over) * 200; }
+    if (!this.oni) this.timeLeft = Math.max(this.timeLeft, 4);   // ふつうモード: ぎりぎりで ぬけても 次の部屋は 4秒の ゆとりから
+    this._helped = false;
     this.timeLeft += add; this.timeMax = this.timeLeft;
     // はやく こわせたら スピードボーナス(急ぐ 得を 見せる)
     const qk = this._usedT != null && this._usedT <= this.areaTime(this.areas[a]) * 0.45, qb = qk ? 1500 : 0;
@@ -639,6 +641,11 @@ export const Game = {
     else if (st === 'play') {
       this._playT += dt;
       this.timeLeft -= dt;
+      // ふつうモードだけ: 残り5秒で あと少し(2個以下)なら、部屋ごとに1回 おまけ +5秒(ゆっくりの人を 助ける。速い人には 出ない)
+      if (!this.oni && this.areas && !this._passed && !this._helped && this.timeLeft < 5 && this.timeLeft > 0 && !(this.crumbleT > 0)) {
+        const nl = Math.max(this.areaLeftItems(this.areaNo), World.targetsLeft(this.areaNo));
+        if (nl > 0 && nl <= 2) { this._helped = true; this.timeLeft += 5; this.timeMax = Math.max(this.timeMax || 0, this.timeLeft); UI.big('おまけ +5秒!', 'あと すこし!', 1.0); Audio.play('star'); }
+      }
       this._checkArea();
       if (this.auto && this.areas) { const n1 = Math.max(this.areaLeftItems(this.areaNo), World.targetsLeft(this.areaNo)); if (n1 === 1 && !this._one) { this._one = { t: this._playT, r: this._leftReport() }; } else if (n1 > 1) this._one = null; }
       Score.step(dt);
