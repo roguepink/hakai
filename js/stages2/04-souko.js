@@ -408,7 +408,7 @@ export default {
         ['sk_lamp', 0, -9.6, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', 0, -14.1, 0, { top: 5.4, len: 0.7, free: true }],
       ] },
     // ---- エリア3: 荷さばき場(右を向く) ----
-    { time: 11, camera: { pos: [1.0, 1.75, -12.25], look: [13, 1.5, -12.45] }, moveTime: 2.0,
+    { time: 12, camera: { pos: [1.0, 1.75, -12.25], look: [13, 1.5, -12.45] }, moveTime: 2.0,
       spot: { pos: [4.0, 5.0, -12.65], target: [9.0, 0.8, -12.65], power: 70 },
       hint: '荷さばき場だ! トラックを こわせ',
       goal: { text: '荷さばき場を こわせ', target: 'トラック' },
@@ -419,14 +419,18 @@ export default {
         pillarX: [5.8, 9.8], pillarZ: [-8.3, -17.0], pillarMat: 'metal', pillarColor: 0x5a6a7a, pillarSize: 0.42, beamColor: 0x6a7480, ceilColor: 0x9aa0a6, ceilMat: 'metal', lamps: 'none' },
       items: [
         ['sk_shutter', 13.5, -12.65, 3, { w: 3.6, h: 4.0, free: true }],
-        ['sk_truck', 9.95, -12.65, 3, { len: 6.6, target: 0.2 }],
+        ['sk_truck', 9.95, -12.65, 3, { len: 6.6, target: 0.28 }],
         ['sk_floorLoad', 6.0, -10.7, 0, { h: 1.3, kind: 3 }], ['sk_floorLoad', 6.0, -14.6, 0, { h: 1.2, kind: 0 }],
         ['sk_jack', 4.8, -12.0, 3],
+        // 数える小物を足す(すぐ終わらないように): ドラム缶3つ(1つは上に重ねる)・車止め2本
+        ['sk_drum', 4.95, -13.3, 0, { c: 0x2a5aa8 }], ['sk_drum', 4.95, -13.3, 0, { y: 0.88, c: 0xe8b81a }], ['sk_drum', 5.55, -13.7, 0, { c: 0xc83a2a }],
+        ['sk_bollard', 6.3, -11.3, 0], ['sk_bollard', 6.25, -12.8, 0],
+        ['sk_palletStack', 5.0, -11.2, 0, { n: 4 }], ['sk_floorLoad', 8.0, -10.85, 0, { h: 1.4, kind: 1 }],
         ['sk_palletStack', 5.6, -16.4, 0, { n: 6, free: true }], ['sk_desk', 5.0, -8.5, 2, { free: true }],
         ['sk_lamp', 8.0, -12.65, 0, { top: 5.4, len: 0.6, free: true }], ['sk_lamp', 11.5, -11.1, 0, { top: 5.4, len: 0.6, free: true }],
       ] },
     // ---- エリア4: 冷凍倉庫(荷さばき場の 奥の壁の向こう)----
-    { time: 13, camera: { pos: [8.0, 1.75, -16.2], look: [8.0, 1.5, -25.5] }, moveTime: 1.9,
+    { time: 15, camera: { pos: [8.0, 1.75, -16.2], look: [8.0, 1.5, -25.5] }, moveTime: 1.9,
       spot: { pos: [7.4, 3.5, -18.0], target: [8.0, 0.9, -22.0], power: 90,
         points: [{ pos: [8.0, 3.2, -19.2], color: '#dff2ff', power: 14, distance: 10 }] },
       hint: '冷凍倉庫だ! 氷の山と 冷凍機を こわせ',
@@ -446,13 +450,13 @@ export default {
         ['sk_drum', 9.6, -22.2, 0, { c: 0xd8e2ea }], ['sk_drum', 10.2, -22.0, 0, { c: 0x2a5aa8 }],
         ['sk_lamp', 8.0, -19.3, 0, { top: 5.4, len: 0.8, free: true }], ['sk_lamp', 8.0, -23.8, 0, { top: 5.4, len: 0.8, free: true }],
         // 手前の 氷の かけら・氷の 台車・壁の 温度計・とびらの のれん・霜の 管
-        ['sk_icePile', 6.9, -18.5, 0, { n: 7 }], ['sk_icePile', 9.3, -18.35, 0, { n: 6 }], ['sk_icePile', 8.1, -18.0, 0, { n: 5 }],
-        ['sk_iceCart', 6.05, -21.5, 1],
+        ['sk_icePile', 7.3, -19.3, 0, { n: 7 }], ['sk_icePile', 8.7, -19.25, 0, { n: 6 }], ['sk_icePile', 8.0, -18.85, 0, { n: 5 }],   // 画面の下に 入るように 少し奥へ
+        ['sk_iceCart', 6.05, -21.5, 1], ['sk_drum', 7.15, -20.15, 0, { c: 0xd8e2ea }], ['sk_frozen', 9.0, -20.3, 0, { n: 2 }], ['sk_iceCart', 7.95, -20.2, 0],
         ['sk_thermo', 10.9, -25.46, 0], ['sk_curtain', 5.9, -25.46, 0, { free: true }],
         ['sk_frostPipe', 8.35, -25.42, 0, { len: 9.6, y: 4.6, free: true }],
       ] },
     // ---- エリア5: 仕分け場(左の壁の向こう・さいご)----
-    { time: 18, camera: { pos: [6.6, 1.75, -21.65], look: [-3.2, 2.0, -21.65] }, moveTime: 2.0,
+    { time: 22, camera: { pos: [6.6, 1.75, -21.65], look: [-3.2, 2.0, -21.65] }, moveTime: 2.0,
       spot: { pos: [1.5, 5.0, -21.65], target: [-1.0, 0.5, -21.65], power: 75,
         points: [{ pos: [0.0, 4.4, -21.65], color: '#ffe8c8', power: 12, distance: 11 }] },
       hint: '仕分け場だ! クレーンと 箱の山を こわせ',
@@ -469,6 +473,8 @@ export default {
         ['sk_conveyor', 1.0, -19.5, 0, { len: 3.6 }], ['sk_conveyor', 1.0, -23.8, 0, { len: 3.6 }],
         ['sk_bollard', 2.4, -20.6, 0], ['sk_bollard', 2.4, -22.7, 0],
         ['sk_drum', 0.6, -21.0, 0, { c: 0xc83a2a }], ['sk_drum', 0.9, -22.3, 0, { c: 0x2a5aa8 }],
+        // 数える小物を足す: 低いパレットの山・ドラム缶2つ
+        ['sk_palletStack', 1.85, -21.65, 0, { n: 3 }], ['sk_drum', 1.5, -20.3, 0, { c: 0xe8b81a }], ['sk_drum', 1.6, -23.0, 0, { c: 0x3a8a3a }],
         ['sk_lamp', 0.0, -19.6, 0, { top: 5.4, len: 0.6, free: true }], ['sk_lamp', 0.0, -24.1, 0, { top: 5.4, len: 0.6, free: true }],
       ] },
   ],
