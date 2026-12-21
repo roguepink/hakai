@@ -39,12 +39,13 @@ function disk(K, P, B, cx, y0, cz, r, h, mat, col) {
 }
 // 台の上に のせる ボール(bw_ball と同じ形・y0 = 下の高さ)
 function rball(K, P, cx, y0, cz, r, c, c2) {
-  const B = K.body('bw_rball', { snd: 'metal' }), n = 7, h = 2 * r / n;
+  const B = K.body('bw_rball', { snd: 'metal' }), n = 9, h = 2 * r / n;
   for (let k = 0; k < n; k++) {
-    const yc = -r + (k + 0.5) * h, w = 2 * Math.sqrt(Math.max(0, r * r - yc * yc)) * 0.98 + 0.02;
-    P.b(B, cx, y0 + k * h - (k ? 0.012 : 0), cz, w, h + (k ? 0.012 : 0), w, 'paint', k % 3 === 1 ? c2 : c, 1);
-    if (w > r) P.b(B, cx, y0 + k * h - (k ? 0.012 : 0), cz, w * 1.12, h + (k ? 0.012 : 0), w * 0.6, 'paint', c, 1);   // 角を おとして 丸く
+    const yc = -r + (k + 0.5) * h, w = 2 * Math.sqrt(Math.max(0, r * r - yc * yc)) * 0.98 + 0.02, col = k === n - 2 ? c2 : c;
+    P.b(B, cx, y0 + k * h - (k ? 0.012 : 0), cz, w * 0.72, h + (k ? 0.012 : 0), w * 0.72, 'paint', col, 1);
+    if (w > r * 0.7) { P.b(B, cx, y0 + k * h - (k ? 0.012 : 0), cz, w, h + (k ? 0.012 : 0), w * 0.42, 'paint', col, 1); P.b(B, cx, y0 + k * h - (k ? 0.012 : 0), cz, w * 0.42, h + (k ? 0.012 : 0), w, 'paint', col, 1); }   // 角を おとして 丸く
   }
+  for (const [dx, dy] of [[-0.035, 0.0], [0.035, 0.0], [0, -0.05]]) P.b(B, cx + dx, y0 + r * 1.35 + dy, cz + r * 0.62, 0.028, 0.028, 0.03, 'rubber', 0x0c0c0e, 1);   // 指の 穴
 }
 // 7つの棒の数字(ネオン)。cx = まん中、y0 = 下、s = 高さ
 const SEG = { 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc' };
@@ -60,7 +61,7 @@ function digit(K, P, B, n, cx, y0, z, s, color) {
 
 export default {
   id: 'v2-bowling', no: 8,
-  title: 'ボウリング場', sub: 'ピンも レーンも',
+  title: 'ボウリング場', sub: 'レーン → 機械の裏 → ゲーム → 貸しぐつ → ロビー',
   color: '#2a3a6a', minLight: 0.45, hp: 1.42, backdrop: 'night',
   starTime: 15,
   camera: { pos: [0, 1.3, -6.0], look: [0, 0.3, -11.5], fov: 66 },   // レーンの上まで 前に出て ピンと 点数の板を 大きく(手前に ころがる ボール)
@@ -432,6 +433,76 @@ export default {
       for (let k = 0; k < 3; k++) { const B = K.body('bottle', { snd: 'bottle_break' }), x = -0.25 + k * 0.14; P.b(B, x, 1.05, 0.1, 0.08, 0.22, 0.08, 'bottle', [0x3fb8ff, 0x40ffb0, 0xff3fa0][k], 1); P.b(B, x, 1.27, 0.1, 0.04, 0.08, 0.04, 'plastic', 0xf0ece2, 1); }
       const S = K.body('bw_shoes', { snd: 'soft' }); for (const sx of [-0.06, 0.06]) { P.b(S, 0.25 + sx, 1.05, -0.1, 0.1, 0.07, 0.28, 'fabric', 0xc8202a, 1); P.b(S, 0.25 + sx, 1.12, -0.16, 0.1, 0.07, 0.13, 'fabric', 0xf0ece2, 1); }
     },
+    // ===== 売り場と ロビーの 小物(エリア4・5) =====
+    // ボウリングの かばん(2つ玉の 丸い かばん・持ち手)
+    bw_bag(K, P, o) {
+      const B = K.body('bw_bag', { snd: 'soft' }), c = o.c || 0x2a3a9a;
+      P.b(B, 0, 0, 0, 0.5, 0.06, 0.28, 'rubber', 0x1a1a1c, [0.25, 0.06, 0.28]);
+      P.b(B, 0, 0.06, 0, 0.5, 0.26, 0.28, 'fabric', c, [0.25, 0.13, 0.28]);
+      P.b(B, 0, 0.32, 0, 0.44, 0.04, 0.22, 'fabric', c, [0.22, 0.04, 0.22]);
+      P.b(B, 0, 0.19, 0.145, 0.42, 0.04, 0.012, 'chrome', 0xc0c3c8, 1);
+      for (const sx of [-1, 1]) P.b(B, sx * 0.09, 0.36, 0, 0.03, 0.12, 0.03, 'fabric', 0x1a1a1c, 1);
+      P.b(B, 0, 0.46, 0, 0.21, 0.03, 0.03, 'fabric', 0x1a1a1c, 1);
+    },
+    // 床に 置いた ボール(1つ)
+    bw_floorball(K, P, o) { rball(K, P, 0, 0, 0, 0.12, o.c || 0x6a2aa0, o.c2 || 0xb06ae0); },
+    // 床の マット(レーンの 矢印の 模様)
+    bw_mat(K, P, o) {
+      const w = o.w || 1.6, d = o.d || 2.4, M = K.body('bw_mat', { snd: 'soft' });
+      P.b(M, 0, 0, 0, w, 0.02, d, 'carpet', 0x14142a, [w / 2, 0.02, d / 3]);
+      for (let i = 0; i < 5; i++) { const x = -w / 2 + 0.2 + i * (w - 0.4) / 4, zz = (Math.abs(i - 2)) * 0.18; P.b(M, x, 0.02, zz, 0.1, 0.008, 0.3, 'carpet', NEON[i % 4], 1); P.b(M, x, 0.02, zz - 0.2, 0.18, 0.008, 0.1, 'carpet', NEON[i % 4], 1); }
+      for (const sx of [-1, 1]) P.b(M, sx * (w / 2 - 0.06), 0.02, 0, 0.05, 0.008, d - 0.1, 'carpet', 0x3fe0ff, [0.05, 0.008, d / 3]);
+    },
+    // 天井から さげた 三角の 旗の つな(左右の 壁から 壁へ)
+    bw_flags(K, P, o) {
+      const w = o.w || 6.0, top = o.top || 3.4, y = top - 0.45, F = K.body('bw_flags', { stick: true, snd: 'soft' });
+      for (const sx of [-1, 1]) P.b(F, sx * (w / 2 - 0.02), y - 0.03, 0, 0.03, top - y + 0.03, 0.03, 'metal', 0x8a8c90, 1);
+      P.b(F, 0, y - 0.015, 0, w, 0.02, 0.02, 'fabric', 0xe8e4da, [w / 6, 0.02, 0.02]);
+      const n = Math.round(w / 0.4);
+      for (let i = 0; i < n; i++) { const x = -w / 2 + 0.2 + i * (w - 0.4) / (n - 1), c = NEON[i % 4]; P.b(F, x, y - 0.13, 0, 0.22, 0.13, 0.02, 'fabric', c, 1); P.b(F, x, y - 0.24, 0, 0.1, 0.125, 0.02, 'fabric', c, 1); }
+    },
+    // 壁の ポスター(ピンと ボールの 絵・字なし)
+    bw_poster(K, P, o) {
+      const S = K.body('bw_poster', { stick: true, snd: 'paper' }), k = o.k || 0, bg = [0x1a2a6a, 0x6a1a3a, 0x1a4a3a][k % 3];
+      P.b(S, 0, 0, 0.015, 0.62, 0.86, 0.03, 'paper', 0xe8e4da, [0.31, 0.43, 0.03]);
+      P.b(S, 0, 0.04, 0.03, 0.54, 0.78, 0.03, 'paper', bg, [0.27, 0.39, 0.03]);
+      for (const [x, h] of [[-0.12, 0.34], [0, 0.42], [0.12, 0.34]]) { P.b(S, x, 0.3, 0.048, 0.07, h, 0.03, 'paper', 0xf6f4f0, 1); P.b(S, x, 0.3 + h * 0.62, 0.058, 0.08, 0.03, 0.02, 'paper', 0xc8202a, 1); }
+      P.b(S, 0.14, 0.12, 0.048, 0.14, 0.14, 0.03, 'paper', NEON[k % 4], 1);
+    },
+    // 天井から さげた 点数の 画面(2面・黒い わく)
+    bw_monitor(K, P, o) {
+      const top = o.top || 3.6, M = K.body('bw_monitor', { stick: true, snd: 'tv_break', landSnd: 'heavy_land' });
+      P.b(M, 0, top - 0.6, 0, 0.06, 0.6, 0.06, 'metal', 0x1a1a1e, [0.06, 0.3, 0.06]);
+      P.b(M, 0, top - 1.18, 0, 1.0, 0.6, 0.08, 'plastic', 0x111114, [0.25, 0.3, 0.08]);
+      P.b(M, 0, top - 1.13, 0.045, 0.9, 0.5, 0.01, 'screen', 0x1a2a6a, [0.3, 0.25, 0.01]);
+      for (let r = 0; r < 4; r++) { P.b(M, -0.2, top - 0.75 - r * 0.11, 0.052, 0.42, 0.06, 0.006, 'screen', r === 0 ? 0xffd040 : 0x8ac8ff, 1); P.b(M, 0.3, top - 0.75 - r * 0.11, 0.052, 0.16, 0.06, 0.006, 'screen', 0xff6a3a, 1); }
+    },
+    // 列に ならぶ ための 柵(銀の 柱+青い 帯)
+    bw_rope(K, P, o) {
+      const n = o.n || 3, sp = o.sp || 1.0, x0 = -(n - 1) * sp / 2;
+      for (let i = 0; i < n; i++) {
+        const S = K.body('bw_post', { snd: 'metal' }), x = x0 + i * sp;
+        P.b(S, x, 0, 0, 0.3, 0.03, 0.3, 'chrome', 0xc9cbce, [0.15, 0.03, 0.15]);
+        P.b(S, x, 0.03, 0, 0.06, 0.9, 0.06, 'chrome', 0xc9cbce, [0.06, 0.3, 0.06]);
+        if (i < n - 1) { const R = K.body('bw_belt', { stick: true, snd: 'soft' }); P.b(R, x + sp / 2, 0.8, 0, sp - 0.04, 0.07, 0.02, 'fabric', 0x2a4ab0, [sp / 3, 0.07, 0.02]); }
+      }
+    },
+    // 受付の 機械(白い 台・画面・カードの 口)
+    bw_kiosk(K, P, o) {
+      const B = K.body('bw_kiosk', { snd: 'plastic' });
+      P.b(B, 0, 0, 0, 0.5, 1.1, 0.42, 'plastic', 0xe8e6e0, [0.25, 0.37, 0.21]);
+      P.b(B, 0, 1.1, -0.02, 0.5, 0.42, 0.18, 'plastic', 0xe8e6e0, [0.25, 0.21, 0.18]);
+      P.b(B, 0, 1.15, 0.075, 0.4, 0.32, 0.01, 'screen', 0x3fb8ff, [0.2, 0.16, 0.01]);
+      P.b(B, 0.12, 0.85, 0.215, 0.14, 0.03, 0.01, 'plastic', 0x1a1a1c, 1);
+      P.b(B, 0, 0.3, 0.215, 0.4, 0.05, 0.01, 'led', NEON[1], [0.2, 0.05, 0.01]);
+    },
+    // ごみ箱(2つ口の 銀の箱)
+    bw_bin(K, P, o) {
+      const B = K.body('bw_bin', { snd: 'metal' });
+      P.b(B, 0, 0, 0, 0.7, 0.8, 0.4, 'chrome', 0xa8acb2, [0.35, 0.4, 0.4]);
+      P.b(B, 0, 0.8, 0, 0.74, 0.04, 0.44, 'metal', 0x2a2b30, [0.37, 0.04, 0.44]);
+      for (const [x, c] of [[-0.17, 0x2a6ab0], [0.17, 0xe0a020]]) P.b(B, x, 0.6, 0.205, 0.24, 0.1, 0.01, 'plastic', c, 1);
+    },
     // ===== 受付のロビー(エリア5) =====
     // 大きなピンの像(黒い台の上・高さ 2.4m・首に 赤い帯 2本)。首を けずると 上が 落ちる
     bw_bigpin(K, P, o) {
@@ -551,7 +622,7 @@ export default {
         ['bw_neonStar', 11.5, -16.2, 3, { y: 2.1, col: 0xffd040 }],
       ] },
     // ---- エリア4: 貸しぐつと ボールの売り場(機械の裏の 左の壁が はじける) ----
-    { time: 11, camera: { pos: [-0.6, 1.65, -16.15], look: [-11.5, 1.2, -16.15] }, moveTime: 2.2,
+    { time: 14, camera: { pos: [-0.6, 1.65, -16.15], look: [-11.5, 1.2, -16.15] }, moveTime: 2.2,
       spot: { pos: [-4.0, 3.2, -16.15], target: [-8.0, 0.6, -16.15], power: 80, angle: 1.0 },
       hint: '貸しぐつの 売り場だ! くつの棚と ボールを こわせ',
       goal: { text: '売り場を こわせ', target: 'くつの棚と ボールの台' },
@@ -566,9 +637,14 @@ export default {
         ['bw_shoewall', -11.5, -16.15, 1, { w: 3.2, target: 0.2 }],
         ['vending', -10.85, -18.3, 1], ['vending', -10.85, -14.05, 1],
         ['bw_neonStar', -6.0, -19.5, 0, { y: 1.6, col: 0x3fe0ff, px: 0.09, free: true }], ['bw_neonStar', -6.0, -12.8, 2, { y: 1.6, col: 0xff3fa0, px: 0.09, free: true }],
+        ['bw_mat', -3.1, -16.15, 1, { w: 1.7, d: 2.2, free: true }],
+        ['bw_bag', -3.95, -14.95, 1, { c: 0x2a3a9a }], ['bw_bag', -3.95, -17.35, 3, { c: 0xb0203e }],
+        ['bw_floorball', -3.75, -16.75, 0, { c: 0xe0a020, c2: 0xf0d060 }], ['bw_floorball', -3.8, -15.6, 0, { c: 0x1a8a5a, c2: 0x5ad08a }],
+        ['bw_poster', -8.6, -12.8, 2, { y: 1.0, k: 0 }], ['bw_poster', -8.6, -19.5, 0, { y: 1.0, k: 1 }],
+        ['bw_flags', -6.0, -16.15, 1, { w: 6.6, top: 3.4, free: true }],
       ] },
     // ---- エリア5: 受付の ロビー(ふり返ると 手前の壁が はじける・さいご) ----
-    { time: 12, camera: { pos: [-7.2, 1.65, -13.3], look: [-7.2, 1.5, -2.9] }, moveTime: 2.2,
+    { time: 13, camera: { pos: [-7.2, 1.65, -13.3], look: [-7.2, 1.5, -2.9] }, moveTime: 2.2,
       spot: { pos: [-7.2, 3.3, -11.0], target: [-7.2, 0.8, -6.5], power: 90, angle: 1.0 },
       hint: 'ロビーだ! 大きなピンを たおせ',
       goal: { text: 'ロビーを こわせ', target: '大きなピンと トロフィー' },
@@ -586,6 +662,12 @@ export default {
         ['vending', -10.6, -3.45, 2], ['vending', -3.8, -3.45, 2],
         ['bw_neonPin', -7.2, -2.9, 2, { y: 2.55, px: 0.085 }],
         ['sofa', -10.6, -10.4, 1, { color: 0x3a2a6a, free: true }], ['sofa', -3.85, -10.4, 3, { color: 0x6a2a4a, free: true }],
+        ['bw_monitor', -9.0, -5.6, 2, { top: 3.6 }], ['bw_monitor', -5.4, -5.6, 2, { top: 3.6 }],
+        ['bw_rope', -7.2, -7.75, 0, { n: 3, sp: 0.95 }],
+        ['bw_kiosk', -4.15, -7.0, 2], ['bw_bin', -10.75, -7.2, 1],
+        ['bw_bag', -9.7, -9.9, 0, { c: 0x6a2aa0 }],
+        ['bw_poster', -11.5, -6.0, 1, { y: 1.1, k: 2 }],
+        ['bw_flags', -7.2, -8.2, 0, { w: 8.4, top: 3.6, free: true }],
       ] },
   ],
 };
