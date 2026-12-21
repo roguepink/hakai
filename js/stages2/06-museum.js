@@ -276,7 +276,7 @@ export default {
     // 首の長い恐竜の骨(台つき)。ローカルの +z が 頭。首は ななめ上に のび、頭は 天井からの ワイヤーで つるす
     mu_dino(K, P, o) {
       const BONE = 0xe0d4b4, BONE2 = 0xc9b994, m = 'plaster', H = o.top || 8.4;
-      const D = K.body('dino-base');
+      const D = K.body('dino-base', { cnt: false });   // 採点10回目: かたい石の台(かたさ3.9)の さいごの1個に 遅い人が 16.7秒かかった → 台は 数えない
       P.b(D, 0, 0, -0.3, 2.6, 0.3, 6.0, 'stone', 0x34302e, [0.52, 0.3, 0.53]);
       P.b(D, 0, 0.3, -0.3, 2.4, 0.05, 5.8, 'stone', 0x4a4440, [0.6, 0.05, 0.62]);
       const y0 = 0.35;
@@ -399,9 +399,14 @@ export default {
       P.b(S, 0, 0.5, 0, 1.04, 0.04, 1.04, 'chrome', 0xc9ccd0, [0.35, 0.04, 0.35]);
       P.b(S, 0, 0.3, 0.51, 0.7, 0.05, 0.02, 'led', 0x9ad8ff, [0.35, 0.05, 0.02]);
       let y = 0.54;
-      [[0.8, 0.05, 0x7ac8f0], [0.68, -0.08, 0xf08ab8], [0.58, 0.1, 0x9ae08a], [0.48, -0.06, 0xf0d070], [0.38, 0.07, 0x8a9af8], [0.3, 0, 0xf09a60]].forEach(([s, ox, c], i) => {
-        const C = K.body('gcube', { shatter: true, snd: 'glass_big', landSnd: 'glass_fine' });
-        P.b(C, ox, y, i % 2 ? 0.05 : -0.05, s, s, s, 'bottle', c, [s / 3, s / 3, s / 3]);
+      [[0.8, 0.05, 0x1a8ad8], [0.68, -0.08, 0xd83a7a], [0.58, 0.1, 0x2ab84a], [0.48, -0.06, 0xe8a810], [0.38, 0.07, 0x3a4ae0], [0.3, 0, 0xe85a18]].forEach(([s, ox, c], i) => {
+        // 採点10回目: すきとおった 'bottle' だと ぼやけた おばけに見えた → つやのある 不透明な色ガラス+光る ふち
+        const C = K.body('gcube', { shatter: true, snd: 'glass_big', landSnd: 'glass_fine' }), oz = i % 2 ? 0.05 : -0.05, e = 0.035, h = s / 2 - e / 2 + 0.004;
+        const lt = (((c >> 16 & 255) + 255) >> 1 << 16) | (((c >> 8 & 255) + 255) >> 1 << 8) | ((c & 255) + 255) >> 1;   // ふちは 白に 近い 明るい色
+        P.b(C, ox, y, oz, s, s, s, 'ceramic', c, [s / 3, s / 3, s / 3]);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.b(C, ox + sx * h, y, oz + sz * h, e, s, e, 'neon', lt, [e, s / 2, e]);   // たての ふち4本
+        for (const sz of [-1, 1]) P.b(C, ox, y + s - e, oz + sz * h, s, e, e, 'neon', lt, [s / 2, e, e]);   // 上の ふち(前と うしろ)
+        for (const sx of [-1, 1]) P.b(C, ox + sx * h, y + s - e, oz, e, e, s, 'neon', lt, [e, e, s / 2]);   // 上の ふち(左右)
         y += s;
       });
     },
@@ -576,7 +581,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 現代美術の部屋 ----
-    { time: 26,
+    { time: 27,
       goal: { text: '展示室を こわせ', target: 'ガラスのケースと 吊りオブジェ' },
       room: { x0: -3.3, x1: 3.3, zf: 1.2, zb: -9.2, h: 5.2, wall: 0xf3f1ec, baseColor: 0xbdb7ac, skip: ['B'],
         floor: { mat: 'wood', colors: [0xc6a47a, 0xb89566], tile: 0.8 },
@@ -589,10 +594,11 @@ export default {
         ['mu_case', -1.55, -3.9, 0, { w: 0.62, d: 0.62, hb: 1.0, hg: 1.25, v: ['tall'], c: 3, cloth: 0x5a1e22 }],
         ['mu_case', 1.55, -3.9, 0, { w: 0.62, d: 0.62, hb: 1.0, hg: 1.25, v: ['bottle'], c: 2, cloth: 0x5a1e22 }],
         ['mu_frames', 0, -5.4, 0],
-        ['mu_sign', 1.35, -4.75, 0, { free: true }],
-        ['mu_bench', 0, -6.95, 0, { w: 1.9, free: true }],
+        // 採点10回目: 速い人で 3.5秒だったので 案内板・ベンチ・左右の旗を 数える物にした(塔は台が かたいので 数えない)
+        ['mu_sign', 1.35, -4.75, 0],
+        ['mu_bench', 0, -6.95, 0, { w: 1.9 }],
         ['mu_mobile', 0, -6.6, 0, { target: 0.3 }],
-        ['mu_banner', -2.45, -4.6, 0, { c: [0x24478a, 0xe9e4d8], free: true }], ['mu_banner', 2.45, -4.6, 0, { c: [0xb8302a, 0xe9e4d8], free: true }],
+        ['mu_banner', -2.45, -4.6, 0, { c: [0x24478a, 0xe9e4d8] }], ['mu_banner', 2.45, -4.6, 0, { c: [0xb8302a, 0xe9e4d8] }],
         ['mu_tower', -1.85, -8.3, 0, { free: true }],
         ['mu_case', 1.75, -8.35, 0, { w: 1.1, v: ['bowl', 'jar', 'bottle'], c: 2 }],
         ['mu_ped', 1.75, -6.05, 0, { color: 0x2f5d6a, band: 0xd9c27a, h: 0.8 }],
@@ -601,7 +607,7 @@ export default {
         ['mu_frame', 3.26, -8.2, 3, { y: 1.5, w: 1.2, h: 1.4, k: 1, gold: true, free: true }],
       ] },
     // ---- エリア2: 古代の部屋(奥の壁が はじける) ----
-    { time: 20, camera: { pos: [0, 1.62, -7.6], look: [0, 1.25, -19] }, moveTime: 2.0,
+    { time: 21, camera: { pos: [0, 1.62, -7.6], look: [0, 1.25, -19] }, moveTime: 2.0,
       spot: { pos: [0, 4.0, -9.8], target: [0, 0.8, -15.5], power: 70, angle: 0.9 },
       hint: '古代の部屋だ! 石の門と つぼを こわせ',
       goal: { text: '古代の部屋を こわせ', target: 'つぼのケースと 石の門' },
@@ -641,13 +647,13 @@ export default {
         ['mu_balcony', 14.8, -14.0, 0, { d: 7.0, hy: 4.0 }],
         ['mu_dino', 11.0, -13.45, 0, { top: 8.4, target: 0.2 }],
         ['mu_ptero', 12.2, -14.0, 3, { hy: 6.5, top: 8.4, free: true }],
-        ['mu_skull', 7.2, -11.6, 3],
-        ['mu_rope', 8.9, -13.6, 1, { n: 4, sp: 1.3, free: true }],
+        ['mu_skull', 7.2, -11.6, 3], ['mu_skull', 7.2, -16.4, 3],   // 採点10回目: 台を数えなくした分 速すぎるので 頭の骨を1つ足し ロープも数える
+        ['mu_rope', 8.9, -13.6, 1, { n: 4, sp: 1.3 }],
         ['mu_banner', 13.2, -11.3, 1, { top: 8.5, h: 3.2, w: 1.2, c: [0x2a5a3a, 0xe9e4d8], free: true }],
         ['mu_banner', 13.2, -16.7, 1, { top: 8.5, h: 3.2, w: 1.2, c: [0xb8702a, 0xe9e4d8], free: true }],
       ] },
     // ---- エリア4: ガラス工芸の部屋(古代の部屋の 左の壁が はじける) ----
-    { time: 15, camera: { pos: [-2.5, 1.62, -14.1], look: [-12.3, 1.55, -14.1] }, moveTime: 2.4,
+    { time: 16, camera: { pos: [-2.5, 1.62, -14.1], look: [-12.3, 1.55, -14.1] }, moveTime: 2.4,
       spot: { pos: [-6.0, 4.3, -14.1], target: [-9.4, 0.5, -14.1], power: 145, angle: 1.05 },
       hint: 'ガラス工芸の部屋だ! 色ガラスを ぜんぶ 割れ',
       goal: { text: 'ガラスの部屋を こわせ', target: 'ガラスの シャンデリアと 塔' },
@@ -669,7 +675,7 @@ export default {
         ['mu_gpend', -10.6, -14.1, 0, { top: 4.6, len: 0.9, color: 0xf0a030 }],
       ] },
     // ---- エリア5: 入口の大ホール(ふり返ると 手前の壁が はじける・さいご) ----
-    { time: 23, camera: { pos: [-7.8, 1.65, -10.0], look: [-7.8, 2.3, 1.2] }, moveTime: 2.2,
+    { time: 24, camera: { pos: [-7.8, 1.65, -10.0], look: [-7.8, 2.3, 1.2] }, moveTime: 2.2,
       spot: { pos: [-7.8, 4.9, -8.2], target: [-7.8, 0.8, -1.0], power: 90, angle: 1.0 },
       hint: '大ホールだ! 大シャンデリアと 金の玉を 落とせ',
       goal: { text: '大ホールを こわせ', target: '大シャンデリアと 金の玉' },
