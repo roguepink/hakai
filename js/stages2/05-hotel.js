@@ -739,7 +739,7 @@ export default {
         ['ht_bench', -13.05, -6.25, 1], ['ht_flowerStand', -12.6, -5.6, 0], ['ht_flowerStand', -12.6, -6.9, 0, { fl: [0xffffff, 0xf8e0a8, 0xd8e8ff, 0xf4c8d4] }],
       ] },
     // ---- エリア3: ホテルのバー(右を向く) ----
-    { time: 20, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
+    { time: 22, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
       spot: { pos: [-9.75, 3.3, 1.0], target: [-9.75, 1.0, 5.0], power: 140,
         points: [{ pos: [-9.75, 2.9, 4.4], color: '#ffd8a8', power: 22, distance: 10 }] },   // バーは 暗いので 明るく(こわれる様子が 見えるように)
       hint: 'バーだ! 光るボトルの塔を こわせ',
@@ -762,7 +762,7 @@ export default {
         ['ht_coffee', -9.85, 1.6, 0, { w: 1.1 }], ['ht_iceBucket', -8.75, 1.9, 0], ['ht_bigvase', -11.0, 1.75, 0, { c: 0x2a1a3a }],
       ] },
     // ---- エリア4: 屋内プール(バーの 左の壁の向こう)----
-    { time: 20, camera: { pos: [-6.0, 1.66, 4.65], look: [4.0, 1.1, 4.65] }, moveTime: 2.0,
+    { time: 23, camera: { pos: [-6.0, 1.66, 4.65], look: [4.0, 1.1, 4.65] }, moveTime: 2.0,
       spot: { pos: [-0.5, 3.6, 4.65], target: [2.4, 0.3, 4.65], power: 90,
         points: [{ pos: [0.5, 3.0, 4.65], color: '#bfeaff', power: 14, distance: 10 }] },
       hint: 'プールだ! すべり台を こわせ',
@@ -785,6 +785,7 @@ export default {
         ['ht_kickboards', -2.75, 5.65, 1],   // 採点10回目: 速い人で 4.3秒だったので ビート板の山と 赤い寝いすを 数える物に
         ['ht_flags', -0.6, 4.65, 0, { len: 7.4, top: 4.0, free: true }], ['ht_flags', 2.0, 4.65, 0, { len: 7.4, top: 4.0, free: true }],
         ['ht_lounger', -0.5, 7.3, 1, { c: 0xe84a3a }], ['ht_lounger', -0.5, 2.05, 1, { c: 0x3a8ad8, free: true }],
+        ['ht_kickboards', 1.5, 7.3, 0], ['ht_kickboards', 1.6, 2.05, 0],   // 採点12回目: 速い人で 4.7秒だったので ビート板の山を もう2つ
       ] },
     // ---- エリア5: スイートルーム(プールの 奥の壁の向こう・さいご)----
     { time: 24, camera: { pos: [1.6, 1.66, 4.65], look: [12, 1.25, 4.65] }, moveTime: 2.0,
