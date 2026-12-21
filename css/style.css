@@ -177,7 +177,7 @@ button.grey { background: #44445a; color: #fff; box-shadow: 0 calc(var(--s) * 5p
 #cards.oni .card:not(.locked) { box-shadow: 0 0 0 calc(var(--s) * 2px) #ff4a4a inset; }
 .card { position: relative; }
 .card .onib { position: absolute; right: calc(var(--s) * 8px); bottom: calc(var(--s) * 6px); font-size: calc(var(--s) * 16px); }
-#btnOni { margin-top: calc(var(--s) * 8px); background: #c8262e; color: #fff; font-weight: 900; font-size: calc(var(--s) * 18px); border-radius: 999px; padding: calc(var(--s) * 10px) calc(var(--s) * 22px); box-shadow: 0 calc(var(--s) * 4px) 0 #7a1016; animation: goPulse 1.2s ease-in-out infinite; }
+#btnOni { margin: calc(var(--s) * 8px) 12px 0; max-width: calc(100% - 24px); box-sizing: border-box; background: #c8262e; color: #fff; font-weight: 900; font-size: calc(var(--s) * 18px); border-radius: 999px; padding: calc(var(--s) * 10px) calc(var(--s) * 22px); box-shadow: 0 calc(var(--s) * 4px) 0 #7a1016; animation: goPulse 1.2s ease-in-out infinite; }
 #resHint { margin-top: calc(var(--s) * 4px); font-size: calc(var(--s) * 14px); color: #ffe27a; font-weight: 800; }
 #modeSeg { display: flex; gap: calc(var(--s) * 6px); justify-content: center; }
 #modeSeg.hidden { display: none; }

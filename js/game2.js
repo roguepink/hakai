@@ -468,6 +468,7 @@ export const Game = {
     if (k >= 1) Engine.baseLook.copy(this._camTo.l);
     if (k >= 1) {
       this.moveT = 0; Input.enabled = true; Input.clear(); this._scopeArea(this.areaNo);
+      if (World.clearWall) { const a = this.areaNo, c = Engine.basePos.clone(); World.clearWall(a, c, 2.6); setTimeout(() => { if (this.areaNo === a) World.clearWall(a, c, 2.6); }, 1200); }   // 飛ばした壁の かけらが 手前に 残らないように
       if (this._spotTo) { this._applySpot(this._spotTo); this._spotTo = null; }
       const A = this.areas[this.areaNo]; if (A.hint) UI.hint(A.hint, 2.4);
     }

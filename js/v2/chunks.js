@@ -805,6 +805,25 @@ export const World = {
     // 床の上の 小さな破片も 消していく
     if (S.all || S.t > 0.5) for (const o of [this.frags, this.shards]) for (let k = 0; k < o.n; k++) if (o.life[k] > 0.5 && o.rest[k]) o.life[k] = Math.min(o.life[k], 0.4 + Math.random() * 0.8);
   },
+  // 新しいエリアに着いたとき: 飛ばした壁の かけらと、カメラの 手前 r m 以内の かけらを うすくして 消す(手前で 画面を ふさがない)
+  clearWall(a, c, r) {
+    const F = this._fd || (this._fd = []); let n = 0;
+    const far = (i) => { const dx = this.cx[i] - c.x, dz = this.cz[i] - c.z; return Math.hypot(dx, dz) > r; };
+    for (let k = this.dyn.length - 1; k >= 0; k--) {
+      const d = this.dyn[k], i = d.i; if (d.dead) continue;
+      if (this.bodies[this.body[i]].opensTo !== a && far(i)) continue;
+      d.dead = true; this.dyn.splice(k, 1); F.push({ i, p: d.p.clone(), q: d.q.clone(), t: 0 }); n++;
+    }
+    const R = this._rub;
+    if (R) for (let k = R.length - 1; k >= 0; k--) {
+      const i = R[k]; if (this.state[i] !== ST_RUBBLE) continue;
+      if (this.bodies[this.body[i]].opensTo !== a && far(i)) continue;
+      this.state[i] = ST_DYN; R[k] = R[R.length - 1]; R.pop();
+      F.push({ i, p: new THREE.Vector3(this.cx[i], this.cy[i], this.cz[i]), q: ((this._rq && this._rq[i]) || new THREE.Quaternion()).clone(), t: 0 }); n++;
+    }
+    if (n) this.dirty = true;
+    return n;
+  },
   // 次のエリアへの壁(body の opensTo = エリア番号)を はじき飛ばす
   openTo(a, from) {
     let n = 0;
