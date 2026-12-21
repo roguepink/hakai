@@ -367,7 +367,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 通路の手前 ----
-    { time: 28,
+    { time: 29,
       goal: { text: '倉庫を こわせ', target: 'フォークリフト' },
       room: { x0: -3.2, x1: 3.2, zf: 0.5, zb: -7.8, h: 5.5, wall: 0x8a8e94, wallMat: 'metal', baseColor: 0x3a3c40, skip: ['B'],
         floor: { mat: 'concrete', colors: [0x8a8884, 0x84827e], tile: 1.0 },
@@ -386,7 +386,7 @@ export default {
         ['sk_lamp', 0, -2.8, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', -1.0, -5.8, 0, { top: 5.4, len: 0.6, free: true }],
       ] },
     // ---- エリア2: 通路の奥(まっすぐ前へ) ----
-    { time: 24, camera: { pos: [0, 1.7, -6.4], look: [0, 1.9, -17] }, moveTime: 1.8,
+    { time: 26, camera: { pos: [0, 1.7, -6.4], look: [0, 1.9, -17] }, moveTime: 1.8,
       spot: { pos: [0, 5.2, -9.0], target: [0, 0.5, -15.0], power: 70 },
       hint: '通路の奥だ! コンテナを こわせ',
       goal: { text: '通路の奥を こわせ', target: 'コンテナ' },
@@ -408,7 +408,7 @@ export default {
         ['sk_lamp', 0, -9.6, 0, { top: 5.4, len: 1.0, free: true }], ['sk_lamp', 0, -14.1, 0, { top: 5.4, len: 0.7, free: true }],
       ] },
     // ---- エリア3: 荷さばき場(右を向く) ----
-    { time: 12, camera: { pos: [1.0, 1.75, -12.25], look: [13, 1.5, -12.45] }, moveTime: 2.0,
+    { time: 15, camera: { pos: [1.0, 1.75, -12.25], look: [13, 1.5, -12.45] }, moveTime: 2.0,
       spot: { pos: [4.0, 5.0, -12.65], target: [9.0, 0.8, -12.65], power: 70 },
       hint: '荷さばき場だ! トラックを こわせ',
       goal: { text: '荷さばき場を こわせ', target: 'トラック' },
@@ -426,11 +426,13 @@ export default {
         ['sk_drum', 4.95, -13.3, 0, { c: 0x2a5aa8 }], ['sk_drum', 4.95, -13.3, 0, { y: 0.88, c: 0xe8b81a }], ['sk_drum', 5.55, -13.7, 0, { c: 0xc83a2a }],
         ['sk_bollard', 6.3, -11.3, 0], ['sk_bollard', 6.25, -12.8, 0],
         ['sk_palletStack', 5.0, -11.2, 0, { n: 4 }], ['sk_floorLoad', 8.0, -10.85, 0, { h: 1.4, kind: 1 }],
+        // 採点11回目: 速い人で 2.8秒だったので 数える物を 3つ足す(重ねたドラム缶・車止め・ドラム缶)
+        ['sk_drum', 5.55, -13.7, 0, { y: 0.88, c: 0x3a8a3a }], ['sk_bollard', 6.3, -12.05, 0], ['sk_drum', 5.85, -11.0, 0, { c: 0xe8b81a }],
         ['sk_palletStack', 5.6, -16.4, 0, { n: 6, free: true }], ['sk_desk', 5.0, -8.5, 2, { free: true }],
         ['sk_lamp', 8.0, -12.65, 0, { top: 5.4, len: 0.6, free: true }], ['sk_lamp', 11.5, -11.1, 0, { top: 5.4, len: 0.6, free: true }],
       ] },
     // ---- エリア4: 冷凍倉庫(荷さばき場の 奥の壁の向こう)----
-    { time: 15, camera: { pos: [8.0, 1.75, -16.2], look: [8.0, 1.5, -25.5] }, moveTime: 1.9,
+    { time: 17, camera: { pos: [8.0, 1.75, -16.2], look: [8.0, 1.5, -25.5] }, moveTime: 1.9,
       spot: { pos: [7.4, 3.5, -18.0], target: [8.0, 0.9, -22.0], power: 90,
         points: [{ pos: [8.0, 3.2, -19.2], color: '#dff2ff', power: 14, distance: 10 }] },
       hint: '冷凍倉庫だ! 氷の山と 冷凍機を こわせ',
@@ -456,7 +458,7 @@ export default {
         ['sk_frostPipe', 8.35, -25.42, 0, { len: 9.6, y: 4.6, free: true }],
       ] },
     // ---- エリア5: 仕分け場(左の壁の向こう・さいご)----
-    { time: 22, camera: { pos: [6.6, 1.75, -21.65], look: [-3.2, 2.0, -21.65] }, moveTime: 2.0,
+    { time: 25, camera: { pos: [6.6, 1.75, -21.65], look: [-3.2, 2.0, -21.65] }, moveTime: 2.0,
       spot: { pos: [1.5, 5.0, -21.65], target: [-1.0, 0.5, -21.65], power: 75,
         points: [{ pos: [0.0, 4.4, -21.65], color: '#ffe8c8', power: 12, distance: 11 }] },
       hint: '仕分け場だ! クレーンと 箱の山を こわせ',
