@@ -3,6 +3,7 @@
 //   → 金のつぼ → 赤いじゅうたんの階段 → 段の上の 金の玉座(だれも座っていない)・両わきの金のつぼ・赤いカーテン
 //   → 奥の壁の ステンドグラス・金の日輪 / 左右の壁に 大きな鏡と 夕方の窓
 //   柱(白と金)を壊すと 梁と天井とシャンデリアが落ちる。人・よろい・像は なし(飾りは 抽象的な形だけ)
+//   エリア5つ: 大広間 → 宝物庫 → 玉座の間 → (宝物庫の右)鏡の間 → (鏡の間の奥)晩さん会の大食堂(さいご)
 //   物の名前は ほかの面とぶつからないように 頭に pl_ をつける
 const GOLD = 0xd4a640, GOLD2 = 0xb8862e, GOLDL = 0xe8c060, CREAM = 0xf2ece0, RED = 0x8a1020, RED2 = 0x6e0c18, DARKWOOD = 0x6a3a1e;
 // 金の材料: 'gold'(鏡のような金属)は この部屋では暗く見えるので、つやのある塗装の金色にする
@@ -33,7 +34,7 @@ const URN = [[0.24, 0.08, GM, GOLD], [0.16, 0.1, GM, GOLD2], [0.3, 0.12, 'cerami
 
 export default {
   id: 'v2-palace', no: 10,
-  title: '黄金の宮殿', sub: '大広間 → 宝物庫 → 玉座の間',
+  title: '黄金の宮殿', sub: '大広間 → 宝物庫 → 玉座の間 → 鏡の間 → 大食堂',
   color: '#8a6a1a', hp: 1.55, backdrop: 'dusk', starTime: 12,
   camera: { pos: [0, 1.7, -0.1], look: [0, 1.85, -10], fov: 66 },
   light: { sky: '#ffe2b0', ground: '#5a3a1c', skyPower: 0.62, sunPower: 0.35, sunColor: '#ffb070', sun: [0.8, 0.5, -0.4], bg: '#1c1020',
@@ -303,10 +304,84 @@ export default {
       P.b(T, 0, 2.4, 0.12, 0.16, 0.08, 0.16, GM, GOLDL, 1);
       P.b(T, 0, 2.48, 0.12, 0.12, 0.16, 0.12, 'lamp', 0xffa040, 1); P.b(T, 0, 2.64, 0.12, 0.06, 0.1, 0.06, 'lamp', 0xffd070, 1);
     },
+
+    // ===== 鏡の間(エリア4) =====
+    // 金の 燭台(高い 台・5本の ろうそくの 明かり)
+    pl_candela(K, P, o) {
+      const S = K.body('pl_candela', { snd: 'gold_clang', landSnd: 'heavy_land' });
+      round(K, P, S, 0, 0, 0, 0.28, 0.1, 'marble', 0x2a2220);
+      P.b(S, 0, 0.1, 0, 0.1, 1.6, 0.1, GM, GOLD, [0.1, 0.4, 0.1]);
+      P.b(S, 0, 0.7, 0, 0.2, 0.14, 0.2, GM, GOLDL, 1);
+      P.b(S, 0, 1.7, 0, 0.9, 0.06, 0.08, GM, GOLD, [0.3, 0.06, 0.08]);
+      P.b(S, 0, 1.7, 0, 0.08, 0.06, 0.9, GM, GOLD, [0.08, 0.06, 0.3]);
+      const L = K.body('pl_candles', { stick: true, lamp: true });
+      for (const [x, z] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) { P.b(L, x, 1.76, z, 0.06, 0.2, 0.06, 'ceramic', 0xfff4e0, 1); P.b(L, x, 1.96, z, 0.04, 0.07, 0.04, 'lamp', 0xffb050, 1); }
+    },
+    // 金の脚の 台(大理石の 天板・上に ガラスの 花びんと 金の 置き時計)。前 = +z
+    pl_console(K, P, o) {
+      const w = o.w || 1.4, T = K.body('pl_console', { snd: 'gold_clang' });
+      for (const sx of [-1, 1]) { P.b(T, sx * (w / 2 - 0.08), 0, 0.1, 0.1, 0.82, 0.1, GM, GOLD, [0.1, 0.27, 0.1]); P.b(T, sx * (w / 2 - 0.08), 0, -0.15, 0.1, 0.82, 0.1, GM, GOLD, [0.1, 0.27, 0.1]); }
+      P.b(T, 0, 0.62, 0.13, w - 0.1, 0.2, 0.06, GM, GOLDL, [0.35, 0.2, 0.06]);
+      P.b(T, 0, 0.82, 0, w, 0.06, 0.5, 'marble', 0xf0e8dc, [0.35, 0.06, 0.25]);
+      const V = K.body('pl_gvase', { shatter: true, snd: 'glass_fine' });
+      P.b(V, -w / 4, 0.88, 0, 0.16, 0.06, 0.16, 'glass', 0xe8f4ff, 1); P.b(V, -w / 4, 0.94, 0, 0.22, 0.26, 0.22, 'glass', 0xd8ecff, 1); P.b(V, -w / 4, 1.2, 0, 0.12, 0.12, 0.12, 'glass', 0xe8f4ff, 1);
+      const C = K.body('pl_clock', { snd: 'gold_clang' }), cx = w / 4;
+      P.b(C, cx, 0.88, 0, 0.3, 0.08, 0.18, GM, GOLD, 1); P.b(C, cx, 0.96, 0, 0.22, 0.3, 0.14, GM, GOLDL, [0.22, 0.15, 0.14]);
+      P.b(C, cx, 1.04, 0.075, 0.14, 0.14, 0.012, 'ceramic', 0xfaf6ee, 1); P.b(C, cx, 1.26, 0, 0.1, 0.1, 0.1, GM, GOLD, 1);
+    },
+    // ===== 晩さん会の 大食堂(エリア5) =====
+    // 長い 食卓(白い布・赤い帯・金の皿・グラス・ワインの びん・燭台)。長い向きが z
+    pl_btable(K, P, o) {
+      const len = o.len || 5.0, w = o.w || 1.4, T = K.body('pl_btable', { snd: 'wood' });
+      for (const z of [-len / 2 + 0.3, 0, len / 2 - 0.3]) for (const sx of [-1, 1]) P.b(T, sx * (w / 2 - 0.12), 0, z, 0.12, 0.72, 0.12, 'wood', DARKWOOD, [0.12, 0.24, 0.12]);
+      P.b(T, 0, 0.72, 0, w, 0.06, len, 'wood', DARKWOOD, [0.35, 0.06, 0.5]);
+      const Cl = K.body('pl_cloth', { snd: 'soft' });
+      P.b(Cl, 0, 0.78, 0, w + 0.1, 0.02, len + 0.1, 'fabric', 0xf6f2ea, [0.38, 0.02, 0.5]);
+      for (const sx of [-1, 1]) P.b(Cl, sx * (w / 2 + 0.06), 0.5, 0, 0.02, 0.3, len + 0.1, 'fabric', 0xf6f2ea, [0.02, 0.3, 0.5]);
+      P.b(Cl, 0, 0.8, 0, 0.4, 0.01, len, 'fabric', RED, [0.4, 0.01, 0.5]);
+      const n = Math.round((len - 0.6) / 0.9);
+      for (let k = 0; k <= n; k++) {
+        const z = -len / 2 + 0.3 + k * (len - 0.6) / n;
+        for (const sx of [-1, 1]) {
+          const D = K.body('pl_plate', { snd: 'gold_clang' }); P.b(D, sx * 0.45, 0.8, z, 0.3, 0.02, 0.3, GM, GOLD, 1); P.b(D, sx * 0.45, 0.82, z, 0.2, 0.01, 0.2, 'ceramic', 0xfaf6ee, 1);
+          const G = K.body('pl_goblet', { shatter: true, snd: 'glass_fine' }); P.b(G, sx * 0.3, 0.8, z - 0.22, 0.06, 0.12, 0.06, 'glass', 0xe8f4ff, 1); P.b(G, sx * 0.3, 0.92, z - 0.22, 0.1, 0.1, 0.1, 'bottle', 0x8a1020, 1);
+        }
+        if (k % 2 === 1) { const B = K.body('bottle', { snd: 'bottle_break' }); P.b(B, 0.1, 0.81, z, 0.09, 0.28, 0.09, 'bottle', 0x2a3a1a, 1); P.b(B, 0.1, 1.09, z, 0.04, 0.1, 0.04, 'bottle', 0x2a3a1a, 1); }
+        if (k % 2 === 0 && k > 0 && k < n) {
+          const C = K.body('pl_tcandle', { lamp: true, snd: 'gold_clang' });
+          P.b(C, 0, 0.81, z, 0.16, 0.04, 0.16, GM, GOLD, 1); P.b(C, 0, 0.85, z, 0.05, 0.36, 0.05, GM, GOLD, [0.05, 0.18, 0.05]); P.b(C, 0, 1.21, z, 0.5, 0.04, 0.06, GM, GOLDL, [0.25, 0.04, 0.06]);
+          for (const x of [-0.22, 0, 0.22]) { P.b(C, x, 1.25, z, 0.05, 0.16, 0.05, 'ceramic', 0xfff4e0, 1); P.b(C, x, 1.41, z, 0.035, 0.06, 0.035, 'lamp', 0xffb050, 1); }
+        }
+      }
+    },
+    // 背の高い いす(赤い布・金の わく)。前 = +z
+    pl_chair(K, P, o) {
+      const C = K.body('pl_chair', { snd: 'wood' });
+      for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) P.b(C, x, 0, z, 0.06, 0.45, 0.06, GM, GOLD, [0.06, 0.225, 0.06]);
+      P.b(C, 0, 0.45, 0, 0.5, 0.1, 0.5, 'fabric', RED, [0.25, 0.1, 0.25]);
+      P.b(C, 0, 0.55, -0.22, 0.5, 0.9, 0.06, GM, GOLD, [0.25, 0.3, 0.06]);
+      P.b(C, 0, 0.62, -0.185, 0.38, 0.72, 0.02, 'fabric', RED2, [0.19, 0.36, 0.02]);
+      P.b(C, 0, 1.45, -0.22, 0.2, 0.1, 0.06, GM, GOLDL, 1);
+    },
+    // 金の パイプオルガン(奥の壁・木の 台・高さの ちがう 金の 管・鍵盤)。前 = +z
+    pl_organ(K, P, o) {
+      const w = o.w || 4.2, B = K.body('pl_organcase', { snd: 'wood' });
+      P.b(B, 0, 0, 0, w, 1.3, 0.8, 'wood', DARKWOOD, [0.42, 0.33, 0.4]);
+      P.b(B, 0, 1.3, -0.15, w, 0.12, 0.5, GM, GOLD, [0.42, 0.12, 0.25]);
+      const K2 = K.body('pl_organkeys', { stick: true, snd: 'piano' });
+      for (let r = 0; r < 2; r++) { P.b(K2, 0, 0.8 + r * 0.12, 0.46 - r * 0.08, 1.4, 0.04, 0.16, 'ceramic', 0xfaf6ee, [0.35, 0.04, 0.16]); for (let i = 0; i < 10; i++) P.b(K2, -0.6 + i * 0.13, 0.84 + r * 0.12, 0.46 - r * 0.08, 0.05, 0.03, 0.08, 'wood', 0x111111, 1); }
+      const n = Math.round((w - 0.2) / 0.26);
+      for (let i = 0; i < n; i++) {
+        const t = Math.abs(i - (n - 1) / 2) / ((n - 1) / 2), h = 1.4 + (1 - t * t) * 2.3 + (i % 2) * 0.25;
+        const Pp = K.body('pl_pipe', { snd: 'gold_clang', landSnd: 'heavy_land' }), x = -w / 2 + 0.1 + (i + 0.5) * (w - 0.2) / n;
+        P.b(Pp, x, 1.42, -0.15, 0.2, h, 0.2, GM, i % 2 ? GOLD : GOLDL, [0.2, 0.4, 0.2]);
+        P.b(Pp, x, 1.42 + 0.3, -0.04, 0.12, 0.1, 0.012, 'metal', 0x2a1a10, 1);   // 口
+      }
+    },
   },
   areas: [
     // エリア1: 黄金の 大広間。▼は まん中の 大シャンデリアと 奥の 金のつぼ
-    { time: 28,
+    { time: 32,
       goal: { pct: 0.26, text: '大広間を こわせ', target: 'シャンデリアと金のつぼ' },
       room: { x0: -2.6, x1: 2.6, zf: -0.7, zb: -12.6, h: H, wall: 0xeee2c8, wallMat: 'marble', baseColor: 0x3a2a1c, skip: ['B'],
         windowsL: [[-11.6, -10.0], [-3.6, -2.0]], windowsR: [[-11.6, -10.0], [-3.6, -2.0]], winY: [1.2, 4.6], glass: 0xffd8a8,
@@ -319,8 +394,8 @@ export default {
         ['pl_goldcol', PX[0], -6.9, 0], ['pl_goldcol', PX[1], -6.9, 0], ['pl_goldcol', PX[0], -11.5, 0, { free: true }], ['pl_goldcol', PX[1], -11.5, 0, { free: true }],
         ['pl_coffer', 0, 0, 0, { js: [-2.5, -4.0, -5.5, -7.0, -8.5, -10.0, -11.5], free: true }],
         ['pl_chandelier', 0, -2.5, 0, { rings: [0.75, 0.45], chain: 1.0 }],
-        ['pl_chandelier', 0, -10.0, 0, { rings: [1.45, 1.1, 0.75, 0.42], chain: 0.7, target: 0.4 }],   // 大きい▼の シャンデリアは 奥へ(始まりの数字・▼と 重ねない)
-        ['pl_urn', -1.0, -11.6, 0, { s: 1.35, target: 0.45 }], ['pl_urn', 1.0, -11.6, 0, { s: 1.35, target: 0.45 }],
+        ['pl_chandelier', 0, -10.0, 0, { rings: [1.45, 1.1, 0.75, 0.42], chain: 0.7, target: 0.3 }],   // 大きい▼の シャンデリアは 奥へ(始まりの数字・▼と 重ねない)
+        ['pl_urn', -1.0, -11.6, 0, { s: 1.35, target: 0.3 }], ['pl_urn', 1.0, -11.6, 0, { s: 1.35, target: 0.3 }],
         ['pl_urn', -1.35, -7.6, 0, { s: 1.0 }], ['pl_urn', 1.35, -7.6, 0, { s: 1.0 }],
         ['pl_valance', 0, -12.6, 0, { w: 5.2, free: true }],
         ['pl_curtain', 0, -12.6, 0, { x0: -2.6, x1: -1.6, y0: 0, free: true }], ['pl_curtain', 0, -12.6, 0, { x0: 1.6, x1: 2.6, y0: 0, free: true }],
@@ -329,18 +404,18 @@ export default {
         ['pl_chest', -0.72, -3.05, 0], ['pl_bars', 0.74, -3.0, 0, { rows: 3, deep: 2, free: true }],   // 手前の 宝箱は 小ぶりにして 少し奥へ
       ] },
     // エリア2: 奥の壁が はじけて 宝物庫。▼は 金の延べ棒の 大きな山と 宝箱
-    { time: 17, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,
+    { time: 18, camera: { pos: [0, 1.8, -12.1], look: [0, 0.9, -20.5] }, moveTime: 1.8,
       spot: { pos: [0, 5.0, -14.0], target: [0, 0.3, -17.8], power: 150 },
       hint: '宝物庫だ! 金の山を くずせ',
       goal: { pct: 0.28, text: '宝物庫を こわせ', target: '金の山と宝箱' },
       wall: { x: 0, z: -12.75, w: 5.2, h: H + 0.25, color: 0xeee2c8, mat: 'marble' },
-      room: { x0: -2.6, x1: 2.6, zf: -12.6, zb: -21.0, h: H, wall: 0x9a7a52, wallMat: 'stone', baseColor: 0x4a3420, skip: ['L'],
+      room: { x0: -2.6, x1: 2.6, zf: -12.6, zb: -21.0, h: H, wall: 0x9a7a52, wallMat: 'stone', baseColor: 0x4a3420, skip: ['L', 'R'],
         floor: { mat: 'stone', colors: [0x8a7050, 0x7a6244], tile: 0.9 },
         pillarX: [2.1], pillarZ: [-13.2, -20.4], pillarMat: 'stone', pillarColor: 0x6a5440, pillarSize: 0.5,
         beamColor: 0x6a5238, ceilColor: 0x5a4630, lamps: 'none' },
       items: [
-        ['pl_bars', 0, -17.6, 0, { rows: 6, deep: 4, target: 0.35 }],
-        ['pl_chest', -1.5, -19.6, 0, { target: 0.45 }], ['pl_chest', 1.4, -19.9, 0, { target: 0.45 }],
+        ['pl_bars', 0, -17.6, 0, { rows: 6, deep: 4, target: 0.25 }],
+        ['pl_chest', -1.5, -19.6, 0, { target: 0.3 }], ['pl_chest', 1.4, -19.9, 0, { target: 0.3 }],
         ['pl_bars', -1.6, -15.2, 0, { rows: 3, deep: 2, free: true }], ['pl_bars', 1.5, -15.0, 0, { rows: 4, deep: 2, free: true }],
         ['pl_coinpile', 0.2, -15.6, 0, { r: 0.6, free: true }], ['pl_coinpile', -0.6, -19.2, 0, { r: 0.45, free: true }],
         ['pl_vshelf', 2.33, -17.4, 3, { w: 2.2 }],
@@ -350,7 +425,7 @@ export default {
         ['pl_chandelier', 0, -18.2, 0, { rings: [0.8, 0.5], chain: 1.2 }],
       ] },
     // エリア3: 左を向くと 玉座の間。▼は 金の玉座と 段の上の つぼ
-    { time: 14, camera: { pos: [-2.1, 1.85, -16.8], look: [-13, 2.2, -16.8] }, moveTime: 2.0,
+    { time: 18, camera: { pos: [-2.1, 1.85, -16.8], look: [-13, 2.2, -16.8] }, moveTime: 2.0,
       spot: { pos: [-5.0, 5.2, -16.8], target: [-9.5, 1.0, -16.8], power: 90 },
       hint: '玉座の間だ! さいごの 玉座を こわせ',
       goal: { pct: 0.28, text: '玉座の間を こわせ', target: '玉座とつぼ' },
@@ -362,8 +437,8 @@ export default {
       items: [
         ['pl_trim', 0, 0, 0, { px: [-5.0, -9.4], pz: [-13.3, -20.3], free: true }],
         ['pl_stairs', 1.4, -16.8, 1, { free: true }],
-        ['pl_throne', 1.4 - 11.55, -16.8, 1, { y: DAIS_Y, target: 0.35 }],
-        ['pl_urn', 1.4 - 11.0, -15.4, 1, { y: DAIS_Y, s: 1.3, target: 0.4 }], ['pl_urn', 1.4 - 11.0, -18.2, 1, { y: DAIS_Y, s: 1.3, target: 0.4 }],
+        ['pl_throne', 1.4 - 11.55, -16.8, 1, { y: DAIS_Y, target: 0.25 }],
+        ['pl_urn', 1.4 - 11.0, -15.4, 1, { y: DAIS_Y, s: 1.3, target: 0.3 }], ['pl_urn', 1.4 - 11.0, -18.2, 1, { y: DAIS_Y, s: 1.3, target: 0.3 }],
         ['pl_urn', -4.6, -14.2, 0, { s: 1.0 }], ['pl_urn', -4.6, -19.4, 0, { s: 1.0 }],
         ['pl_curtain', -12.0, -16.8, 1, { x0: -4.2, x1: -2.6, y0: 0 }], ['pl_curtain', -12.0, -16.8, 1, { x0: 2.6, x1: 4.2, y0: 0 }],
         ['pl_valance', -12.0, -16.8, 1, { w: 8.4 }],
@@ -372,6 +447,48 @@ export default {
         ['pl_coffer', 0, 0, 0, { js: [-16.8], x0: -12.0, x1: -2.6, free: true }],
         ['pl_chandelier', -7.0, -16.8, 0, { rings: [1.3, 0.95, 0.6], chain: 0.8 }],
         ['pl_coinpile', -6.6, -15.6, 0, { r: 0.45, free: true }],
+      ] },
+    // エリア4: 宝物庫の 右の壁が はじけて 鏡の間。▼は 大シャンデリアと まん中の 大きな鏡
+    { time: 13, camera: { pos: [2.1, 1.85, -16.8], look: [12.0, 2.1, -16.8] }, moveTime: 2.0,
+      spot: { pos: [5.0, 5.2, -16.8], target: [9.0, 1.0, -16.8], power: 95 },
+      hint: '鏡の間だ! 鏡と シャンデリアを われ',
+      goal: { pct: 0.26, text: '鏡の間を こわせ', target: 'シャンデリアと 大きな鏡' },
+      wall: { x: 2.75, z: -16.8, rot: 1, w: 8.4, h: H + 0.25, color: 0x9a7a52, mat: 'stone' },
+      room: { x0: 2.6, x1: 12.0, zf: -12.6, zb: -21.0, h: H, wall: 0xf2e8d4, wallMat: 'marble', baseColor: 0x3a2a1c, skip: ['L', 'B'], front: true,
+        floor: { mat: 'wood', colors: [0x9a6434, 0x7a4a24], tile: 1.2 },
+        pillarX: [9.6], pillarZ: [-14.0, -19.6], pillarMat: 'ceramic', pillarColor: CREAM, pillarSize: 0.6,
+        beamColor: 0xe6d8b8, ceilColor: 0xf0e4c4, ceilMat: 'ceil', lamps: 'none' },
+      items: [
+        ['pl_trim', 0, 0, 0, { px: [9.6], pz: [-14.0, -19.6], free: true }],
+        ['pl_mirror', 12.0, -16.8, 3, { w: 1.6, h: 3.2, y0: 0.6, target: 0.3 }],
+        ['pl_mirror', 12.0, -14.8, 3, { w: 1.5, h: 2.9, y0: 0.9 }], ['pl_mirror', 12.0, -18.8, 3, { w: 1.5, h: 2.9, y0: 0.9 }],
+        ['pl_console', 11.7, -14.8, 3, { w: 1.4, free: true }], ['pl_console', 11.7, -18.8, 3, { w: 1.4, free: true }],
+        ['pl_chandelier', 8.3, -17.4, 0, { rings: [1.3, 0.95, 0.6], chain: 0.9, target: 0.35 }],
+        ['pl_candela', 10.2, -15.6, 0, { free: true }], ['pl_candela', 10.2, -18.0, 0, { free: true }],
+        ['pl_urn', 6.0, -15.3, 0, { s: 0.9, free: true }], ['pl_urn', 6.0, -18.3, 0, { s: 0.9, free: true }],
+        ['pl_coffer', 0, 0, 0, { js: [-14.4, -17.4, -20.4], x0: 2.6, x1: 12.0, free: true }],
+      ] },
+    // エリア5: 鏡の間の 奥の壁が はじけて 晩さん会の 大食堂(さいご)。▼は 長い食卓と 大シャンデリア
+    { time: 22, camera: { pos: [7.3, 1.85, -20.6], look: [7.3, 1.7, -30.6] }, moveTime: 2.0,
+      spot: { pos: [7.3, 5.2, -22.5], target: [7.3, 0.8, -26.5], power: 100 },
+      hint: 'さいごの 大食堂だ! ぜんぶ こわせ',
+      goal: { pct: 0.26, text: '大食堂を こわせ', target: '食卓と 大シャンデリア' },
+      wall: { x: 7.3, z: -21.15, w: 9.4, h: H + 0.25, color: 0xf2e8d4, mat: 'marble' },
+      room: { x0: 2.6, x1: 12.0, zf: -21.0, zb: -30.6, h: H, wall: 0x8a1a24, baseColor: 0x3a2a1c, skip: [],
+        floor: { mat: 'marble', colors: [0xf2ede4, 0x1e1a1a], tile: 1.2 },
+        pillarX: [4.4, 10.2], pillarZ: [-29.8], pillarMat: 'ceramic', pillarColor: CREAM, pillarSize: 0.6,
+        beamColor: 0xe6d8b8, ceilColor: 0xf0e4c4, ceilMat: 'ceil', lamps: 'none' },
+      items: [
+        ['pl_trim', 0, 0, 0, { px: [4.4, 10.2], pz: [-29.8], free: true }],
+        ['pl_btable', 7.3, -25.9, 0, { len: 5.0, w: 1.4, target: 0.3 }],
+        ['pl_chair', 6.2, -24.4, 1], ['pl_chair', 6.2, -25.9, 1], ['pl_chair', 6.2, -27.4, 1, { free: true }],
+        ['pl_chair', 8.4, -24.4, 3], ['pl_chair', 8.4, -25.9, 3], ['pl_chair', 8.4, -27.4, 3, { free: true }],
+        ['pl_chair', 7.3, -28.85, 0, { free: true }],
+        ['pl_chandelier', 7.3, -24.3, 0, { rings: [1.45, 1.1, 0.75, 0.42], chain: 0.7, target: 0.35 }],
+        ['pl_chandelier', 7.3, -27.3, 0, { rings: [0.9, 0.6, 0.35], chain: 1.0 }],
+        ['pl_organ', 7.3, -30.18, 0, { w: 4.2 }],
+        ['pl_candela', 4.0, -23.2, 0], ['pl_candela', 10.6, -23.2, 0],
+        ['pl_coffer', 0, 0, 0, { js: [-24.3, -27.3], x0: 2.6, x1: 12.0, free: true }],
       ] },
   ],
 };
