@@ -614,7 +614,7 @@ export default {
   },
   areas: [
     // ---- エリア1: 売り場(つきあたりの壁は 次のエリアへの 間の壁) ----
-    { time: 25,
+    { time: 32,
       goal: { text: '売り場を こわせ', target: 'テレビの壁' },
       room: { x0: -3.8, x1: 3.8, zf: 0.5, zb: -9.5, h: 4.0, wall: 0xdedcd6, baseColor: 0x9a9da2, skip: ['B'],
         floor: { mat: 'marble', colors: [0xd6d6d2, 0xc8c8c4], tile: 0.6 },
@@ -649,7 +649,7 @@ export default {
         ['dk_banner', -2.2, -4.3, 0, { top: 3.9, c: 0xe8402a, free: true }], ['dk_banner', 2.2, -4.3, 0, { top: 3.9, c: 0x2a6ad8, free: true }],
       ] },
     // ---- エリア2: 奥の在庫置き場(テレビの壁が はじけて まっすぐ前へ) ----
-    { time: 19, camera: { pos: [0, 1.7, -6.8], look: [0, 1.05, -16.5] }, moveTime: 1.8,
+    { time: 21, camera: { pos: [0, 1.7, -6.8], look: [0, 1.05, -16.5] }, moveTime: 1.8,
       spot: { pos: [0, 3.6, -9.0], target: [0, 0.8, -14.0], power: 55 },
       hint: '在庫置き場だ! 箱の山と 修理台を こわせ',
       goal: { text: '在庫置き場を こわせ', target: '箱の山と修理台' },
@@ -674,7 +674,7 @@ export default {
         ['dk_shelving', -3.45, -13.0, 1, { w: 1.6, free: true }], ['dk_shelving', 3.45, -13.6, 3, { w: 1.6, free: true }],
       ] },
     // ---- エリア3: ゲーム機売り場(左を向く・暗い部屋に 光る画面) ----
-    { time: 13, camera: { pos: [-2.95, 1.62, -13.0], look: [-11.3, 1.1, -13.0] }, moveTime: 2.0,
+    { time: 15, camera: { pos: [-2.95, 1.62, -13.0], look: [-11.3, 1.1, -13.0] }, moveTime: 2.0,
       spot: { pos: [-4.6, 3.0, -13.0], target: [-10.0, 0.9, -13.0], power: 60 },
       hint: 'ゲーム売り場! 試遊台と ケースを こわせ',
       goal: { text: 'ゲーム売り場を こわせ', target: '試遊台とショーケース' },
@@ -697,7 +697,7 @@ export default {
         ['dk_gameBin', -8.4, -13.0, 1, { tag: 0xf0c020 }],
       ] },
     // ---- エリア4: 照明売り場(ゲーム売り場の 奥の壁の向こう)----
-    { time: 16, camera: { pos: [-6.3, 1.62, -14.6], look: [-7.9, 1.05, -24.0] }, moveTime: 1.9,
+    { time: 20, camera: { pos: [-6.3, 1.62, -14.6], look: [-7.9, 1.05, -24.0] }, moveTime: 1.9,
       spot: { pos: [-7.4, 3.2, -18.5], target: [-7.8, 0.6, -21.5], power: 60 },
       hint: '照明売り場だ! 光る輪と 電球の壁を こわせ',
       goal: { text: '照明売り場を こわせ', target: '光る輪と電球の壁' },
@@ -720,7 +720,7 @@ export default {
         ['dk_bulbBin', -7.55, -17.35, 0], ['dk_boxes', -5.75, -17.4, 0, { n: 2 }], ['dk_bigbox', -9.35, -17.45, 0, { w: 1.0, h: 0.6, d: 0.7, c: 0xf0c040 }],
       ] },
     // ---- エリア5: キッチンの ショールーム(右の壁の向こう・さいご)----
-    { time: 19, camera: { pos: [-4.5, 1.62, -20.4], look: [3.8, 1.25, -20.4] }, moveTime: 2.0,
+    { time: 21, camera: { pos: [-4.5, 1.62, -20.4], look: [3.8, 1.25, -20.4] }, moveTime: 2.0,
       spot: { pos: [-0.5, 3.2, -20.4], target: [2.0, 0.6, -20.4], power: 60 },
       hint: 'キッチンだ! 食器棚と キッチンを こわせ',
       goal: { text: 'キッチンを こわせ', target: 'キッチンと食器棚' },
