@@ -145,12 +145,12 @@ export default {
       round(K, P, D, 0, 2.5, 0, 1.2, 0.3, 'gold', 0xb8923a, [0.3, 0.3, 0.3]);
       P.b(D, 0, 0.06, 0, 0.1, 2.44, 0.1, 'chrome', 0xd8dadc, [0.1, 0.3, 0.1]);
       for (const s of [-1, 1]) {
-        const G1 = K.body('ht_doorwing', { shatter: true, stick: true }); P.b(G1, s * 0.55, 0.06, 0, 1.0, 2.44, 0.03, 'glass', 0xd0e4ee, [0.15, 0.15, 0.15]);
-        const G2 = K.body('ht_doorwing', { shatter: true, stick: true }); P.b(G2, 0, 0.06, s * 0.55, 0.03, 2.44, 1.0, 'glass', 0xd0e4ee, [0.15, 0.15, 0.15]);
+        const G1 = K.body('ht_doorwing', { shatter: true, stick: true }); P.b(G1, s * 0.55, 0.06, 0, 1.0, 2.44, 0.03, 'glass', 0xd0e4ee, [0.2, 0.2, 0.2]);
+        const G2 = K.body('ht_doorwing', { shatter: true, stick: true }); P.b(G2, 0, 0.06, s * 0.55, 0.03, 2.44, 1.0, 'glass', 0xd0e4ee, [0.2, 0.2, 0.2]);
         // まわりの囲い(左右の曲がったガラスを 3枚ずつで)
         for (const [dz, w] of [[-0.75, 0.5], [0, 0.8], [0.75, 0.5]]) {
           const G = K.body('ht_drum', { shatter: true, stick: true });
-          P.b(G, s * (Math.abs(dz) > 0.1 ? 0.95 : 1.12), 0.06, dz, 0.04, 2.44, w, 'glass', 0xc0d8e6, [0.15, 0.15, 0.15]);
+          P.b(G, s * (Math.abs(dz) > 0.1 ? 0.95 : 1.12), 0.06, dz, 0.04, 2.44, w, 'glass', 0xc0d8e6, [0.2, 0.2, 0.2]);
         }
         P.b(D, s * 1.14, 0.06, 0, 0.06, 2.44, 0.06, 'gold', 0xb8923a, [0.06, 0.3, 0.06]);
       }
@@ -316,10 +316,10 @@ export default {
       const T = K.body('ht_rtable', { snd: 'wood' }), cl = 0xf6f2ea, r = 0.88;
       round(K, P, T, 0, 0, 0, 0.32, 0.04, 'gold', GOLD, [0.3, 0.04, 0.3]);
       P.b(T, 0, 0.04, 0, 0.12, 0.66, 0.12, 'gold', 0xb88a30, [0.12, 0.33, 0.12]);
-      round(K, P, T, 0, 0.7, 0, r - 0.04, 0.04, 'wood', DARKWOOD, [0.3, 0.04, 0.3]);
-      round(K, P, T, 0, 0.74, 0, r, 0.03, 'fabric', cl, [0.3, 0.03, 0.3]);
-      ring(K, P, T, 0, 0.32, 0, r, 0.42, 0.03, 'fabric', cl, [0.3, 0.21, 0.03]);
-      ring(K, P, T, 0, 0.32, 0, r + 0.01, 0.05, 0.03, 'fabric', o.c || 0xc89a3a, [0.3, 0.05, 0.03]);   // すその色の帯
+      //   クロスの下の 木の天板は 見えないので 作らない(かたまりを へらす)。クロスと すそは 少し 大きく 切る
+      round(K, P, T, 0, 0.7, 0, r, 0.07, 'fabric', cl, [0.45, 0.07, 0.45]);
+      ring(K, P, T, 0, 0.32, 0, r, 0.42, 0.03, 'fabric', cl, [0.45, 0.42, 0.03]);
+      ring(K, P, T, 0, 0.32, 0, r + 0.01, 0.05, 0.03, 'fabric', o.c || 0xc89a3a, [0.45, 0.05, 0.03]);   // すその色の帯
       const D = K.body('ht_dishes', { snd: 'ceramic_break' });
       for (let i = 0; i < 6; i++) {
         const a = i / 6 * Math.PI * 2 + 0.5, x = Math.cos(a) * 0.6, z = Math.sin(a) * 0.6;
@@ -611,10 +611,53 @@ export default {
       for (const s of [-1, 1]) P.b(A, s * 0.33, 0.42, 0.06, 0.14, 0.22, 0.6, 'fabric', c, [0.14, 0.22, 0.3]);
       P.b(A, 0, 0.42, 0.06, 0.52, 0.1, 0.6, 'fabric', 0xe8d8b8, [0.26, 0.1, 0.3]);
     },
+    // ---- 採点8回目: プール・スイートの 小物 ----
+    // プールの はしご(銀の 手すり2本・段)。プールの ふちに かける
+    ht_ladder(K, P) {
+      const L = K.body('ht_ladder', { snd: 'metal' });
+      for (const s of [-1, 1]) { P.b(L, s * 0.22, 0, 0, 0.05, 0.95, 0.05, 'chrome', 0xd8dce0, [0.05, 0.32, 0.05]); P.b(L, s * 0.22, 0.92, 0.1, 0.05, 0.05, 0.25, 'chrome', 0xd8dce0, 1); }
+      for (let i = 0; i < 3; i++) P.b(L, 0, 0.15 + i * 0.2, 0.0, 0.42, 0.03, 0.08, 'chrome', 0xc8ccd0, 1);
+    },
+    // ビート板の 山(色とりどりの 板を 積む)と ビーチボール
+    ht_kickboards(K, P) {
+      const cs = [0x3a8ad8, 0xe8c040, 0xe84a3a, 0x3ab86a, 0xf4f0e8];
+      for (let i = 0; i < 6; i++) { const B = K.body('ht_kickboard', { snd: 'plastic' }); P.b(B, (i % 2) * 0.03, i * 0.05, 0, 0.42, 0.05, 0.6, 'plastic', cs[i % 5], [0.21, 0.05, 0.3]); }
+      const Bl = K.body('ht_beachball', { snd: 'soft' }); for (let i = 0; i < 4; i++) { const t = -1 + (i + 0.5) / 2, r = 0.15 * Math.sqrt(1 - t * t) * 1.05; for (let j = 0; j < 3; j++) P.b(Bl, 0.5, i * 0.075, -0.15 + j * 0.1, 2 * r, 0.077, 0.1, 'plastic', [0xe84a3a, 0xf4f0e8, 0x3a8ad8][(i + j) % 3], 1); }
+    },
+    // 天井から つるす 三角の 旗の ひも(プールの 上を 横切る)
+    ht_flags(K, P, o) {
+      const F = K.body('ht_flags', { stick: true, snd: 'soft' }), L = o.len || 7, top = o.top || 4.0, cs = [0xe84a3a, 0xf4f0e8, 0x3a8ad8, 0xe8c040, 0x3ab86a];
+      for (const z of [-L / 2, L / 2]) P.b(F, 0, top - 0.64, z, 0.03, 0.72, 0.03, 'metal', 0x9aa0a6, 1);
+      P.b(F, 0, top - 0.63, 0, 0.03, 0.03, L + 0.03, 'fabric', 0xf4f0e8, [0.03, 0.03, 0.5]);
+      for (let i = 0; i < Math.floor(L / 0.4); i++) { const z = -L / 2 + 0.3 + i * 0.4; for (let k = 0; k < 3; k++) P.b(F, 0, top - 0.618 - k * 0.058 - 0.07, z, 0.024, 0.07, 0.26 - k * 0.08, 'fabric', cs[i % 5], 1); }
+    },
+    // ベッドの 足もとの ベンチ(布の 座面・金の 脚)
+    ht_bench(K, P) {
+      const B = K.body('ht_bench', { snd: 'soft' });
+      for (const [x, z] of [[-0.6, -0.16], [0.6, -0.16], [-0.6, 0.16], [0.6, 0.16]]) P.b(B, x, 0, z, 0.05, 0.3, 0.05, 'gold', GOLD, 1);
+      P.b(B, 0, 0.3, 0, 1.4, 0.14, 0.42, 'fabric', 0x8a2a3a, [0.35, 0.14, 0.21]);
+      for (let i = 0; i < 3; i++) P.b(B, -0.45 + i * 0.45, 0.44, 0, 0.04, 0.01, 0.04, 'gold', GOLD, 1);   // ボタン
+    },
+    // 氷の バケツの 台(シャンパンの びん・グラス2つ)
+    ht_iceBucket(K, P) {
+      const S = K.body('ht_bucketstand', { snd: 'metal' });
+      P.b(S, 0, 0, 0, 0.3, 0.03, 0.3, 'gold', GOLD, 1); P.b(S, 0, 0.03, 0, 0.04, 0.62, 0.04, 'gold', GOLD, [0.04, 0.31, 0.04]);
+      const Bk = K.body('ht_bucket', { snd: 'metal' }); disk(K, P, Bk, 0, 0.64, 0, 0.14, 0.26, 'chrome', 0xd8dce0);
+      const Bt = K.body('ht_champ', { snd: 'bottle_break' }); P.b(Bt, 0.02, 0.88, 0, 0.08, 0.24, 0.08, 'bottle', 0x1e3a22, 1); P.b(Bt, 0.02, 1.11, 0, 0.035, 0.1, 0.035, 'gold', GOLD, 1);
+      const T = K.body('ht_sidetable', { snd: 'wood' }); P.b(T, 0.45, 0, 0, 0.36, 0.55, 0.36, 'wood', DARKWOOD, [0.18, 0.275, 0.18]); P.b(T, 0.45, 0.55, 0, 0.4, 0.03, 0.4, 'marble', 0xf4f0ea, 1);
+      for (let i = 0; i < 2; i++) { const G = K.body('ht_flute', { shatter: true }); P.b(G, 0.38 + i * 0.14, 0.58, 0.05, 0.05, 0.2, 0.05, 'glass', 0xf0f4f8, 1); }
+    },
+    // じゅうたん(数えない)
+    ht_rug(K, P, o) {
+      const R = K.body('ht_rug', { cnt: false }), w = o.w || 2.6, d = o.d || 2.0;
+      P.b(R, 0, 0, 0, w, 0.015, d, 'carpet', 0xd8c49a, [0.45, 0.015, 0.45]);
+      P.b(R, 0, 0.015, 0, w - 0.2, 0.004, d - 0.2, 'carpet', 0x6a2a3a, [0.45, 0.004, 0.45]);
+      P.b(R, 0, 0.019, 0, w - 0.5, 0.004, d - 0.5, 'carpet', 0xb89a6a, [0.45, 0.004, 0.45]);
+    },
   },
   areas: [
     // ---- エリア1: ロビー ----
-    { time: 37,
+    { time: 40,
       goal: { text: 'ロビーを こわせ', target: 'シャンデリアと噴水' },
       room: { x0: -4, x1: 4, zf: 0.5, zb: -13, h: 5.0, wall: 0xd8ccb8, wallMat: 'marble', baseColor: 0x2a2220, skip: ['L'],
         windowsB: [[-3.5, -0.45], [0.45, 3.5]], winY: [0.2, 4.4], glass: 0xc8dce8,
@@ -646,7 +689,7 @@ export default {
         ['ht_stanchions', -0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4, free: true }], ['ht_stanchions', 0.98, 0, 0, { n: 3, z0: -1.0, z1: -2.4, free: true }],
       ] },
     // ---- エリア2: 宴会場(左の壁が はじけて 左を向く) ----
-    { time: 8, camera: { pos: [-5.6, 1.7, -6.25], look: [-15.5, 1.4, -6.25] }, moveTime: 2.0,
+    { time: 9, camera: { pos: [-5.6, 1.7, -6.25], look: [-15.5, 1.4, -6.25] }, moveTime: 2.0,
       spot: { pos: [-5.0, 4.6, -6.25], target: [-12.5, 0.8, -6.25], power: 70 },
       hint: '宴会場だ! ケーキと グラスの塔を こわせ',
       goal: { text: '宴会場を こわせ', target: 'ケーキとグラスの塔' },
@@ -665,7 +708,7 @@ export default {
         ['ht_chandelier', -10.6, -5.8, 0, { top: 4.9, chain: 0.7, rings: [1.0, 0.75, 0.5, 0.3] }],
       ] },
     // ---- エリア3: ホテルのバー(右を向く) ----
-    { time: 15, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
+    { time: 17, camera: { pos: [-9.75, 1.66, -2.4], look: [-9.75, 1.45, 8.5] }, moveTime: 2.0,
       spot: { pos: [-9.75, 3.3, 1.0], target: [-9.75, 1.0, 5.0], power: 140,
         points: [{ pos: [-9.75, 2.9, 4.4], color: '#ffd8a8', power: 22, distance: 10 }] },   // バーは 暗いので 明るく(こわれる様子が 見えるように)
       hint: 'バーだ! 光るボトルの塔を こわせ',
@@ -686,7 +729,7 @@ export default {
         ['ht_globe', -10.75, 3.7, 0, { top: 3.5, len: 0.9 }], ['ht_globe', -8.75, 3.7, 0, { top: 3.5, len: 0.9 }],
       ] },
     // ---- エリア4: 屋内プール(バーの 左の壁の向こう)----
-    { time: 15, camera: { pos: [-6.0, 1.66, 4.65], look: [4.0, 1.1, 4.65] }, moveTime: 2.0,
+    { time: 17, camera: { pos: [-6.0, 1.66, 4.65], look: [4.0, 1.1, 4.65] }, moveTime: 2.0,
       spot: { pos: [-0.5, 3.6, 4.65], target: [2.4, 0.3, 4.65], power: 90,
         points: [{ pos: [0.5, 3.0, 4.65], color: '#bfeaff', power: 14, distance: 10 }] },
       hint: 'プールだ! すべり台を こわせ',
@@ -704,11 +747,13 @@ export default {
         ['ht_umbrella', 3.15, 6.0, 0, { h: 2.3 }],
         ['ht_palm', 3.6, 4.05, 0], ['ht_palm', -2.9, 2.2, 0, { free: true }],
         ['ht_buoy', 3.98, 4.0, 3, { by: 2.6 }], ['ht_towels', 3.7, 1.55, 3],
-        ['ht_lounger', -2.75, 4.2, 1, { c: 0xe84a3a }], ['ht_lounger', -2.75, 5.15, 1, { c: 0x3a8ad8 }],   // 手前(プールの こちら側)
+        // 手前の 寝いす2台は 画面を ふさぐので やめて、低い ビート板の山・はしご・天井の 旗
+        ['ht_kickboards', -2.75, 3.95, 1], ['ht_ladder', -1.95, 5.35, 1],
+        ['ht_flags', -0.6, 4.65, 0, { len: 7.4, top: 4.0, free: true }], ['ht_flags', 2.0, 4.65, 0, { len: 7.4, top: 4.0, free: true }],
         ['ht_lounger', -0.5, 7.3, 1, { c: 0xe84a3a, free: true }], ['ht_lounger', -0.5, 2.05, 1, { c: 0x3a8ad8, free: true }],
       ] },
     // ---- エリア5: スイートルーム(プールの 奥の壁の向こう・さいご)----
-    { time: 19, camera: { pos: [1.6, 1.66, 4.65], look: [12, 1.25, 4.65] }, moveTime: 2.0,
+    { time: 20, camera: { pos: [1.6, 1.66, 4.65], look: [12, 1.25, 4.65] }, moveTime: 2.0,
       spot: { pos: [7.5, 3.6, 4.65], target: [10.0, 0.4, 4.65], power: 90,
         points: [{ pos: [8.5, 3.0, 4.65], color: '#ffd8a8', power: 14, distance: 10 }] },
       hint: 'スイートルームだ! ベッドと バスタブを こわせ',
@@ -724,7 +769,10 @@ export default {
         ['ht_tub', 8.0, 3.2, 0, { target: 0.25 }],
         ['ht_vanity', 8.4, 6.7, 3],
         ['ht_chandelier', 8.6, 4.65, 0, { top: 4.0, chain: 0.35, rings: [0.7, 0.5, 0.3] }],
-        ['ht_armchair', 6.2, 4.0, 1], ['ht_armchair', 6.2, 5.4, 1, { c: 0x2a3a5a }], ['ht_coffee', 6.9, 4.7, 1, { w: 0.9 }],
+        // 手前の いす2つは 画面を ふさぐので 右へ(バスタブを かくさない)。まん中は 低い 机と じゅうたん
+        ['ht_rug', 7.2, 4.65, 1, { w: 2.4, d: 1.9 }],
+        ['ht_armchair', 6.3, 6.15, 2], ['ht_armchair', 7.3, 6.2, 2, { c: 0x2a3a5a }], ['ht_coffee', 7.2, 4.65, 1, { w: 0.9 }],
+        ['ht_bench', 9.25, 4.65, 1], ['ht_iceBucket', 9.6, 6.6, 3],
         ['ht_floorlamp', 11.5, 2.9, 0], ['ht_floorlamp', 11.5, 6.4, 0],
         ['ht_bigvase', 9.3, 7.6, 0, { c: 0x2a4a7a }], ['ht_bigvase', 9.4, 1.7, 0, { c: 0xe8e2d4 }],
       ] },
