@@ -584,6 +584,26 @@ export default {
       for (const [yc, bh, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) P.b(C, 0, y + yc * 0.18 - bh * 0.09, 0.035, 0.36 * hw, bh * 0.18 + 0.002, 0.012, 'paint', 0xf4f0e8, 1);
       P.b(C, 0, y, 0.045, 0.016, 0.13, 0.008, 'metal', 0x1a1a1a, 1); P.b(C, 0, y - 0.01, 0.045, 0.1, 0.016, 0.008, 'metal', 0x1a1a1a, 1);
     },
+    // ゲーム売り場の ワゴン(銀の かご・中に 色とりどりの ソフトの箱・前に 値札)
+    dk_gameBin(K, P, o) {
+      const B = K.body('dk_gamebin', { snd: 'metal' }), w = o.w || 0.9;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) P.b(B, sx * (w / 2 - 0.04), 0, sz * 0.24, 0.04, 0.5, 0.04, 'chrome', 0xc0c4c8, [0.04, 0.25, 0.04]);
+      P.b(B, 0, 0.48, 0, w, 0.03, 0.56, 'metal', 0x3a3c42, [0.3, 0.03, 0.28]);
+      for (const s of [-1, 1]) { P.b(B, 0, 0.51, s * 0.27, w, 0.22, 0.02, 'chrome', 0xb8bcc0, [0.3, 0.22, 0.02]); P.b(B, s * (w / 2 - 0.01), 0.51, 0, 0.02, 0.22, 0.56, 'chrome', 0xb8bcc0, [0.02, 0.22, 0.28]); }
+      const C = [0xe8302a, 0x2a8aff, 0xf0c020, 0x3ac84a, 0xb04ad8, 0xff7a2a, 0x2ad8c8];
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const G = K.body('dk_gamesoft', { snd: 'plastic' }); P.b(G, -w / 2 + 0.13 + i * (w - 0.26) / 4, 0.51, -0.17 + j * 0.17, 0.12, 0.17 + ((i + j) % 2) * 0.03, 0.03, 'plastic', C[(i * 3 + j) % 7], 1); }
+      P.b(B, 0, 0.6, 0.285, 0.3, 0.12, 0.006, 'paper', o.tag || 0xffe040, 1);   // 値札(字なし)
+      P.b(B, 0, 0.64, 0.29, 0.2, 0.03, 0.004, 'paper', 0xe8302a, 1);
+    },
+    // ゲーム売り場の 天井からつるした 看板(ドットの絵・ふちが光る)
+    dk_gameSign(K, P, o) {
+      const S = K.body('dk_gamesign', { stick: true, snd: 'plastic' }), top = o.top || 3.4, y = top - 0.9, w = o.w || 1.5;
+      for (const x of [-w / 2 + 0.15, w / 2 - 0.15]) P.b(S, x, y + 0.43, 0, 0.012, top - y - 0.43, 0.012, 'metal', 0x2a2a2e, 1);
+      P.b(S, 0, y, 0, w, 0.46, 0.05, 'plastic', 0x16141e, [0.3, 0.23, 0.05]);
+      P.b(S, 0, y + 0.43, 0.02, w, 0.03, 0.03, 'neon', 0xff3aa8, [0.3, 0.03, 0.03]); P.b(S, 0, y, 0.02, w, 0.03, 0.03, 'neon', 0x3ad8ff, [0.3, 0.03, 0.03]);
+      const C = [0xf0c020, 0xe8302a, 0x3ac84a, 0x2a8aff];
+      for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) if ((i * 5 + j * 3) % 4) P.b(S, -0.56 + i * 0.14, y + 0.1 + j * 0.1, 0.03, 0.1, 0.07, 0.006, 'screen', C[(i + j * 2) % 4], 1);
+    },
     // 台所の 床の マット(数えない)
     dk_mat(K, P, o) {
       const R = K.body('dk_mat', { cnt: false }), w = o.w || 2.4, d = o.d || 1.6;
@@ -654,7 +674,7 @@ export default {
         ['dk_shelving', -3.45, -13.0, 1, { w: 1.6, free: true }], ['dk_shelving', 3.45, -13.6, 3, { w: 1.6, free: true }],
       ] },
     // ---- エリア3: ゲーム機売り場(左を向く・暗い部屋に 光る画面) ----
-    { time: 10, camera: { pos: [-2.4, 1.62, -13.0], look: [-11.3, 1.1, -13.0] }, moveTime: 2.0,
+    { time: 13, camera: { pos: [-2.95, 1.62, -13.0], look: [-11.3, 1.1, -13.0] }, moveTime: 2.0,
       spot: { pos: [-4.6, 3.0, -13.0], target: [-10.0, 0.9, -13.0], power: 60 },
       hint: 'ゲーム売り場! 試遊台と ケースを こわせ',
       goal: { text: 'ゲーム売り場を こわせ', target: '試遊台とショーケース' },
@@ -669,6 +689,9 @@ export default {
         ['dk_gchair', -10.0, -10.85, 1, { c: 0xe8302a }], ['dk_gchair', -10.0, -15.15, 1, { c: 0x2a8aff }],
         ['dk_showcase', -6.9, -13.0, 1, { w: 2.0, bh: 0.5, gh: 0.34, target: 0.4 }],
         ['dk_ring', -9.0, -13.0, 0, { top: 3.4, r: 0.7, free: true }],
+        // 数える物を足す(すぐ終わらないように): ソフトの ワゴン2台・ゲーム機の箱
+        ['dk_gameBin', -6.0, -12.0, 1], ['dk_gameBin', -6.0, -14.0, 1, { tag: 0x5ad8ff }],
+        ['dk_gameSign', -6.4, -13.0, 1, { top: 3.4 }],
       ] },
     // ---- エリア4: 照明売り場(ゲーム売り場の 奥の壁の向こう)----
     { time: 16, camera: { pos: [-6.3, 1.62, -14.6], look: [-7.9, 1.05, -24.0] }, moveTime: 1.9,
@@ -715,6 +738,9 @@ export default {
         ['dk_bigbox', -2.6, -22.9, 1, { w: 1.0, h: 0.66, d: 0.8, c: 0x3aa84a }], ['dk_boxes', -2.7, -17.9, 1, { n: 2 }],
         ['dk_pendant', 0.9, -19.8, 0, { top: 3.4, len: 1.1, kind: 1, c: 0xf0e0c0 }], ['dk_pendant', 0.9, -21.0, 0, { top: 3.4, len: 1.1, kind: 1, c: 0xf0e0c0 }],
         ['dk_microIsland', -1.0, -23.4, 0, { cols: 3, free: true }],
+        // 手前の 床が 空にならないように: 低い段ボール2つと 小さいマット
+        ['dk_bigbox', -1.85, -21.0, 3, { w: 0.5, h: 0.42, d: 0.6, c: 0xf0a020 }], ['dk_bigbox', -1.9, -19.8, 3, { w: 0.5, h: 0.36, d: 0.62, c: 0x2a6ad8 }],
+        ['dk_mat', -1.95, -20.4, 0, { w: 0.62, d: 0.52, c: 0x8a4a3a }],
       ] },
   ],
 };
