@@ -2,6 +2,8 @@
 //   エリア1 売り場: 通路の左に冷蔵庫、右に洗濯機、つきあたりに大きなテレビの壁(▼大きいテレビ・電子レンジの山)。
 //   エリア2 奥の在庫置き場(まっすぐ前へ): 金属の棚に小さな家電の箱、大きい箱の山(▼)、修理台(▼)、かご車。
 //   エリア3 ゲーム機売り場(左を向く): 暗い部屋に光る大画面、試遊台2台(▼)、ガラスのショーケース(▼)、ゲーム用のいす。
+//   エリア4 照明売り場(奥へ): 光る輪のシャンデリア(▼)、電球の壁(▼)、つりさげ照明・床の照明・スタンド。
+//   エリア5 キッチンのショールーム(右へ・さいご): システムキッチン(▼)、食器棚(▼ お皿の山)、大きい冷蔵庫、アイランド、ダイニング。
 //   カメラに映らない物・飾りは { free: true }(こわせるが「のこり○個」に数えない)
 //   物の名前はほかの面とぶつからないように 頭に dk_ をつける(props は全部の面で共通の箱に入るため)
 let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -32,9 +34,17 @@ function screen(K, P, B, cx, y0, cz, w, h, pic, cols, rows) {
   }
 }
 
+// 寝かせた円(x-z の面)= 八角形に近い板。y0 = 下の高さ(エリア4・5の 照明・なべ などに使う)
+function dkDisk(P, B, cx, y0, cz, r, h, mat, col) {
+  for (const [zc, bw, hw] of [[0, 1.0, 1.0], [0.75, 0.5, 0.7], [-0.75, 0.5, 0.7]]) {
+    const w = 2 * r * hw;
+    P.b(B, cx, y0, cz + zc * r, w, h, bw * r + 0.002, mat, col, [w > 0.7 ? w / 2 : w, h, bw * r + 0.002]);
+  }
+}
+
 export default {
   id: 'v2-denki', no: 3,
-  title: '家電の売り場', sub: '売り場 → 在庫 → ゲーム',
+  title: '家電の売り場', sub: '売り場 → 在庫 → ゲーム → 照明 → キッチン',
   color: '#2a5a7a', hp: 1.12, backdrop: 'day', starTime: 15,
   camera: { pos: [0, 1.64, -0.3], look: [0, 1.5, -9] },
   light: { sky: '#f4f8ff', ground: '#8a8680', skyPower: 0.72, sunPower: 0.3, sunColor: '#fff6e8', sun: [0.2, 1, 0.6], bg: '#cfe2f2',
@@ -405,6 +415,125 @@ export default {
       for (const z of [-r, r]) P.b(R, 0, top - 0.66, z, 2 * r + 0.06, 0.05, 0.06, 'neon', 0xff3aa8, [0.3, 0.05, 0.06]);
       for (const x of [-r, r]) P.b(R, x, top - 0.66, 0, 0.06, 0.05, 2 * r - 0.04, 'neon', 0x3ad8ff, [0.06, 0.05, 0.3]);
     },
+    // ---- ここから エリア4(照明売り場)・エリア5(キッチンのショールーム)の物 ----
+    // つりさげ照明(kind 0 = かさ・1 = ガラスの玉・2 = 布の筒・3 = はだかの電球3つ)。top = 天井の下
+    dk_pendant(K, P, o) {
+      const L = K.body('dk_pendant', { stick: true, lamp: true, landSnd: 'glass_small' }), top = o.top, len = o.len || 1.0, y = top - len, c = o.c || 0x2a2c30, k = o.kind || 0;
+      P.b(L, 0, top - 0.04, 0, 0.12, 0.06, 0.12, 'metal', 0x1a1a1a, 1);
+      P.b(L, 0, y, 0, 0.014, len - 0.02, 0.014, 'metal', 0x111111, [0.014, 0.5, 0.014]);
+      if (k === 0) { for (let i = 0; i < 6; i++) { const w = 0.08 + i * 0.07; P.b(L, 0, y - (i + 1) * 0.045, 0, w, 0.047, w, 'metal', c, 1); } P.b(L, 0, y - 0.3, 0, 0.36, 0.03, 0.36, 'lamp', 0xfff0d0, [0.18, 0.03, 0.18]); }
+      else if (k === 1) { for (let i = 0; i < 5; i++) { const t = -1 + (i + 0.5) * 2 / 5; dkDisk(P, L, 0, y - 0.36 + i * 0.07, 0, 0.17 * Math.sqrt(1 - t * t) * 1.08, 0.072, i === 2 ? 'lamp' : 'glass', i === 2 ? 0xfff4d8 : o.c || 0xe8f0f4); } }
+      else if (k === 2) { dkDisk(P, L, 0, y - 0.3, 0, 0.26, 0.3, 'fabric', c); dkDisk(P, L, 0, y - 0.31, 0, 0.22, 0.02, 'lamp', 0xfff0d0); }
+      else { P.b(L, 0, y - 0.03, 0, 0.5, 0.05, 0.05, 'metal', 0x1a1a1a, [0.25, 0.05, 0.05]); for (const x of [-0.2, 0, 0.2]) { P.b(L, x, y - 0.25 - Math.abs(x) * 0.4, 0, 0.014, 0.25 + Math.abs(x) * 0.4, 0.014, 'metal', 0x111111, 1); P.b(L, x, y - 0.38 - Math.abs(x) * 0.4, 0, 0.09, 0.13, 0.09, 'lamp', 0xffd890, 1); } }
+    },
+    // 輪の シャンデリア(光る輪が 3段・下がる ガラスの棒)。top = 天井の下
+    dk_ringLight(K, P, o) {
+      const top = o.top, R = o.r || 0.95, L = K.body('dk_ringlight', { stick: true, lamp: true, landSnd: 'chandelier', snd: 'glass_fine' });
+      const ys = [top - 1.1, top - 1.36, top - 1.6], rs = [R, R * 0.68, R * 0.38];
+      P.b(L, 0, ys[2] - 0.02, 0, 0.07, top - ys[2] + 0.04, 0.07, 'chrome', 0xc8ccd0, [0.07, 0.4, 0.07]);   // まん中の 柱(天井から)
+      for (let n = 0; n < 3; n++) {
+        const r = rs[n], y = ys[n];
+        P.b(L, 0, y, 0, 2 * r + 0.06, 0.04, 0.04, 'chrome', 0xc8ccd0, [0.4, 0.04, 0.04]); P.b(L, 0, y, 0, 0.04, 0.04, 2 * r + 0.06, 'chrome', 0xc8ccd0, [0.04, 0.04, 0.4]);   // 輪を 柱に つなぐ 十字
+        for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; P.b(L, Math.cos(a) * r, y, Math.sin(a) * r, 0.42 * r, 0.06, 0.42 * r, 'lamp', n === 1 ? 0xffe8c8 : 0xfff4e0, 1); }
+      }
+      for (const x of [-1, 1]) for (const z of [-1, 1]) P.b(L, x * R * 0.7, ys[0] + 0.03, z * R * 0.7, 0.014, top - ys[0] - 0.02, 0.014, 'metal', 0x9a9ca2, [0.014, 0.35, 0.014]);   // つり線(飾り)
+      const G = K.body('dk_rods', { stick: true, shatter: true, once: 'glass_fine' });
+      for (let n = 0; n < 2; n++) for (let k = 0; k < 20; k += 2) { const a = (k + n) / 20 * Math.PI * 2, r = rs[n], yy = ys[n], hh = 0.3 + (k % 3) * 0.08; P.b(G, Math.cos(a) * r, yy - hh + 0.03, Math.sin(a) * r, 0.03, hh, 0.03, 'glass', 0xe0f0ff, 1); }
+    },
+    // 床に立つ照明(重い台・細い柱・布の かさ)
+    dk_floorLamp(K, P, o) {
+      const L = K.body('dk_floorlamp', { lamp: true, landSnd: 'glass_small' }), h = o.h || 1.6, c = o.c || 0xe8dcc0;
+      P.b(L, 0, 0, 0, 0.36, 0.05, 0.36, 'metal', 0x2a2c30, [0.18, 0.05, 0.18]);
+      P.b(L, 0, 0.05, 0, 0.03, h - 0.05, 0.03, 'chrome', 0xc8ccd0, [0.03, h / 4, 0.03]);
+      P.b(L, 0, h - 0.05, 0, 0.12, 0.08, 0.12, 'lamp', 0xfff0c8, 1);
+      for (let i = 0; i < 3; i++) { const w = 0.44 - i * 0.06; P.b(L, 0, h - 0.12 + i * 0.12, 0, w, 0.12, w, 'fabric', c, [w / 2, 0.12, w / 2]); }
+    },
+    // 展示の台(白い台の上に 小さい スタンドの照明 3つ)
+    dk_lampTable(K, P, o) {
+      const T = K.body('dk_lamptable'), w = o.w || 1.6;
+      P.b(T, 0, 0, 0, w, 0.72, 0.6, 'plastic', 0xf2f2ee, [w / 4, 0.24, 0.3]);
+      P.b(T, 0, 0.72, 0, w + 0.04, 0.03, 0.64, 'wood', 0xb89a74, [w / 4, 0.03, 0.32]);
+      const C = [0xe8402a, 0x2a6ad8, 0xf0d040, 0x3aa84a];
+      for (let i = 0; i < 3; i++) {
+        const L = K.body('dk_desklamp', { lamp: true, snd: 'glass_small' }), x = -w / 2 + (i + 0.5) * w / 3;
+        P.b(L, x, 0.75, 0, 0.18, 0.04, 0.18, 'metal', 0x2a2c30, 1); P.b(L, x, 0.79, 0, 0.03, 0.3, 0.03, 'chrome', 0xc8ccd0, [0.03, 0.15, 0.03]);
+        P.b(L, x, 1.09, 0, 0.26, 0.16, 0.26, 'fabric', C[(i + (o.k || 0)) % 4], [0.13, 0.16, 0.13]); P.b(L, x, 1.07, 0, 0.14, 0.03, 0.14, 'lamp', 0xfff0c8, 1);
+      }
+    },
+    // 電球の壁(穴あき板に 電球が ずらり。1つずつ 割れる)
+    dk_bulbWall(K, P, o) {
+      const w = o.w || 3.2, h = o.h || 2.0, cols = Math.round(w / 0.4), rows = Math.round(h / 0.4), B = K.body('dk_pegboard', { stick: true, snd: 'wood' });
+      P.b(B, 0, 0.5, 0, w + 0.2, h + 0.2, 0.05, 'wood', 0xd8c8a8, [0.36, 0.33, 0.05]);
+      P.b(B, 0, 0.5 + h + 0.2, 0.04, w + 0.2, 0.08, 0.1, 'led', 0xffd890, [0.4, 0.08, 0.1]);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const L = K.body('dk_bulb', { stick: true, shatter: true, lamp: (r + c) % 3 === 0, snd: 'glass_small' }), x = -w / 2 + (c + 0.5) * w / cols, y = 0.6 + r * h / rows + 0.08;
+        P.b(L, x, y + 0.14, 0.035, 0.06, 0.05, 0.06, 'metal', 0xc8a050, 1);   // 口金(板に つく)
+        P.b(L, x, y, 0.035, 0.14, 0.15, 0.14, (r + c) % 3 === 0 ? 'lamp' : 'glass', (r + c) % 3 === 0 ? [0xfff0c8, 0xffd890, 0xd8f0ff][c % 3] : 0xeef6fa, 1);
+      }
+    },
+    // システムキッチン(下の戸棚・大理石の天板・流し・コンロ・オーブン・上の戸棚・レンジフード)。長さ w
+    dk_kitchen(K, P, o) {
+      const w = o.w || 3.2, C = K.body('dk_kitchen', { snd: 'wood' });
+      P.b(C, 0, 0, 0.02, w, 0.1, 0.56, 'plastic', 0x2a2c30, [0.4, 0.1, 0.28]);
+      P.b(C, 0, 0.1, 0, w, 0.76, 0.6, 'wood', 0xe8e4dc, [0.32, 0.25, 0.3]);
+      for (let i = 0; i < Math.round(w / 0.6); i++) { const x = -w / 2 + 0.3 + i * 0.6; P.b(C, x, 0.15, 0.3, 0.57, 0.66, 0.02, 'wood', i % 2 ? 0xdcd6cc : 0xe2ddd4, [0.285, 0.33, 0.02]); P.b(C, x, 0.74, 0.315, 0.3, 0.02, 0.02, 'chrome', 0xc8ccd0, 1); }
+      const T = K.body('dk_counter', { snd: 'marble_crack' }); P.b(T, 0, 0.86, 0.02, w + 0.04, 0.05, 0.64, 'marble', 0xf0eeea, [0.32, 0.05, 0.32]);
+      const S = K.body('dk_sink', { snd: 'metal' }); P.b(S, -w * 0.25, 0.91, 0, 0.7, 0.012, 0.44, 'chrome', 0xc0c4c8, [0.35, 0.012, 0.22]); P.b(S, -w * 0.25, 0.91, -0.25, 0.04, 0.3, 0.04, 'chrome', 0xd0d4d8, 1); P.b(S, -w * 0.25, 1.19, -0.15, 0.04, 0.04, 0.22, 'chrome', 0xd0d4d8, 1);
+      const H = K.body('dk_hob', { snd: 'glass_small' }); P.b(H, w * 0.25, 0.91, 0, 0.62, 0.012, 0.5, 'glass', 0x1a1a1e, [0.31, 0.012, 0.25]);
+      for (const [x, z] of [[-0.15, -0.12], [0.15, -0.12], [0, 0.12]]) dkDisk(P, H, w * 0.25 + x, 0.92, z, 0.09, 0.006, 'led', 0xff5a2a);
+      const O = K.body('dk_oven', { snd: 'metal', stick: true }); P.b(O, w * 0.25, 0.2, 0.3, 0.56, 0.42, 0.05, 'metal', 0x2a2c30, [0.28, 0.21, 0.05]); P.b(O, w * 0.25, 0.26, 0.325, 0.4, 0.24, 0.03, 'glass', 0x3a2a20, [0.2, 0.12, 0.03]); P.b(O, w * 0.25, 0.54, 0.335, 0.4, 0.03, 0.05, 'chrome', 0xd0d4d8, 1);
+      const U = K.body('dk_upper', { stick: true, snd: 'wood' });
+      for (const x of [-w * 0.3, w * 0.38]) P.b(U, x, 1.55, -0.12, w * 0.32, 0.72, 0.36, 'wood', 0xe8e4dc, [0.27, 0.24, 0.36]);
+      const RH = K.body('dk_hood', { stick: true, snd: 'metal' }); P.b(RH, w * 0.25, 1.62, -0.05, 0.8, 0.14, 0.5, 'chrome', 0xc8ccd0, [0.27, 0.14, 0.25]); P.b(RH, w * 0.25, 1.76, -0.2, 0.3, 0.9, 0.2, 'chrome', 0xc0c4c8, [0.3, 0.3, 0.2]); P.b(RH, w * 0.25, 1.6, 0.0, 0.6, 0.02, 0.3, 'lamp', 0xfff0d0, 1);
+      for (let i = 0; i < 3; i++) { const Pn = K.body('dk_pot', { snd: 'metal' }); dkDisk(P, Pn, w * 0.25 + [-0.15, 0.15, 0][i], 0.922, [-0.12, -0.12, 0.12][i], 0.08 + i * 0.01, 0.1 + (i % 2) * 0.05, 'chrome', [0xc8ccd0, 0xd04a2a, 0x2a2c30][i]); }
+    },
+    // 食器棚(ガラス戸・お皿の山・カップ・どんぶり)。いちばん割れる
+    dk_dishCab(K, P, o) {
+      const w = o.w || 1.3, C = K.body('dk_dishcab', { snd: 'wood' });
+      P.b(C, 0, 0, 0, w, 0.85, 0.48, 'wood', 0x6a4a30, [w / 4, 0.28, 0.24]);
+      P.b(C, 0, 0.85, -0.2, w, 1.25, 0.04, 'wood', 0x5a3e28, [w / 4, 0.31, 0.04]);
+      for (const s of [-1, 1]) P.b(C, s * (w / 2 - 0.02), 0.85, -0.04, 0.04, 1.25, 0.36, 'wood', 0x6a4a30, [0.04, 0.31, 0.36]);
+      P.b(C, 0, 2.1, -0.04, w, 0.06, 0.38, 'wood', 0x6a4a30, [w / 4, 0.06, 0.38]);
+      for (let r = 0; r < 3; r++) P.b(C, 0, 0.85 + r * 0.42, -0.04, w - 0.08, 0.025, 0.34, 'wood', 0x7a5a3a, [w / 4, 0.025, 0.34]);
+      for (let i = 0; i < 2; i++) P.b(C, -w / 4 + i * w / 2, 0.1, 0.245, w / 2 - 0.03, 0.7, 0.02, 'wood', 0x7a5638, [w / 4, 0.35, 0.02]);
+      for (let r = 0; r < 3; r++) {
+        const y = 0.875 + r * 0.42;
+        for (let i = 0; i < 4; i++) {
+          const D = K.body('dk_dish', { snd: 'ceramic_break' }), x = -w / 2 + 0.17 + i * (w - 0.34) / 3;
+          if (r === 1) { for (let k = 0; k < 2; k++) P.b(D, x - 0.06 + k * 0.12, y, -0.02, 0.09, 0.1, 0.09, 'ceramic', [0xf4f0e8, 0x3a6a9a, 0xd8a040][(i + k) % 3], 1); continue; }   // カップ
+          for (let k = 0; k < 4; k++) P.b(D, x, y + k * 0.03, -0.02, 0.26, 0.03, 0.26, 'ceramic', (k + i) % 2 ? 0xf4f0e8 : r ? 0xe8e0d0 : 0xdce8f0, [0.13, 0.03, 0.13]);   // お皿の山
+        }
+      }
+      const G = K.body('dk_dishglass', { shatter: true, stick: true, once: 'glass_fine' });
+      for (let i = 0; i < 2; i++) P.b(G, -w / 4 + i * w / 2, 0.87, 0.15, w / 2 - 0.03, 1.2, 0.012, 'glass', 0xe0f0f4, [0.11, 0.12, 0.012]);
+    },
+    // 大きい冷蔵庫(両開き・ガラス戸の向こうに びん)
+    dk_bigFridge(K, P) {
+      const F = K.body('dk_bigfridge', { snd: 'metal' });
+      P.b(F, 0, 0, -0.32, 0.95, 1.95, 0.06, 'metal', 0xc8ccd0, [0.24, 0.33, 0.06]);   // 背中
+      for (const s of [-1, 1]) P.b(F, s * 0.45, 0, -0.04, 0.05, 1.95, 0.62, 'metal', 0xc8ccd0, [0.05, 0.33, 0.31]);   // 左右
+      P.b(F, 0, 0, -0.04, 0.85, 0.18, 0.62, 'metal', 0xb8bcc0, [0.28, 0.18, 0.31]); P.b(F, 0, 1.8, -0.04, 0.85, 0.15, 0.62, 'metal', 0xc8ccd0, [0.28, 0.15, 0.31]);   // 下と上
+      for (let r = 0; r < 4; r++) P.b(F, 0, 0.18 + r * 0.42, -0.04, 0.85, 0.02, 0.6, 'glass', 0xe8f4fa, [0.28, 0.02, 0.3]);   // たな
+      P.b(F, 0, 1.76, 0.0, 0.8, 0.04, 0.1, 'lamp', 0xe8f4ff, [0.27, 0.04, 0.1]);
+      for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) { const B = K.body('dk_fbottle', { snd: 'bottle_break' }); P.b(B, -0.32 + i * 0.16, 0.2 + r * 0.42, 0.05, 0.09, 0.26, 0.09, 'bottle', [0x3a8a4a, 0xd8e8f0, 0xb8741e, 0x2a6ad8, 0xe8402a][(r + i) % 5], 1); }
+      const G = K.body('dk_fglass', { shatter: true, stick: true, once: 'glass_fine' }); for (const s of [-1, 1]) P.b(G, s * 0.235, 0.18, 0.275, 0.45, 1.62, 0.012, 'glass', 0xd8ecf4, [0.11, 0.12, 0.012]);
+      for (const s of [-1, 1]) P.b(G, s * 0.04, 0.7, 0.29, 0.03, 0.6, 0.03, 'chrome', 0xd0d4d8, 1);
+    },
+    // アイランド(大理石の天板・木の箱・上に 果物でなく 花びんと 本)
+    dk_island2(K, P) {
+      const I = K.body('dk_island2', { snd: 'wood' });
+      P.b(I, 0, 0, 0, 2.2, 0.88, 0.9, 'wood', 0x3a2a20, [0.37, 0.29, 0.3]);
+      const T = K.body('dk_islandtop', { snd: 'marble_crack' }); P.b(T, 0, 0.88, 0, 2.3, 0.05, 1.0, 'marble', 0xf0eeea, [0.38, 0.05, 0.33]);
+      for (let i = 0; i < 3; i++) { const V = K.body('dk_vase', { snd: 'ceramic_break' }); P.b(V, -0.7 + i * 0.7, 0.93, 0, 0.16, 0.26 + (i % 2) * 0.12, 0.16, 'ceramic', [0x2a5a8a, 0xe8e0d0, 0x8a3a2a][i], [0.08, 0.13, 0.08]); }
+      for (let i = 0; i < 4; i++) { const Sg = K.body('dk_glass', { shatter: true }); P.b(Sg, -0.35 + i * 0.12 + (i > 1 ? 0.5 : 0), 0.93, 0.3, 0.07, 0.12, 0.07, 'glass', 0xeaf6fa, 1); }
+    },
+    // ダイニングの いす(木)
+    dk_dchair(K, P, o) {
+      const C = K.body('dk_dchair', { snd: 'wood' }), c = o.c || 0x8a6a4a;
+      for (const [x, z] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) P.b(C, x, 0, z, 0.04, 0.45, 0.04, 'wood', c, [0.04, 0.225, 0.04]);
+      P.b(C, 0, 0.45, 0, 0.44, 0.04, 0.44, 'wood', c, [0.22, 0.04, 0.22]);
+      P.b(C, 0, 0.49, -0.2, 0.44, 0.45, 0.04, 'wood', c, [0.22, 0.225, 0.04]);
+    },
   },
   areas: [
     // ---- エリア1: 売り場(つきあたりの壁は 次のエリアへの 間の壁) ----
@@ -443,7 +572,7 @@ export default {
         ['dk_banner', -2.2, -4.3, 0, { top: 3.9, c: 0xe8402a, free: true }], ['dk_banner', 2.2, -4.3, 0, { top: 3.9, c: 0x2a6ad8, free: true }],
       ] },
     // ---- エリア2: 奥の在庫置き場(テレビの壁が はじけて まっすぐ前へ) ----
-    { time: 14, camera: { pos: [0, 1.7, -6.8], look: [0, 1.05, -16.5] }, moveTime: 1.8,
+    { time: 16, camera: { pos: [0, 1.7, -6.8], look: [0, 1.05, -16.5] }, moveTime: 1.8,
       spot: { pos: [0, 3.6, -9.0], target: [0, 0.8, -14.0], power: 55 },
       hint: '在庫置き場だ! 箱の山と 修理台を こわせ',
       goal: { text: '在庫置き場を こわせ', target: '箱の山と修理台' },
@@ -473,7 +602,7 @@ export default {
       hint: 'ゲーム売り場! 試遊台と ケースを こわせ',
       goal: { text: 'ゲーム売り場を こわせ', target: '試遊台とショーケース' },
       wall: { x: -3.95, z: -13.0, rot: 1, w: 7.0, h: 4.25, color: 0xb4b0a6 },
-      room: { x0: -11.3, x1: -3.8, zf: -9.5, zb: -16.5, h: 3.4, wall: 0x1c1a28, baseColor: 0x0a0a10, skip: ['R'], front: true,
+      room: { x0: -11.3, x1: -3.8, zf: -9.5, zb: -16.5, h: 3.4, wall: 0x1c1a28, baseColor: 0x0a0a10, skip: ['R', 'B'], front: true,
         floor: { mat: 'carpet', colors: [0x2a2440, 0x221e36], tile: 0.5 },
         pillarX: [-7.6], pillarZ: [-9.95, -16.05], pillarColor: 0x2a2838, pillarSize: 0.4,
         beamColor: 0x22202c, ceilColor: 0x18161f, lamps: 'none' },
@@ -483,6 +612,46 @@ export default {
         ['dk_gchair', -10.0, -10.85, 1, { c: 0xe8302a }], ['dk_gchair', -10.0, -15.15, 1, { c: 0x2a8aff }],
         ['dk_showcase', -6.9, -13.0, 1, { w: 2.0, bh: 0.5, gh: 0.34, target: 0.4 }],
         ['dk_ring', -9.0, -13.0, 0, { top: 3.4, r: 0.7, free: true }],
+      ] },
+    // ---- エリア4: 照明売り場(ゲーム売り場の 奥の壁の向こう)----
+    { time: 16, camera: { pos: [-6.3, 1.62, -14.6], look: [-7.9, 1.05, -24.0] }, moveTime: 1.9,
+      spot: { pos: [-7.4, 3.2, -18.5], target: [-7.8, 0.6, -21.5], power: 60 },
+      hint: '照明売り場だ! 光る輪と 電球の壁を こわせ',
+      goal: { text: '照明売り場を こわせ', target: '光る輪と電球の壁' },
+      wall: { x: -7.55, z: -16.65, w: 7.5, h: 3.65, color: 0x1c1a28 },
+      room: { x0: -11.3, x1: -3.8, zf: -16.5, zb: -24.0, h: 3.4, wall: 0xe8e4dc, baseColor: 0x8a8680, skip: ['R'],
+        floor: { mat: 'marble', colors: [0xe0deda, 0xd2d0cc], tile: 0.6 },
+        pillarX: [-10.0, -5.1], pillarZ: [-17.2, -23.4], pillarColor: 0xe0ded6, pillarSize: 0.45,
+        beamColor: 0xdcdad4, ceilColor: 0x2a2a2e, lamps: 'none' },
+      items: [
+        ['dk_ringLight', -7.6, -21.0, 0, { top: 3.4, r: 0.95, target: 0.25 }],
+        ['dk_bulbWall', -7.9, -23.97, 0, { w: 3.6, h: 2.0, target: 0.15 }],
+        ['dk_lampTable', -7.1, -18.4, 0, { w: 1.6 }], ['dk_lampTable', -8.3, -22.6, 0, { w: 1.4, k: 2 }],
+        ['dk_floorLamp', -8.45, -19.3, 0, { c: 0xe8dcc0 }], ['dk_floorLamp', -5.9, -19.8, 0, { c: 0x2a4a6a, h: 1.7 }], ['dk_floorLamp', -6.3, -22.6, 0, { c: 0xd84a3a, h: 1.5 }],
+        ['dk_pendant', -6.1, -20.0, 0, { top: 3.4, len: 1.0, kind: 1 }], ['dk_pendant', -9.1, -20.2, 0, { top: 3.4, len: 1.1, kind: 2, c: 0xe8d8b0 }],
+        ['dk_pendant', -6.0, -22.4, 0, { top: 3.4, len: 0.9, kind: 3 }], ['dk_pendant', -9.5, -22.2, 0, { top: 3.4, len: 0.95, kind: 0, c: 0x2a6a5a }],
+        ['dk_pendant', -7.05, -18.4, 0, { top: 3.4, len: 0.8, kind: 0, c: 0xd8402a }],
+        ['dk_shelving', -10.95, -21.3, 1, { w: 1.6, free: true }], ['dk_shelving', -4.15, -21.3, 3, { w: 1.6, free: true }],
+      ] },
+    // ---- エリア5: キッチンの ショールーム(右の壁の向こう・さいご)----
+    { time: 20, camera: { pos: [-4.5, 1.62, -20.4], look: [3.8, 1.15, -20.4] }, moveTime: 2.0,
+      spot: { pos: [-0.5, 3.2, -20.4], target: [2.0, 0.6, -20.4], power: 60 },
+      hint: 'キッチンだ! 食器棚と キッチンを こわせ',
+      goal: { text: 'キッチンを こわせ', target: 'キッチンと食器棚' },
+      wall: { x: -3.65, z: -20.4, rot: 1, w: 7.2, h: 3.65, color: 0xe8e4dc },
+      room: { x0: -3.8, x1: 3.8, zf: -16.8, zb: -24.0, h: 3.4, wall: 0xf0ece4, baseColor: 0x6a4a30, skip: ['L'],
+        floor: { mat: 'wood', colors: [0xb89a74, 0xa88a64, 0xc4a680], tile: 0.6 },
+        windowsB: [[-2.6, -0.6], [0.6, 2.6]],
+        pillarX: [-2.8, 2.4], pillarZ: [-17.3, -23.5], pillarColor: 0xe8e4dc, pillarSize: 0.45,
+        beamColor: 0xe0dcd4, ceilColor: 0xf0eee8, lampX: [-1.4, 1.4], lampZ: [-18.4, -22.4], lampColor: 0xfff6e0 },
+      items: [
+        ['dk_kitchen', 3.5, -20.4, 3, { w: 3.2, target: 0.15 }],
+        ['dk_dishCab', 3.53, -22.75, 3, { w: 1.2, target: 0.35 }], ['dk_bigFridge', 3.45, -18.05, 3],
+        ['dk_island2', 0.9, -20.4, 1],
+        ['table', -1.5, -20.4, 1, { w: 1.6, d: 0.9, color: 0x8a6a4a }],
+        ['dk_dchair', -1.5, -19.25, 2], ['dk_dchair', -1.5, -21.55, 0], ['dk_dchair', -2.3, -20.0, 1, { c: 0x6a4a30 }], ['dk_dchair', -0.7, -20.8, 3, { c: 0x6a4a30 }],
+        ['dk_pendant', 0.9, -19.8, 0, { top: 3.4, len: 1.1, kind: 1, c: 0xf0e0c0 }], ['dk_pendant', 0.9, -21.0, 0, { top: 3.4, len: 1.1, kind: 1, c: 0xf0e0c0 }],
+        ['dk_microIsland', -1.0, -23.4, 0, { cols: 3, free: true }],
       ] },
   ],
 };
