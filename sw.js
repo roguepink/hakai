@@ -3,13 +3,14 @@
    ゲームの js・css・three.js と アイコン類を覚えておく。
    ゲームを直しただけなら VERSION は そのままでいい(開くたびに、まずネットで最新を取りにいくので)。
    FILES(覚えるファイル)を変えたときだけ VERSION を 1つ上げる(古い覚えを 一斉に捨てる)。 */
-const VERSION = 'hakai-v5';
+const VERSION = 'hakai-v6';
 const FILES = ['./', 'index.html', 'install.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'shots/1.jpg', 'shots/2.jpg', 'shots/3.jpg', 'shots/4.jpg',
   'css/style.css',
   'js/config.js', 'js/main.js', 'js/engine.js', 'js/input.js', 'js/parts.js', 'js/materials.js', 'js/world.js', 'js/damage.js', 'js/chain.js',
   'js/debris.js', 'js/fx.js', 'js/gun.js', 'js/audio.js', 'js/audio-sfx.js', 'js/audio-bgm.js', 'js/score.js', 'js/ui.js', 'js/records.js', 'js/fallback.js',
   'js/stages/index.js', 'js/stages/01-office.js', 'js/stages/02-dishes.js', 'js/stages/03-music.js', 'js/stages/04-tvwall.js', 'js/stages/05-warehouse.js', 'js/stages/06-bowling.js', 'js/stages/07-lobby.js', 'js/stages/08-museum.js', 'js/stages/09-showroom.js', 'js/stages/10-fireworks.js',
-  'js/game2.js', 'js/v2/look.js', 'js/v2/chunks.js', 'js/v2/kit.js', 'js/v2/dust.js', 'js/v2/sound.js', 'js/stages2/index.js', 'js/stages2/01-office.js',
+  'js/game2.js', 'js/v2/chunks.js', 'js/v2/dust.js', 'js/v2/kit.js', 'js/v2/look.js', 'js/v2/sound.js',
+  'js/stages2/01-office.js', 'js/stages2/02-bar.js', 'js/stages2/03-denki.js', 'js/stages2/04-souko.js', 'js/stages2/05-hotel.js', 'js/stages2/06-museum.js', 'js/stages2/07-live.js', 'js/stages2/08-bowling.js', 'js/stages2/09-cars.js', 'js/stages2/10-palace.js', 'js/stages2/index.js',
   'assets/sfx/ceiling_fall_1.mp3', 'assets/sfx/ceiling_fall_2.mp3', 'assets/sfx/concrete_1.mp3', 'assets/sfx/concrete_2.mp3', 'assets/sfx/concrete_3.mp3', 'assets/sfx/concrete_4.mp3', 'assets/sfx/concrete_5.mp3', 'assets/sfx/crumble_1.mp3', 'assets/sfx/crumble_2.mp3', 'assets/sfx/crumble_3.mp3', 'assets/sfx/crumble_4.mp3', 'assets/sfx/debris_1.mp3', 'assets/sfx/debris_2.mp3', 'assets/sfx/debris_3.mp3', 'assets/sfx/electric_big_1.mp3', 'assets/sfx/glass_big_1.mp3', 'assets/sfx/glass_big_2.mp3', 'assets/sfx/glass_big_3.mp3', 'assets/sfx/glass_small_1.mp3', 'assets/sfx/glass_small_2.mp3', 'assets/sfx/heavy_land_1.mp3', 'assets/sfx/heavy_land_2.mp3', 'assets/sfx/heavy_land_3.mp3', 'assets/sfx/metal_1.mp3', 'assets/sfx/metal_2.mp3', 'assets/sfx/metal_3.mp3', 'assets/sfx/paper_1.mp3', 'assets/sfx/pillar_crack_1.mp3', 'assets/sfx/pillar_crack_2.mp3', 'assets/sfx/plastic_1.mp3', 'assets/sfx/plastic_2.mp3', 'assets/sfx/rubble_trickle_1.mp3', 'assets/sfx/rubble_trickle_2.mp3', 'assets/sfx/shards_1.mp3', 'assets/sfx/shards_2.mp3', 'assets/sfx/shot_1.mp3', 'assets/sfx/shot_2.mp3', 'assets/sfx/shot_3.mp3', 'assets/sfx/soft_1.mp3', 'assets/sfx/wood_1.mp3', 'assets/sfx/wood_2.mp3', 'assets/sfx/wood_3.mp3', 'assets/sfx/zap_1.mp3', 'assets/sfx/zap_2.mp3',
   'vendor/three/build/three.module.js', 'vendor/three/build/three.core.js'];
 
