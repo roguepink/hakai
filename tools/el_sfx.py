@@ -67,6 +67,22 @@ SOUNDS = {
     "barrel": ("empty steel oil drum barrel hit hard, hollow metallic boom and dent" + NV, 1.0, 2),
     "gold_clang": ("heavy golden ornament hit, bright resonant metallic clang with ringing" + NV, 1.2, 1),
     "speaker_blow": ("large loudspeaker being smashed, cone ripping with a deep electric thump and crackle" + NV, 1.0, 1),
+    # ---- 2026-12-27 爽快感を上げる(重ねる音・大物・スロー・合図) ----
+    "shot_heavy": ("powerful heavy gunshot, punchy deep bass thump with a sharp crack, very short tight tail, action game weapon fire" + NV, 0.7, 3),
+    "impact": ("bullet impact hitting a plaster wall, punchy thick thwack with a crunchy debris burst, short and tight" + NV, 0.6, 3),
+    "impact_big": ("massive powerful impact hit, deep boom punch with a crunchy debris explosion, cinematic hit, short" + NV, 1.2, 3),
+    "explosion": ("huge explosion indoors, deep powerful boom followed by a long low rumbling tail and debris falling" + NV, 3.0, 2),
+    "rumble": ("deep low ground rumble and shaking of a building, low frequency earthquake roar fading out" + NV, 2.5, 2),
+    "glass_rain": ("an entire glass wall shattering all at once, huge crash then a shower of glass shards raining down onto the floor" + NV, 2.5, 2),
+    "mega_collapse": ("a whole building floor collapsing, massive thunderous crash of concrete, steel beams groaning and a debris avalanche, huge and deep" + NV, 3.0, 2),
+    "metal_crush": ("heavy steel being crushed and twisted, deep metal groan and crunch, crumpling sheet metal impact" + NV, 1.5, 2),
+    "slow_in": ("cinematic slow motion effect, deep bass whoosh dropping down in pitch, time slowing down" + NV, 1.2, 2),
+    "slow_out": ("cinematic reverse whoosh rising up quickly, time speeding back up, swoosh" + NV, 0.8, 2),
+    "combo_chime": ("single bright crystal chime hit, short sparkling bell ping, video game reward sound effect, one note only, no voice, no people", 0.6, 2),
+    "clear_sting": ("triumphant short victory stinger, big brass hit with a cymbal crash and sparkling shimmer, video game stage clear sound effect, no voice, no people, no singing", 2.0, 2),
+    "target_down": ("powerful reward impact, deep boom hit with a bright metallic shimmer and sparkle, satisfying success hit sound effect, no voice, no people", 1.5, 2),
+    "debris_big": ("heavy concrete chunks and rubble raining down hard onto a floor, many heavy pieces crashing" + NV, 2.0, 2),
+    "casing": ("brass bullet shell casings dropping and tinkling on a hard floor, small metallic bounces" + NV, 0.6, 3),
 }
 
 

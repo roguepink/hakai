@@ -4,8 +4,10 @@ import { SFX, makeKit, makeNoise } from './audio-sfx.js';
 import { renderBGM } from './audio-bgm.js';
 import { Records } from './records.js';
 
+const UI_SND = new Set(['ui', 'tick', 'count', 'go', 'star', 'perfect', 'result', 'finish', 'comboBig']);   // スローでも 低くしない合図
+
 export const Audio = {
-  ctx: null, master: null, comp: null, sfxBus: null, bgmBus: null, noise: null,
+  ctx: null, master: null, comp: null, limiter: null, sfxBus: null, fxBus: null, slowLP: null, hook: null, onSlow: null, _slowTimer: 0, bgmBus: null, noise: null,
   muted: false, _ends: [], _shots: [], _win: {}, _cut: {}, _lastT: {}, _lastShot: -9, _slow: false,
   bgm: null, bgmBuf: null, bgmDef: null, bgmGain: null, bgmRate: 1, _duckT: -9, _resumeFails: 0,
   state: 'title',
@@ -31,8 +33,13 @@ export const Audio = {
       const c = new AC({ latencyHint: 'interactive' });
       this.ctx = c;
       this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.9; this.master.connect(c.destination);
-      this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4; this.comp.attack.value = 0.003; this.comp.release.value = 0.15; this.comp.connect(this.master);
+      // 最後に 割れ止め(リミッター)。たくさん同時に壊れても 音が割れない
+      this.limiter = c.createDynamicsCompressor(); this.limiter.threshold.value = -3; this.limiter.knee.value = 0; this.limiter.ratio.value = 20; this.limiter.attack.value = 0.001; this.limiter.release.value = 0.1; this.limiter.connect(this.master);
+      this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4; this.comp.attack.value = 0.003; this.comp.release.value = 0.15; this.comp.connect(this.limiter);
       this.sfxBus = c.createGain(); this.sfxBus.gain.value = CONFIG.SFX_VOL; this.sfxBus.connect(this.comp);
+      // 壊れる音の入口(v2/sound.js)。スローの間は ここで こもらせる(合図の音は sfxBus に直接なので こもらない)
+      this.slowLP = c.createBiquadFilter(); this.slowLP.type = 'lowpass'; this.slowLP.frequency.value = 20000; this.slowLP.Q.value = 0.9; this.slowLP.connect(this.sfxBus);
+      this.fxBus = c.createGain(); this.fxBus.gain.value = 1; this.fxBus.connect(this.slowLP);
       this.bgmBus = c.createGain(); this.bgmBus.gain.value = CONFIG.BGM_VOL; this.bgmBus.connect(this.comp);
       this.noise = makeNoise(c);
       if (c.state === 'suspended') c.resume().catch(() => {});
@@ -45,14 +52,16 @@ export const Audio = {
 
   // 効果音。opt: { pitch, vol, size(m・大きい物ほど低い), n(コンボ数), long }
   play(name, opt) {
+    if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
+    if (this.hook) { try { if (this.hook(name, opt)) return; } catch (e) {} }   // 本物の音(v2/sound.js)に 置きかえ/重ね
     const def = SFX[name];
-    if (!def || !this.ctx || this.muted || this.ctx.state !== 'running') return;
+    if (!def) return;
     opt = Object.assign({}, opt || {});
     const now = this.ctx.currentTime;
     let pitch = opt.pitch || 1;
     if (opt.size) pitch *= Math.min(1.6, Math.max(0.6, Math.pow(0.6 / opt.size, 0.3)));
     pitch *= 1 + (Math.random() - 0.5) * 0.12;      // ±6% ゆらす
-    if (this._slow && name !== 'ui' && name !== 'tick') pitch *= 0.7;   // スロー中は効果音も低く(設計書 4章)
+    if (this._slow && !UI_SND.has(name)) pitch *= 0.7;   // スロー中は効果音も低く(設計書 4章)
     if (def.minGap) { const lt = this._lastT[name] || -9; if (now - lt < def.minGap) return; this._lastT[name] = now; }
     opt.pitch = pitch; opt.vol = opt.vol || 1;
     // 銃声は専用プール 4
@@ -93,7 +102,7 @@ export const Audio = {
     this.bgmDef = def;
     this.bgmBuf = await renderBGM(def, { noPad: noPad });
   },
-  startBGM(vol) { this._bgmVol = vol != null ? vol : CONFIG.BGM_VOL; if (this.ctx && this.bgmBuf) this._startBuffer(); },
+  startBGM(vol) { this.setSlow(false); this._bgmVol = vol != null ? vol : CONFIG.BGM_VOL; if (this.ctx && this.bgmBuf) this._startBuffer(); },
   _startBuffer() {
     this.stopBGM(0);
     const c = this.ctx, s = c.createBufferSource(); s.buffer = this.bgmBuf; s.loop = true; s.loopStart = 0; s.loopEnd = this.bgmBuf.loopLen || this.bgmBuf.duration;
@@ -110,5 +119,16 @@ export const Audio = {
   setBGMRate(r) { this.bgmRate = r; if (this.bgm) this.bgm.playbackRate.setTargetAtTime(r, this.ctx.currentTime, 0.2); },
   setBGMVolume(v) { this._bgmVol = v; if (this.ctx && this.bgm) this.bgmBus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.2); },
   // スロー中は音も低く
-  setSlow(on) { this._slow = !!on; if (this.bgm) this.bgm.playbackRate.setTargetAtTime(on ? this.bgmRate * 0.6 : this.bgmRate, this.ctx.currentTime, 0.05); },
+  //   入る: こもった音+「ブーン」/ 戻る: 明るく+「シュッ」。戻し忘れても 1.6秒で 自動で戻す
+  //   (時間切れ直前のスローが 戻らず、次のステージも 音・BGM が 低いままになることがあった 12-27)
+  setSlow(on) {
+    on = !!on; const was = this._slow; this._slow = on;
+    clearTimeout(this._slowTimer);
+    if (on) this._slowTimer = setTimeout(() => { if (this._slow) this.setSlow(false); }, 1600);
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (this.bgm) this.bgm.playbackRate.setTargetAtTime(on ? this.bgmRate * 0.6 : this.bgmRate, t, 0.05);
+    if (this.slowLP) { const f = this.slowLP.frequency; f.cancelScheduledValues(t); f.setTargetAtTime(on ? 1300 : 20000, t, on ? 0.03 : 0.12); }
+    if (was !== on && this.onSlow) { try { this.onSlow(on); } catch (e) {} }
+  },
 };
