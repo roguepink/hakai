@@ -34,6 +34,26 @@ const CLEAR_ITEMS = 0.8;
 const ONI_TIME = 0.6, ONI_CARRY = 4, CARRY_NORMAL = 8;
 const isOniHash = () => /(^|[#&])oni(&|$)/.test(location.hash);
 const SPARK = { metal: 0xffb066, glass: 0xffffff, lamp: 0xffffff, screen: 0x9fd0ff, led: 0x9fffb0 };
+// 着弾の 火花と光(素材ごと): n = 火花の数、c = 色、sp = 速さ、st = 光の筋の長さ、g = 光の玉の色、gs = 光の玉の大きさ(m)、tw = きらきら
+const HITFX = {
+  metal:  { n: 30, c: 0xffa040, sp: 6.5, st: 0.05, g: 0xffb060, gs: 0.9, gr: 1.1, life: 0.5 },
+  chrome: { n: 28, c: 0xffd090, sp: 6.5, st: 0.05, g: 0xffe0b0, gs: 0.9, gr: 1.1, life: 0.5 },
+  gold:   { n: 28, c: 0xffd060, sp: 6, st: 0.05, g: 0xffd070, gs: 0.9, gr: 1.1, life: 0.55 },
+  paint:  { n: 24, c: 0xffa850, sp: 6, st: 0.045, g: 0xffc080, gs: 0.8, gr: 1.1, life: 0.45 },
+  glass:  { n: 16, c: 0xe8f6ff, sp: 3.5, st: 0.02, g: 0xd8f0ff, gs: 0.7, tw: 1, life: 0.6 },
+  bottle: { n: 14, c: 0xd8ffe8, sp: 3.5, st: 0.02, g: 0xd8fff0, gs: 0.6, tw: 1, life: 0.6 },
+  ceramic:{ n: 10, c: 0xfff6ea, sp: 3.5, st: 0.015, g: 0xfff0e0, gs: 0.55, life: 0.4 },
+  screen: { n: 26, c: 0x7fc4ff, sp: 5.5, st: 0.045, g: 0x5aa8ff, gs: 1.3, life: 0.45, el: 1 },
+  led:    { n: 18, c: 0x9fffb0, sp: 5, st: 0.04, g: 0x8fffb0, gs: 1.0, life: 0.4, el: 1 },
+  neon:   { n: 20, c: 0xff8ae0, sp: 5, st: 0.04, g: 0xff70d0, gs: 1.3, life: 0.45, el: 1 },
+  lamp:   { n: 26, c: 0xfff4d8, sp: 5, st: 0.04, g: 0xfff0d0, gs: 2.2, life: 0.5, el: 1 },
+  wood:   { n: 7, c: 0xffd29a, sp: 3.5, st: 0.02, g: 0xffd8a8, gs: 0.55, life: 0.3 },
+  concrete:{ n: 9, c: 0xffe2b0, sp: 4, st: 0.025, g: 0xffe0b8, gs: 0.6, life: 0.3 },
+  stone:  { n: 9, c: 0xffe2b0, sp: 4, st: 0.025, g: 0xffe0b8, gs: 0.6, life: 0.3 },
+  marble: { n: 10, c: 0xfff2d8, sp: 4, st: 0.025, g: 0xfff0d8, gs: 0.6, life: 0.32 },
+  _:      { n: 9, c: 0xfff0d0, sp: 3.8, st: 0.022, g: 0xffe6c0, gs: 0.55, life: 0.3 },
+};
+const SLOW_SND = { vol: 0.8 };
 const SND = { plaster: 'concrete', concrete: 'concrete', ceil: 'concrete', wood: 'wood', metal: 'metal', plastic: 'plastic', fabric: 'soft', paper: 'paper', carpet: 'debris', glass: 'glass_big', lamp: 'glass_small', screen: 'tv_break', led: 'zap',
   marble: 'marble_crack', stone: 'concrete', gold: 'gold_clang', chrome: 'metal', paint: 'car_crush', rubber: 'soft', ceramic: 'ceramic_break', bottle: 'bottle_break', neon: 'neon' };
 
@@ -73,6 +93,15 @@ export const Game = {
     this._aim.style.cssText = 'position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:9;opacity:0;transition:opacity .25s;' +
       "background:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='white' stroke-width='2' opacity='.9'%3E%3Ccircle cx='22' cy='22' r='12'/%3E%3Cpath d='M22 2v10M22 32v10M2 22h10M32 22h10'/%3E%3C/g%3E%3Ccircle cx='22' cy='22' r='2' fill='%23ff5a4a'/%3E%3C/svg%3E\") center/contain no-repeat";
     document.body.appendChild(this._aim);
+    this._muz = document.createElement('div');
+    this._muz.style.cssText = 'position:fixed;left:0;bottom:0;width:240px;height:200px;margin-left:-120px;margin-bottom:-110px;pointer-events:none;z-index:8;opacity:0;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(255,236,190,.95),rgba(255,170,70,.45) 45%,rgba(255,140,40,0) 100%);';
+    document.body.appendChild(this._muz);
+    this._vig = document.createElement('div');
+    this._vig.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse 75% 62% at 50% 50%,rgba(0,0,0,0) 58%,rgba(0,0,0,.42) 100%);';
+    this._heat = document.createElement('div');
+    this._heat.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse 80% 66% at 50% 50%,rgba(0,0,0,0) 55%,var(--hc,#ff7a1a) 100%);';
+    document.body.appendChild(this._vig); document.body.appendChild(this._heat);
+    this._heatK = 0; this._heatTier = 0;
     World.events = {
       onRelease: (n, c) => this.onRelease(n, c),
       onLand: (p, speed, mat, vol, i, d) => this.onLand(p, speed, mat, vol, i, d),
@@ -138,6 +167,7 @@ export const Game = {
     this.areas = areas;
     World.load(K);
     this._makeMarks();
+    this._makeHalos();
     Engine.setCamera(Object.assign({}, st.camera, areas[0].camera)); Engine.setLight(st.light);
     Engine.camera.near = (st.camera && st.camera.near) || 0.45; Engine.camera.updateProjectionMatrix(); World.camPos = Engine.camera.position;   // カメラに 近すぎる かけらを 消すため   // 目の前まで飛んできた破片で 画面がふさがらないように
     const s = st.spot || {}; this.spot.position.fromArray(s.pos || [0, 3, -5]); this.spot.target.position.fromArray(s.target || [0, 0, -6]);
@@ -199,6 +229,33 @@ export const Game = {
     if (this.state !== 'pause') return;
     this._unlock(); UI.show('play'); Engine.renderMode = 'play'; this.state = 'countdown'; this.countT = 1.5;
   },
+  // 照明・ネオンの まわりに 光の にじみ(近くの 光る かたまりを まとめて 1つ)。こわれた割合で うすくなって 消える
+  _makeHalos() {
+    const cl = {}, L = [];
+    for (let i = 0; i < World.N; i++) {
+      const mt = World.mat[i]; if (mt !== 'lamp' && mt !== 'neon') continue;
+      const key = World.body[i] + ':' + Math.floor(World.cx[i] / 0.7) + ':' + Math.floor(World.cy[i] / 0.7) + ':' + Math.floor(World.cz[i] / 0.7);
+      const c = cl[key] || (cl[key] = { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, ids: [], neon: mt === 'neon' });
+      c.x += World.cx[i]; c.y += World.cy[i]; c.z += World.cz[i]; c.r += World.col[i * 3]; c.g += World.col[i * 3 + 1]; c.b += World.col[i * 3 + 2]; c.ids.push(i);
+    }
+    for (const k in cl) {
+      const c = cl[k], n = c.ids.length; if (L.length >= 180) break;
+      const s = Math.min(2.2, 0.75 + 0.28 * Math.sqrt(n)) * (c.neon ? 0.8 : 1), a = c.neon ? 0.42 : 0.38;
+      L.push({ x: c.x / n, y: c.y / n - 0.06, z: c.z / n, s, r: c.r / n, g: c.g / n, b: c.b / n, a, a0: a, ids: c.ids });
+    }
+    this._halos = L; this._haloT = 0;
+    Fx.setHalos(L);
+  },
+  _updateHalos(dt) {
+    const L = this._halos; if (!L || !L.length) return;
+    this._haloT -= dt; if (this._haloT > 0) return; this._haloT = 0.1;
+    for (let k = 0; k < L.length; k++) {
+      const h = L[k]; if (!h.a) continue;
+      let alive = 0; for (const i of h.ids) if (World.state[i] === 0) alive++;
+      const f = alive / h.ids.length, a = f < 0.5 ? 0 : h.a0 * (0.4 + 0.6 * f);
+      if (a !== h.a) { h.a = a; Fx.haloAlpha(k, a); }
+    }
+  },
   // ねらう物の上の ▼(黄色)。こわしたら消える
   _makeMarks() {
     if (this.marks) for (const m of this.marks) Engine.scene.remove(m.s);
@@ -226,7 +283,7 @@ export const Game = {
     this._mT = (this._mT || 0) + dt;
     for (const m of this.marks) {
       const done = World.tgDone(m.t);
-      if (done && !m.done) { m.done = true; m.k = 1; Audio.play('star'); if (this.state === 'play' && !(this.crumbleT > 0)) { Engine.slowMo(0.35, 0.4); Fx.flash(0.25); Engine.shake(0.8); const T = (this.areas[m.a] || {}).goal; UI.float(Engine.w / 2, Engine.h * 0.36, (T && T.target ? T.target : '大物') + ' げきは!', 'gold'); } }
+      if (done && !m.done) { m.done = true; m.k = 1; Audio.play('star'); if (this.state === 'play' && !(this.crumbleT > 0)) { Engine.slowMo(0.35, 0.4); Fx.flash(0.25); Engine.shake(0.8); Fx.glow(m.s.position, 0xffd23a, 2.4, 0.45, { power: 0.8, grow: 1.4, toCam: 0.6 }); Fx.sparks(m.s.position, 40, 0xffd870, { speed: 5, life: 0.8, up: 0.9, gravity: 0.8, streak: 0.04 }); Engine.zoomPunch(2.2, 0.4); Sound.play('target_break', { vol: 0.9 }); const T = (this.areas[m.a] || {}).goal; UI.float(Engine.w / 2, Engine.h * 0.36, (T && T.target ? T.target : '大物') + ' げきは!', 'gold'); } }
       if (m.done) { m.k -= dt * 3; m.s.scale.setScalar(Math.max(0, 0.075 * (1 + (1 - m.k)))); m.s.material.opacity = Math.max(0, m.k); m.s.visible = m.k > 0; continue; }
       m.s.visible = m.a === this.areaNo && this.state !== 'result' && !(this.moveT > 0 && this.moveT < this.moveDur * 0.55);   // 移る前半は 出さない(割れる前の 壁の上に 浮いて見える)
       m.s.position.y = m.y + Math.sin(this._mT * 4) * 0.08;
@@ -382,6 +439,7 @@ export const Game = {
     if (!last) {
       this.crumbleT = 1.5; this._sinkAt = 0.5;
       World.collapseArea(a, Engine.basePos); Engine.shake(1.5); Fx.flash(0.45); Engine.slowMo(0.6, 0.45, true); this._crumbleDust(a); Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.7 });
+      this._bigFx(this._roomCenter(), 0.6); Sound.play('clear_sting', { vol: 0.9 }); Sound.play('slowmo_in', SLOW_SND);
       UI.big(perfect ? 'パーフェクト!' : 'エリア クリア!', perfect ? '+2000点' : '', 1.4);
       return;
     }
@@ -390,12 +448,18 @@ export const Game = {
     const cam = Engine.camera, pv = new THREE.Vector3();
     World.collapseArea(a, Engine.basePos, true, (x, y, z) => { if (Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z) < 3) return 1; pv.set(x, y, z).project(cam); return Math.abs(pv.x) < 1.15 && Math.abs(pv.y) < 1.15 && pv.z < 1 ? 1 : 0; });   // カメラの すぐ近くの物も 見えている物として 崩す
     Engine.shake(2.2); Fx.flash(0.6); Engine.slowMo(0.55, 0.5, true); Engine.hitStop(0.08); this._rumbleT = 2.4;
+    this._bigFx(this._roomCenter(), 1); Sound.play('finale_boom', { vol: 1 }); Sound.play('slowmo_in', SLOW_SND);
+    setTimeout(() => { if (this.finale) { const c = this._roomCenter(4.5); Fx.wave(c, 9, 0xffc890, 0.9, 0.5); Fx.glow(_v.set(c.x, 2, c.z), 0xfff0d8, 6, 0.5, { power: 0.4, grow: 1, toCam: 2 }); } }, 450);
     for (let k = 0; k <= a; k++) this._crumbleDust(k, k === a ? 14 : 4);
     Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.9 }); Sound.play('pillar_crack', { vol: 0.8 });
     setTimeout(() => Sound.play('ceiling_fall', { vol: 0.9 }), 250);
     setTimeout(() => Sound.play('heavy_land', { vol: 0.9 }), 650);
     setTimeout(() => Sound.play('rubble_trickle', { vol: 0.6 }), 1300);
     UI.big(perfect ? 'パーフェクト!' : 'ぜんぶ こわした!', perfect ? '+2000点' : '', 1.6);
+  },
+  _roomCenter(d) {
+    const f = _v2.subVectors(Engine.baseLook, Engine.basePos).setY(0).normalize();
+    return new THREE.Vector3(Engine.basePos.x + f.x * (d || 3.5), 0, Engine.basePos.z + f.z * (d || 3.5));
   },
   // 部屋が くずれるとき: エリアの あちこちから 大きな ほこりと 火花
   _crumbleDust(a, n) {
@@ -527,6 +591,51 @@ export const Game = {
       chunks: World.N, destroyed: World.destroyed, total: World.total, dyn: World.dynCount(), frags: World.liveFrags(), drawCalls: r.calls, tris: r.triangles, fps: Math.round(Engine.fps), ms: +this._frameMs.toFixed(2), quality: Engine.quality };
   },
 
+  // コンボの 熱: 10・25・50・100 で 段が 上がる(色と 強さ)。段が 上がった 瞬間に 音と 文字の ぽん
+  _updateHeat(dt) {
+    const play = this.state === 'play' && !(this.moveT > 0);
+    const c = play ? Score.combo : 0, tier = c >= 100 ? 4 : c >= 50 ? 3 : c >= 25 ? 2 : c >= 10 ? 1 : 0;
+    if (tier > this._heatTier && play) {
+      Sound.play('combo_up', { vol: 0.7, pitch: 1 + (tier - 1) * 0.12 });
+      const el = document.getElementById('combo'); if (el && el.animate) el.animate([{ transform: 'scale(1.6)', color: '#fff' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,1.6,.4,1)' });
+      this._heatPulse = 1;
+    }
+    this._heatTier = tier;
+    const want = [0, 0.22, 0.32, 0.42, 0.5][tier] * (Engine.shakeWeak ? 0.5 : 1);
+    this._heatK += (want - this._heatK) * Math.min(1, dt * (want > this._heatK ? 6 : 2.5));
+    this._heatPulse = Math.max(0, (this._heatPulse || 0) - dt * 2.5);
+    const col = ['#ff7a1a', '#ff7a1a', '#ff5a2a', '#ff3a6a', '#ffc23a'][tier];
+    if (col !== this._heatCol) { this._heatCol = col; this._heat.style.setProperty('--hc', col); }
+    const o = Math.min(0.8, this._heatK * (1 + 0.15 * Math.sin(performance.now() / 160)) + this._heatPulse * 0.3);
+    if (Math.abs(o - (this._heatO || 0)) > 0.01) { this._heatO = o; this._heat.style.opacity = o.toFixed(3); }
+  },
+  // ---------- 着弾の 光と火花(素材ごと) ----------
+  _hitFx(p, n, top, rn, res) {
+    const F = HITFX[top] || HITFX._, big = Math.min(1, rn / 12);
+    Fx.sparks(p, Math.round(F.n * (0.8 + big * 0.6)), F.c, { speed: F.sp, normal: n, life: F.life, gravity: F.gr || 1, streak: F.st, tw: F.tw, size: F.tw ? 0.035 : 0.045 });
+    Fx.glow(p, F.g, F.gs * (1.3 + big * 0.8), 0.16, { power: 0.9 });   // ふんわり 大きい光
+    Fx.glow(p, 0xffffff, 0.32 + big * 0.2, 0.075, { power: 1.4, grow: 0.2 });   // まん中の 白い芯
+    if (F.el || res.lamp || res.byMat.screen) {   // 照明・画面: 電気の はじける光
+      const c = res.lamp ? 0xfff2d6 : F.g;
+      Fx.glow(p, c, res.lamp ? 2.6 : 1.6, res.lamp ? 0.32 : 0.22, { power: 1.0, grow: 0.8, toCam: 0.4 });
+      Fx.sparks(p, 14, 0xffffff, { speed: 7, normal: n, life: 0.3, gravity: 0.6, streak: 0.06, size: 0.035 });
+      if (res.lamp) Fx.flash(0.08);
+    }
+    if (res.n >= 10) Fx.glow(p, 0xffe2b8, 1.4 + big, 0.2, { power: 0.6, grow: 1.0, toCam: 0.4 });   // 大きく こわした
+  },
+  // 大きな崩れ・部屋クリアの 見せ場: 光・床を走る 輪・ほこりの 輪・寄る
+  _bigFx(c, k) {
+    _v.set(c.x, 1.2, c.z);
+    Fx.glow(_v, 0xffe0b0, 2.5 + 2 * k, 0.4 + 0.2 * k, { power: 0.55, grow: 1.2, toCam: 1.2 });
+    Fx.wave(c, 3 + 4 * k, 0xffd9a0, 0.55 + 0.25 * k, 0.7);
+    for (let j = 0; j < 10; j++) {   // ほこりが 輪になって 床を 広がる
+      const a = j / 10 * Math.PI * 2; _v2.set(Math.cos(a), 0, Math.sin(a));
+      _v.set(c.x + _v2.x * 0.6, 0.15, c.z + _v2.z * 0.6);
+      Dust.puff(_v, 2, { color: 0xcfc8bb, size: 0.9, alpha: 0.4, life: 2.2, spread: 0.3, speed: 2.4 + k * 1.5, dir: _v2, up: 0.15 });
+    }
+    Engine.zoomPunch(3 + 3 * k, 0.6 + 0.3 * k);
+  },
+
   // ---------- 撃つ ----------
   shoot(sx, sy) {
     const play = this.state === 'play';
@@ -544,6 +653,7 @@ export const Game = {
       Engine.shake(0.16); Engine.kick((sx / Engine.w - 0.5) * 2, (sy / Engine.h - 0.5) * 2);
       this._aim.style.transition = 'none'; this._aim.style.opacity = 1; this._aim.style.transform = `translate(${sx}px,${sy}px) scale(1.25)`;
       void this._aim.offsetWidth; this._aim.style.transition = 'opacity .35s, transform .12s'; this._aim.style.transform = `translate(${sx}px,${sy}px) scale(1)`; this._aim.style.opacity = 0;
+      { const m = this._muz, mx = Engine.w * (0.5 + (sx / Engine.w - 0.5) * 0.35); m.style.transition = 'none'; m.style.opacity = 0.85; m.style.transform = `translateX(${mx}px) scale(${0.9 + Math.random() * 0.3})`; void m.offsetWidth; m.style.transition = 'opacity .09s ease-out'; m.style.opacity = 0; }
     }
     if (!h) { if (play) this.misses++; return; }
     // 弾の筋: 画面の下(少し手前)から
@@ -557,9 +667,10 @@ export const Game = {
     if ((res.glass || res.crackGlass) && World.bodies[World.body[h.i]].shatter) top = 'glass';   // 車の窓など 色つきの ガラス(材料は塗装)も ガラスとして 光る・鳴る
     const M = MAT[top] || MAT.plaster, dist = h.t;
     const rn = res.n + res.chip * 0.5;
-    Dust.puff(h.point, Math.min(16, 5 + rn), { color: M.dust, size: 0.45 + Math.min(0.5, rn * 0.04), alpha: top === 'glass' ? 0.15 : 0.62, life: 2.6, dir: h.normal, speed: 1.0 });
-    Fx.sparks(h.point, top === 'metal' ? 26 : 12, SPARK[top] || 0xfff0d0, { speed: 4, normal: h.normal, life: 0.35 });
-    Engine.points[0].position.copy(h.point).addScaledVector(h.normal, 0.3); Engine.points[0].color.set(top === 'metal' ? 0xffa050 : 0xffe0b0); Engine.points[0].intensity = 6; Engine.points[0].distance = 4; this._flashT = 0.06;
+    const glassy = top === 'glass' || top === 'bottle', metalish = top === 'metal' || top === 'chrome' || top === 'gold' || top === 'paint';
+    Dust.puff(h.point, Math.min(18, (metalish ? 2 : 5) + rn), { color: M.dust, size: 0.45 + Math.min(0.55, rn * 0.045), alpha: glassy ? 0.15 : metalish ? 0.35 : 0.62, life: 2.6, dir: h.normal, speed: 1.1 });
+    this._hitFx(h.point, h.normal, top, rn, res);
+    Engine.points[0].position.copy(h.point).addScaledVector(h.normal, 0.35); Engine.points[0].color.set((HITFX[top] || HITFX._).g); Engine.points[0].intensity = metalish || res.lamp || res.byMat.screen ? 16 : 10; Engine.points[0].distance = 5; this._flashT = 0.07;
     if (!play) return;
     const snd = res.glass ? 'glass_big' : res.crackGlass && top === 'glass' ? 'glass_small' : SND[top] || 'concrete';   // ガラスは 1発目 ひび(小さい音)・2発目 割れる
     Sound.play(snd, { vol: 0.9, dist, pan, minGap: 0.04 });
@@ -572,10 +683,12 @@ export const Game = {
     if (res.n >= 6) Sound.play('debris', { vol: 0.45, dist: dist + 2, pan, minGap: 0.15 });
     Engine.shake(Math.min(0.6, 0.07 + res.n * 0.03));   // 1発ごとの 手ごたえ(欠けただけでも 少し ゆれる)
     if (res.n >= 8 || res.glass) Engine.hitStop(0.035);
+    if (res.n >= 14) Engine.zoomPunch(Math.min(2.5, 0.8 + res.n * 0.05), 0.22);
     if (res.glitter) for (const g of res.glitter) {   // ガラスが 割れた: きらきら光る 小さな粒が 飛び散る
-      _v.set(g[0], g[1], g[2]); const n = Math.min(40, 14 + g[3] * 2);
-      Fx.sparks(_v, n, 0xffffff, { speed: 2.6, gravity: 0.9, up: 0.7, life: 0.9, normal: h.normal });
-      Fx.sparks(_v, n >> 1, 0xbfe6ff, { speed: 1.8, gravity: 0.6, up: 0.5, life: 1.2 });
+      _v.set(g[0], g[1], g[2]); const n = Math.min(48, 16 + g[3] * 2);
+      Fx.sparks(_v, n, 0xffffff, { speed: 3.2, gravity: 0.9, up: 0.7, life: 1.0, normal: h.normal, tw: 1, size: 0.035, streak: 0.012 });
+      Fx.sparks(_v, n >> 1, 0xbfe6ff, { speed: 2.0, gravity: 0.5, up: 0.5, life: 1.4, tw: 1, size: 0.03, streak: 0.008 });
+      Fx.glow(_v, 0xdff2ff, Math.min(1.8, 0.7 + g[3] * 0.06), 0.16, { power: 0.9 });
     }
     if (res.glassCrack) { const g = res.glassCrack; Fx.glassCrack(_v.set(g.x, g.y, g.z), _v2.set(g.nx, g.ny, g.nz), g.size, g.ci); }
     const sc = Score.onDestroy({ pts: res.pts, countAs: 0 }, false);
@@ -598,7 +711,8 @@ export const Game = {
         setTimeout(() => Sound.play('rubble_trickle', { vol: 0.5, dist: dd + 2 }), 1300);
       }
       Engine.shake(CONFIG.SHAKE_BIG); this._rumbleT = 1.2;
-      if (play && Engine.slowMo(0.55, 0.42)) { Audio.setSlow(true); this._unslowT = 0.6; }
+      if (play && !(this.crumbleT > 0) && !this.finale) { this._bigFx(c, Math.min(1, (n - 25) / 80)); Sound.play('big_boom', { vol: 0.9, minGap: 0.4 }); }
+      if (play && Engine.slowMo(0.55, 0.42)) { Audio.setSlow(true); this._unslowT = 0.6; Sound.play('slowmo_in', SLOW_SND); }
       if (play && !(this.crumbleT > 0) && !this.finale) UI.big(n >= 80 ? 'だいほうかい!' : 'くずれた!', 'gold', 1.1);   // クリアの 崩れの間は 出さない
     } else if (n >= 6 && play) { Sound.play('concrete', { vol: 0.7, dist: 6 }); Engine.shake(0.35); }
   },
@@ -614,6 +728,9 @@ export const Game = {
       if (big) Sound.play('heavy_land', { vol: Math.min(1, 0.3 + speed * 0.08), dist, minGap: 0.06 });
       else Sound.play(mat === 'glass' || mat === 'lamp' ? 'shards' : 'debris', { vol: 0.35, dist, minGap: 0.08 });
       if (big && speed > 5) Engine.shake(Math.min(0.4, vol * 4));
+      const mm = mat === 'metal' || mat === 'chrome' || mat === 'paint' || mat === 'gold';
+      if (mm && speed > 3.5) Fx.sparks(p, big ? 14 : 6, 0xffb060, { speed: 3.5, life: 0.4, up: 0.4, streak: 0.045 });   // 金属が 床に ぶつかると 火花
+      if (big && speed > 6 && Fx.waves && Fx.waves.every((w) => w.t <= 0)) Fx.wave(p, 1.2 + vol * 6, 0xd8c8b0, 0.35, 0.25);   // あいているときだけ(大きな崩れの 輪を じゃましない)
     }
     // 強く落ちた重い物は 下の物を少し壊し、自分も割れる
     const st = M.st;
@@ -700,6 +817,8 @@ export const Game = {
       Fx.update(dt, realDt); if (World.state) Fx.glassCrackSync(World.state);
       if (this._flashT > 0) { this._flashT -= realDt; if (this._flashT <= 0) Engine.points[0].intensity = 0; }
       this._updateMarks(realDt);
+      this._updateHeat(realDt);
+      this._updateHalos(realDt);
       Engine.updateCamera(realDt);
       if (this.state === 'play' || this.state === 'countdown' || this.state === 'finish') UI.hud(Score.score, this.timeLeft, this.areas ? this.areaProgress() : World.ratio(), Score.combo, Score.comboLeft(), realDt, this.areas ? this.goalText() : '', this.timeMax);
       if (Engine.shouldRender(realDt)) Engine.render();

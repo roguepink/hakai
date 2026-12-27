@@ -49,6 +49,7 @@ const GSPEC = {
 };
 // 状態
 const ST_STATIC = 0, ST_DYN = 1, ST_RUBBLE = 2, ST_GONE = 3;
+const FLASH_T = 0.09;   // 当たった物が 白く光る 秒
 const NEAR_FADE = 1.2, NEAR_BIG = 2.4;   // カメラから これより近い 飛ぶ物・がれき・破片は 消す(m)
 const SHELL = /^(wall[LRBF](-sill|-base)?|pane|slab|joist|beam|pillar|lamp)$/;   // 部屋の から(エリアを クリアしても くずさない)
 const PRUNE = /^(wall[LRBF]|slab|partition)$/;   // ぶら下がりを 落とす 板(かべ・天井・間の壁)
@@ -175,7 +176,7 @@ export const World = {
   _hide(i) { const m = this.groupMesh[this.grpOf[i]]; _m.makeScale(0, 0, 0); m.setMatrixAt(this.slot[i], _m); m.instanceMatrix.needsUpdate = true; },
 
   clear() {
-    this._sink = null; this._cq = null; this._fd = []; this.endFinale && this.endFinale();
+    this._sink = null; this._cq = null; this._fd = []; this._fl = []; this._flOn = null; this.endFinale && this.endFinale();
     for (const d of this.dyn) d.dead = true;
     this.dyn.length = 0;
     for (const name of ['frags', 'shards']) { const o = this[name]; if (!o) continue; o.life.fill(0); _m.makeScale(0, 0, 0); for (let i = 0; i < o.n; i++) o.mesh.setMatrixAt(i, _m); o.mesh.instanceMatrix.needsUpdate = true; }
@@ -376,7 +377,7 @@ export const World = {
     opt = opt || {};
     const res = { n: 0, chip: 0, pts: 0, cnt: 0, byMat: {}, glass: 0, lamp: 0, maxHeavy: 0 };
     this._shotId = (this._shotId || 0) + 1;
-    const cand = [];
+    const cand = [], fl = [], hb = opt.hit != null && opt.hit >= 0 ? this.body[opt.hit] : -1;
     const R = r + 0.6;
     for (let i = 0; i < this.N; i++) {
       const s = this.state[i]; if (s !== ST_STATIC && s !== ST_RUBBLE) continue;
@@ -390,6 +391,7 @@ export const World = {
       const hd = (MAT[this.mat[i]] || MAT.plaster).hard || 1;
       const d2 = (qx * qx + qy * qy + qz * qz - dn * dn + dn * dn * 2.2) * hd;   // かたい物は 削れる範囲が小さい
       if (d2 <= r * r || i === opt.hit) cand.push([d2, i]);
+      else if (opt.hit != null && opt.hit >= 0 && s === ST_STATIC && fl.length < 40 && this.body[i] === hb && dxc * dxc + dyc * dyc + dzc * dzc < 0.8) fl.push(i);   // 当たった物の まわりも 光らせる
     }
     cand.sort((a, b) => a[0] - b[0]);
     const lim = opt.max || 60;
@@ -417,7 +419,39 @@ export const World = {
     }
     { const seen = {}; for (let k = 0; k < cand.length; k++) { const bid = this.body[cand[k][1]], b = this.bodies[bid]; if (!b.detach || b._off || seen[bid]) continue; seen[bid] = 1; if (b.tot && b.gone >= b.tot * b.detach) { this._detachBody(bid, n); res.detach = (res.detach || 0) + 1; } } }
     if (res.n) this.dirty = true;
+    if (!opt.noFlash) { for (let k = 0; k < cand.length && fl.length < 56; k++) fl.push(cand[k][1]); this._flash(fl); }
     return res;
+  },
+  // 当たった物が 一瞬 白く光って ぷくっと ふくらむ(手ごたえ)。0.09秒で もどる。見た目だけ
+  _flash(ids) {
+    const F = this._fl || (this._fl = []); if (!this._flOn || this._flOn.length !== this.N) this._flOn = new Uint8Array(this.N);
+    for (const i of ids) {
+      if (this.state[i] !== ST_STATIC || this.bodies[this.body[i]].shatter) continue;
+      if (this._flOn[i]) { for (const f of F) if (f.i === i) f.t = FLASH_T; continue; }
+      if (F.length >= 96) break;
+      this._flOn[i] = 1; F.push({ i, t: FLASH_T });
+    }
+    this._stepFlash(0);
+  },
+  _stepFlash(dt) {
+    const F = this._fl; if (!F || !F.length) return;
+    for (let k = F.length - 1; k >= 0; k--) {
+      const f = F[k], i = f.i; f.t -= dt;
+      const m = this.groupMesh[this.grpOf[i]]; if (!m) { F.splice(k, 1); continue; }
+      const live = this.state[i] === ST_STATIC;
+      if (f.t <= 0 || !live) {
+        this._flOn[i] = 0; F[k] = F[F.length - 1]; F.pop();
+        _c.setRGB(this.col[i * 3], this.col[i * 3 + 1], this.col[i * 3 + 2]); m.setColorAt(this.slot[i], _c); m.instanceColor.needsUpdate = true;
+        if (live) this._writeStatic(i);
+        continue;
+      }
+      const e = f.t / FLASH_T, w = e * 0.75;   // 白さ(はじめ強く)
+      _c.setRGB(this.col[i * 3] + (1.4 - this.col[i * 3]) * w, this.col[i * 3 + 1] + (1.35 - this.col[i * 3 + 1]) * w, this.col[i * 3 + 2] + (1.25 - this.col[i * 3 + 2]) * w);
+      m.setColorAt(this.slot[i], _c); m.instanceColor.needsUpdate = true;
+      const sc = 1 + 0.08 * Math.sin(e * Math.PI);   // ぷくっと
+      _m.compose(_p.set(this.ox[i], this.oy[i], this.oz[i]), (this._dqs && this._dqs[i]) || _q.identity(), _s.set(this.ux[i] * 2 * sc, this.uy[i] * 2 * sc, this.uz[i] * 2 * sc));
+      m.setMatrixAt(this.slot[i], _m); m.instanceMatrix.needsUpdate = true;
+    }
   },
   // ひび: 色を少し暗く・小さなかけらを散らす
   _crack(i, p, n, res, chips) {
@@ -528,7 +562,10 @@ export const World = {
       const sp = (1.5 + Math.random() * 4) * power;
       // 大小まぜる: 大きいかけら少し・小さいかけら多め
       const big = k === 0 && st, s = Math.min(st ? 0.24 : 0.14, Math.max(0.02, dim * (big ? 0.45 + Math.random() * 0.2 : 0.12 + Math.random() * 0.3)));
-      this._frag(isGlass ? this.shards : this.frags, _w, n.x * sp + (Math.random() - 0.5) * 3, n.y * sp + Math.random() * 2.5 + 0.3, n.z * sp + (Math.random() - 0.5) * 3,
+      const mt = this.mat[i], vx = n.x * sp + (Math.random() - 0.5) * 3, vy = n.y * sp + Math.random() * 2.5 + 0.3, vz = n.z * sp + (Math.random() - 0.5) * 3;
+      if (mt === 'wood') { const ws = Math.min(0.085, s); this._frag(this.frags, _w, vx, vy * 1.1, vz, ws * (1.5 + Math.random() * 1.1), ws * (0.2 + Math.random() * 0.15), ws * (0.35 + Math.random() * 0.25), i, 3.5 + Math.random() * 3); }   // 木: 細長い 板切れ・木くず
+      else if (mt === 'plastic' || mt === 'fabric' || mt === 'paper') this._frag(this.frags, _w, vx * 0.8, vy, vz * 0.8, s * (0.8 + Math.random() * 0.9), s * 0.16, s * (0.7 + Math.random() * 0.8), i, 3 + Math.random() * 2.5);   // うすい かけら(ひらひら)
+      else this._frag(isGlass ? this.shards : this.frags, _w, vx, vy, vz,
         s * (0.6 + Math.random() * 0.8), s * (0.35 + Math.random() * 0.6), s * (0.5 + Math.random() * 0.8), isGlass ? null : i, 3.5 + Math.random() * 3);
     }
   },
@@ -629,6 +666,7 @@ export const World = {
         this.dyn.splice(k, 1);
       }
     }
+    this._stepFlash(dt);
     this._stepCollapse(dt);
     this._stepSink(dt);
     this._resettle();

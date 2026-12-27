@@ -129,6 +129,8 @@ export const Engine = {
     return true;
   },
   // 着弾方向へのカメラの反動(画面の中心からの向き -1〜1)
+  // 大事な場面で カメラが ぐっと寄る(視野を せまく)。deg = 何度せまくするか、sec = 長さ。ゆれ「よわい」では 小さく
+  zoomPunch(deg, sec) { if (this.shakeWeak) deg *= 0.4; if (deg < (this.zoomAmt || 0) * 0.8 && this.zoomT > 0) return; this.zoomAmt = deg; this.zoomT = this.zoomMax = sec; },
   kick(dx, dy) { this.kickX = dx * CONFIG.CAM_KICK_DEG; this.kickY = dy * CONFIG.CAM_KICK_DEG; this.kickT = 0.1; this.fovKick = CONFIG.FOV_KICK_DEG; },
 
   // 実時間 dt(秒)→ ゲームの dt。ヒットストップ中は 0
@@ -158,9 +160,14 @@ export const Engine = {
       cam.rotation.x += this.kickY * DEG * k;
       this.kickT -= realDt;
     }
-    if (this.fovKick > 0.01 || this.camera.fov !== this.baseFov) {
+    let zf = 0;
+    if (this.zoomT > 0) {   // 寄る(はじめ 0.12秒で ぐっと → もどる)
+      this.zoomT -= realDt; const k = 1 - Math.max(0, this.zoomT) / this.zoomMax;
+      zf = -this.zoomAmt * (k < 0.15 ? Math.sin(k / 0.15 * Math.PI / 2) : Math.pow(1 - (k - 0.15) / 0.85, 1.6));
+    }
+    if (this.fovKick > 0.01 || zf || this.camera.fov !== this.baseFov) {
       this.fovKick = Math.max(0, this.fovKick - realDt * 15);
-      cam.fov = this.baseFov + this.fovKick; cam.updateProjectionMatrix();
+      cam.fov = this.baseFov + this.fovKick + zf; cam.updateProjectionMatrix();
     }
   },
 
