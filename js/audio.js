@@ -128,7 +128,7 @@ export const Audio = {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (this.bgm) this.bgm.playbackRate.setTargetAtTime(on ? this.bgmRate * 0.6 : this.bgmRate, t, 0.05);
-    if (this.slowLP) { const f = this.slowLP.frequency; f.cancelScheduledValues(t); f.setTargetAtTime(on ? 1300 : 20000, t, on ? 0.03 : 0.12); }
+    if (this.slowLP) { const f = this.slowLP.frequency; f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.setTargetAtTime(on ? 1300 : 20000, on ? t + 0.15 : t, on ? 0.04 : 0.12); }   // 入るときは 0.15秒 待ってから こもる(崩れの「ドーン」の頭は 明るく)
     if (was !== on && this.onSlow) { try { this.onSlow(on); } catch (e) {} }
   },
 };

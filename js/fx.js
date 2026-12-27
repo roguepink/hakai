@@ -102,13 +102,16 @@ export const Fx = {
     g.setAttribute('aAlpha', new THREE.BufferAttribute(this.pAlpha, 1).setUsage(THREE.DynamicDrawUsage));
     this.pts = new THREE.Points(g, glowPointMaterial(2.0)); this.pts.frustumCulled = false; this.pts.renderOrder = 4; this.scene.add(this.pts);
     this.pNext = 0;
-    // 光の筋: 火花の 頭 → しっぽ(速さの向き)。速い火花ほど 長い線になる
+    // 光の筋: 火花の 頭 → しっぽ(速さの向き)。カメラに 向いた 細い帯(頭が太く しっぽが細い)。速い火花ほど 長い
     const sg = new THREE.BufferGeometry();
-    this.sPos = new Float32Array(n * 6); this.sCol = new Float32Array(n * 6);
-    for (let i = 0; i < n * 2; i++) this.sPos[i * 3 + 1] = -100;
+    this.sPos = new Float32Array(n * 12); this.sCol = new Float32Array(n * 12);
+    for (let i = 0; i < n * 4; i++) this.sPos[i * 3 + 1] = -100;
+    const idx = new (n * 4 > 65535 ? Uint32Array : Uint16Array)(n * 6);
+    for (let i = 0; i < n; i++) { const v = i * 4, k = i * 6; idx[k] = v; idx[k + 1] = v + 1; idx[k + 2] = v + 2; idx[k + 3] = v + 1; idx[k + 4] = v + 3; idx[k + 5] = v + 2; }
+    sg.setIndex(new THREE.BufferAttribute(idx, 1));
     sg.setAttribute('position', new THREE.BufferAttribute(this.sPos, 3).setUsage(THREE.DynamicDrawUsage));
     sg.setAttribute('color', new THREE.BufferAttribute(this.sCol, 3).setUsage(THREE.DynamicDrawUsage));
-    this.streak = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    this.streak = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
     this.streak.frustumCulled = false; this.streak.renderOrder = 4; this.scene.add(this.streak);
     // 花火の粒(画質で 400 / 300 / 200)。光るように加算で描く
     if (this.fw) { this.scene.remove(this.fw); this.fw.geometry.dispose(); }
@@ -125,7 +128,9 @@ export const Fx = {
   },
   clear() {
     for (let i = 0; i < this.pN; i++) { this.pLife[i] = 0; this.pPos[i * 3 + 1] = -100; this.pAlpha[i] = 0; }
-    if (this.sPos) { for (let i = 0; i < this.pN * 2; i++) this.sPos[i * 3 + 1] = -100; this.streak.geometry.attributes.position.needsUpdate = true; }
+    if (this.sPos) { for (let i = 0; i < this.pN * 4; i++) this.sPos[i * 3 + 1] = -100; this.streak.geometry.attributes.position.needsUpdate = true; }
+    if (this.bigGlow) for (const b of this.bigGlow) { b.t = 0; b.s.visible = false; }
+    if (this.conf) { this.conf.life.fill(0); this.conf.any = true; }
     if (this.gl) { for (let i = 0; i < this.glN; i++) { this.glLife[i] = 0; this.glAlpha[i] = 0; } this.gl.geometry.attributes.aAlpha.needsUpdate = true; }
     if (this.waves) for (const w of this.waves) { w.t = 0; w.m.visible = false; }
     for (const d of this.decals) { d.visible = false; if (d.parent) d.parent.remove(d); }
@@ -277,6 +282,7 @@ export const Fx = {
   glow(p, color, size, life, opt) {
     if (!this.gl) return;
     opt = opt || {};
+    if (size >= 1.0) return this._bigGlow(p, color, size, life, opt);
     const i = this.glNext, i3 = i * 3; this.glNext = (this.glNext + 1) % this.glN;
     _v.copy(p);
     const tc = opt.toCam != null ? opt.toCam : 0.25;
@@ -287,7 +293,73 @@ export const Fx = {
     this.glS0[i] = size; this.glGrow[i] = opt.grow != null ? opt.grow : 0.6; this.glLife[i] = this.glMax[i] = life;
     this._glAny = true;
   },
+  // 大きい光: 板(Sprite)を 6枚 使い回す。描くのは 出ている間だけ
+  _bigGlow(p, color, size, life, opt) {
+    if (!this.bigGlow) {
+      const tex = texture('fx:bigglow', 128, 128, (c, w, h) => { const g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.12, 'rgba(255,255,255,0.75)'); g.addColorStop(0.4, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+      this.bigGlow = [];
+      for (let k = 0; k < 6; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sp.visible = false; sp.renderOrder = 5; sp.frustumCulled = false; this.scene.add(sp); this.bigGlow.push({ s: sp, t: 0, max: 1, size: 1, grow: 0.6, c: new THREE.Color(), k: 1 }); }
+      this.bgNext = 0;
+    }
+    const b = this.bigGlow.find((x) => x.t <= 0) || this.bigGlow[this.bgNext]; this.bgNext = (this.bgNext + 1) % this.bigGlow.length;
+    _v.copy(p);
+    const tc = opt.toCam != null ? opt.toCam : 0.25;
+    if (tc) { _fp.subVectors(Engine.camera.position, p); const L = _fp.length(); if (L > 0.01) _v.addScaledVector(_fp, Math.min(tc, L * 0.5) / L); }
+    b.s.position.copy(_v); b.c.set(color); b.k = opt.power || 1; b.size = size; b.grow = opt.grow != null ? opt.grow : 0.6; b.t = b.max = life; b.s.visible = true;
+    this._stepBig(0);
+  },
+  _stepBig(dt) {
+    if (!this.bigGlow) return;
+    for (const b of this.bigGlow) {
+      if (b.t <= 0) continue;
+      b.t -= dt; if (b.t <= 0) { b.s.visible = false; continue; }
+      const r = b.t / b.max, k = 1 - r;
+      b.s.scale.setScalar(b.size * (0.55 + b.grow * Math.sqrt(k) + 0.45 * (k < 0.15 ? k / 0.15 : 1)));
+      b.s.material.color.copy(b.c).multiplyScalar(b.k * r * r);
+    }
+  },
+  // ---------- 紙ふぶき(クリアの瞬間)。うすい色の板を 1つの InstancedMesh で ----------
+  confetti(p, n, spread) {
+    if (!this.conf) {
+      const N = 300, m = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.09, 0.05), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }), N);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.renderOrder = 4; m.setColorAt(0, _c.set(0xffffff));
+      const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < N; i++) m.setMatrixAt(i, z);
+      this.scene.add(m);
+      this.conf = { m, N, next: 0, p: new Float32Array(N * 3), v: new Float32Array(N * 3), r: new Float32Array(N * 3), w: new Float32Array(N * 3), life: new Float32Array(N), ph: new Float32Array(N), any: false, q: new THREE.Quaternion(), e: new THREE.Euler(), mm: new THREE.Matrix4(), one: new THREE.Vector3(1, 1, 1) };
+    }
+    const C = this.conf, cols = [0xff4d6d, 0xffd23a, 0x3ad8ff, 0x7dff6a, 0xff8ae0, 0xffffff, 0xff9f43, 0xa070ff];
+    spread = spread || 1;
+    for (let k = 0; k < n; k++) {
+      const i = C.next; C.next = (C.next + 1) % C.N;
+      const j = i * 3, a = Math.random() * 6.283, sp = (1.2 + Math.random() * 2.6) * spread;
+      C.p[j] = p.x; C.p[j + 1] = p.y; C.p[j + 2] = p.z;
+      C.v[j] = Math.cos(a) * sp; C.v[j + 1] = 1.5 + Math.random() * 3; C.v[j + 2] = Math.sin(a) * sp;
+      C.r[j] = Math.random() * 6; C.r[j + 1] = Math.random() * 6; C.r[j + 2] = Math.random() * 6;
+      C.w[j] = (Math.random() - 0.5) * 16; C.w[j + 1] = (Math.random() - 0.5) * 10; C.w[j + 2] = (Math.random() - 0.5) * 16;
+      C.life[i] = 2.6 + Math.random() * 1.4; C.ph[i] = Math.random() * 6.283;
+      C.m.setColorAt(i, _c.set(cols[(Math.random() * cols.length) | 0]));
+    }
+    C.m.instanceColor.needsUpdate = true; C.any = true;
+  },
+  _stepConf(dt) {
+    const C = this.conf; if (!C || !C.any) return;
+    let any = false; const drag = Math.max(0, 1 - 2.2 * dt);
+    for (let i = 0; i < C.N; i++) {
+      const j = i * 3;
+      if (C.life[i] <= 0) { if (C.life[i] > -1) { C.life[i] = -1; C.mm.makeScale(0, 0, 0); C.m.setMatrixAt(i, C.mm); } continue; }
+      any = true; C.life[i] -= dt; C.ph[i] += dt * 5;
+      C.v[j] *= drag; C.v[j + 2] *= drag; C.v[j + 1] = C.v[j + 1] * drag - 3.2 * dt;   // ひらひら ゆっくり 落ちる
+      C.p[j] += (C.v[j] + Math.sin(C.ph[i]) * 0.35) * dt; C.p[j + 1] += C.v[j + 1] * dt; C.p[j + 2] += (C.v[j + 2] + Math.cos(C.ph[i] * 0.8) * 0.35) * dt;
+      if (C.p[j + 1] < 0.02) { C.p[j + 1] = 0.02; C.v[j + 1] = 0; C.w[j] *= 0.9; C.w[j + 1] *= 0.9; C.w[j + 2] *= 0.9; }
+      C.r[j] += C.w[j] * dt; C.r[j + 1] += C.w[j + 1] * dt; C.r[j + 2] += C.w[j + 2] * dt;
+      const sc = Math.min(1, C.life[i] / 0.4);
+      C.q.setFromEuler(C.e.set(C.r[j], C.r[j + 1], C.r[j + 2]));
+      C.mm.compose(_v.set(C.p[j], C.p[j + 1], C.p[j + 2]), C.q, _fp.set(sc, sc, sc)); C.m.setMatrixAt(i, C.mm);
+    }
+    C.m.instanceMatrix.needsUpdate = true; C.any = any;
+  },
   _stepGlow(dt) {
+    this._stepBig(dt); this._stepConf(dt);
     if (!this._glAny) return;
     let any = false;
     for (let i = 0; i < this.glN; i++) {
@@ -346,14 +418,14 @@ export const Fx = {
     this._setScale();
     // 火花(丸い光の粒 + 光の筋)
     if (this._pAny) {
-      const n = this.pN, G = 9.8, drag = Math.max(0, 1 - 1.6 * dt), SP = this.sPos, SC = this.sCol, ST = this.pStreak;
+      const n = this.pN, G = 9.8, drag = Math.max(0, 1 - 1.6 * dt), SP = this.sPos, SC = this.sCol, ST = this.pStreak, cp = Engine.camera.position;
       let any = false;
       for (let i = 0; i < n; i++) {
         if (this.pLife[i] <= 0) continue;
         any = true;
-        const i3 = i * 3, j = i * 6;
+        const i3 = i * 3, j = i * 12;
         this.pLife[i] -= dt;
-        if (this.pLife[i] <= 0) { this.pPos[i3 + 1] = -100; this.pAlpha[i] = 0; SP[j + 1] = -100; SP[j + 4] = -100; continue; }
+        if (this.pLife[i] <= 0) { this.pPos[i3 + 1] = -100; this.pAlpha[i] = 0; SP[j + 1] = SP[j + 4] = SP[j + 7] = SP[j + 10] = -100; continue; }
         this.pVel[i3] *= drag; this.pVel[i3 + 2] *= drag;
         this.pVel[i3 + 1] -= G * this.pGrav[i] * dt;
         this.pPos[i3] += this.pVel[i3] * dt; this.pPos[i3 + 1] += this.pVel[i3 + 1] * dt; this.pPos[i3 + 2] += this.pVel[i3 + 2] * dt;
@@ -366,10 +438,16 @@ export const Fx = {
         this.pAlpha[i] = Math.min(1, r * 2.5);
         // 筋: 速さ × 秒(長すぎない)
         const sk = ST ? ST[i] : 0.03, vx = this.pVel[i3] * sk, vy = this.pVel[i3 + 1] * sk, vz = this.pVel[i3 + 2] * sk;
-        SP[j] = this.pPos[i3]; SP[j + 1] = this.pPos[i3 + 1]; SP[j + 2] = this.pPos[i3 + 2];
-        SP[j + 3] = this.pPos[i3] - vx; SP[j + 4] = Math.max(0.01, this.pPos[i3 + 1] - vy); SP[j + 5] = this.pPos[i3 + 2] - vz;
-        const sb = Math.min(1, r * 1.6) * 0.9;
-        SC[j] = this.pCol[i3] * sb; SC[j + 1] = this.pCol[i3 + 1] * sb; SC[j + 2] = this.pCol[i3 + 2] * sb; SC[j + 3] = 0; SC[j + 4] = 0; SC[j + 5] = 0;
+        const hx = this.pPos[i3], hy = this.pPos[i3 + 1], hz = this.pPos[i3 + 2], tx = hx - vx, ty = Math.max(0.01, hy - vy), tz = hz - vz;
+        // 帯の 横むき = 筋の向き × カメラへの向き
+        const ex = cp.x - hx, ey = cp.y - hy, ez = cp.z - hz, dx = hx - tx, dy = hy - ty, dz = hz - tz;
+        let sx = dy * ez - dz * ey, sy = dz * ex - dx * ez, sz = dx * ey - dy * ex; const sl = Math.hypot(sx, sy, sz);
+        const w = this.pSize[i] * 0.32 * Math.min(1, r * 2);   // 帯の 半分の太さ(m)
+        if (sl > 1e-6) { const k = w / sl; sx *= k; sy *= k; sz *= k; } else { sx = w; sy = 0; sz = 0; }
+        SP[j] = hx + sx; SP[j + 1] = hy + sy; SP[j + 2] = hz + sz; SP[j + 3] = hx - sx; SP[j + 4] = hy - sy; SP[j + 5] = hz - sz;
+        SP[j + 6] = tx + sx * 0.15; SP[j + 7] = ty + sy * 0.15; SP[j + 8] = tz + sz * 0.15; SP[j + 9] = tx - sx * 0.15; SP[j + 10] = ty - sy * 0.15; SP[j + 11] = tz - sz * 0.15;
+        const sb = Math.min(1, r * 1.6) * 0.9, cr = this.pCol[i3] * sb, cg = this.pCol[i3 + 1] * sb, cb = this.pCol[i3 + 2] * sb;
+        SC[j] = SC[j + 3] = cr; SC[j + 1] = SC[j + 4] = cg; SC[j + 2] = SC[j + 5] = cb; for (let q = 6; q < 12; q++) SC[j + q] = 0;
       }
       const ga = this.pts.geometry.attributes, sa = this.streak.geometry.attributes;
       ga.position.needsUpdate = true; ga.color.needsUpdate = true; ga.aSize.needsUpdate = true; ga.aAlpha.needsUpdate = true;

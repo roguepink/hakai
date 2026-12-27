@@ -97,9 +97,9 @@ export const Game = {
     this._muz.style.cssText = 'position:fixed;left:0;bottom:0;width:240px;height:200px;margin-left:-120px;margin-bottom:-110px;pointer-events:none;z-index:8;opacity:0;mix-blend-mode:screen;background:radial-gradient(closest-side,rgba(255,236,190,.95),rgba(255,170,70,.45) 45%,rgba(255,140,40,0) 100%);';
     document.body.appendChild(this._muz);
     this._vig = document.createElement('div');
-    this._vig.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse 75% 62% at 50% 50%,rgba(0,0,0,0) 58%,rgba(0,0,0,.42) 100%);';
+    this._vig.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;background:radial-gradient(ellipse 82% 70% at 50% 50%,rgba(0,0,0,0) 62%,rgba(0,0,0,.6) 100%);';   // 濃さは 面の 明るさで 決める(暗い面は 出さない)
     this._heat = document.createElement('div');
-    this._heat.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse 80% 66% at 50% 50%,rgba(0,0,0,0) 55%,var(--hc,#ff7a1a) 100%);';
+    this._heat.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;background:radial-gradient(ellipse 84% 70% at 50% 50%,rgba(0,0,0,0) 58%,var(--hc,#ff7a1a) 112%);';   // ふつうの 重ね方(安いスマホでも 軽い・明るい面でも 見える)
     document.body.appendChild(this._vig); document.body.appendChild(this._heat);
     this._heatK = 0; this._heatTier = 0;
     World.events = {
@@ -168,6 +168,7 @@ export const Game = {
     World.load(K);
     this._makeMarks();
     this._makeHalos();
+    if (this._vig) { const sp = (st.light && st.light.skyPower != null) ? st.light.skyPower : 0.8; this._vig.style.opacity = sp < 0.6 ? 0 : Math.min(0.5, (sp - 0.55) * 1.0).toFixed(2); }
     Engine.setCamera(Object.assign({}, st.camera, areas[0].camera)); Engine.setLight(st.light);
     Engine.camera.near = (st.camera && st.camera.near) || 0.45; Engine.camera.updateProjectionMatrix(); World.camPos = Engine.camera.position;   // カメラに 近すぎる かけらを 消すため   // 目の前まで飛んできた破片で 画面がふさがらないように
     const s = st.spot || {}; this.spot.position.fromArray(s.pos || [0, 3, -5]); this.spot.target.position.fromArray(s.target || [0, 0, -6]);
@@ -439,7 +440,7 @@ export const Game = {
     if (!last) {
       this.crumbleT = 1.5; this._sinkAt = 0.5;
       World.collapseArea(a, Engine.basePos); Engine.shake(1.5); Fx.flash(0.45); Engine.slowMo(0.6, 0.45, true); this._crumbleDust(a); Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.7 });
-      { const rc = this._roomCenter(); this._bigFx(rc, 0.6); this._lightPop(rc, 0xffe2b8, 26, 0.22); } Sound.play('clear_sting', { vol: 0.9 }); Audio.setSlow(true); this._unslowT = 0.6;
+      { this._bigAt = performance.now(); const rc = this._roomCenter(); this._bigFx(rc, 0.6); this._lightPop(rc, 0xffe2b8, 26, 0.22); } Sound.play('clear_sting', { vol: 0.9 }); Audio.setSlow(true); this._unslowT = 0.6;
       UI.big(perfect ? 'パーフェクト!' : 'エリア クリア!', perfect ? '+2000点' : '', 1.4);
       return;
     }
@@ -447,8 +448,8 @@ export const Game = {
     this.finale = true; this.crumbleT = 2.6; this._sinkAt = 1.25;
     const cam = Engine.camera, pv = new THREE.Vector3();
     World.collapseArea(a, Engine.basePos, true, (x, y, z) => { if (Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z) < 3) return 1; pv.set(x, y, z).project(cam); return Math.abs(pv.x) < 1.15 && Math.abs(pv.y) < 1.15 && pv.z < 1 ? 1 : 0; });   // カメラの すぐ近くの物も 見えている物として 崩す
-    Engine.shake(2.2); Fx.flash(0.6); Engine.slowMo(0.55, 0.5, true); Engine.hitStop(0.08); this._rumbleT = 2.4; Sound.play('rumble', { vol: 0.9 });
-    { const rc = this._roomCenter(); this._bigFx(rc, 1); this._lightPop(rc, 0xffe6c0, 32, 0.3); } Sound.play('mega_collapse', { vol: 1 }); Audio.setSlow(true); this._unslowT = 0.7;
+    Engine.shake(2.2); Fx.flash(0.6); Engine.slowMo(0.55, 0.5, true); Engine.hitStop(0.08); this._rumbleT = 2.4;
+    { this._bigAt = performance.now(); const rc = this._roomCenter(); this._bigFx(rc, 1); this._lightPop(rc, 0xffe6c0, 32, 0.3); } Audio.setSlow(true); this._unslowT = 0.7;
     setTimeout(() => { if (this.finale) { const c = this._roomCenter(4.5); Fx.wave(c, 9, 0xffc890, 0.9, 0.5); Fx.glow(_v.set(c.x, 2, c.z), 0xfff0d8, 6, 0.5, { power: 0.4, grow: 1, toCam: 2 }); } }, 450);
     for (let k = 0; k <= a; k++) this._crumbleDust(k, k === a ? 14 : 4);
     Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.9 }); Sound.play('pillar_crack', { vol: 0.8 });
@@ -518,7 +519,7 @@ export const Game = {
     { const f = this._camFrom, t = this._camTo, y0 = Math.atan2(f.l.x - f.p.x, f.l.z - f.p.z), y1 = Math.atan2(t.l.x - t.p.x, t.l.z - t.p.z); let d = Math.abs(y1 - y0) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; this._turnBig = d > 2.2; }
     this._midClear = false;
     Input.enabled = false; Input.clear();
-    setTimeout(() => { if (World.openTo(this.areaNo, this._camFrom.p)) { Engine.shake(1.0); Fx.flash(0.3); Sound.play('wall_burst', { vol: 1 }); Sound.play('explosion', { vol: 0.7 }); Fx.glow(_v.copy(this._camTo.p).lerp(this._camFrom.p, 0.5).setY(1.4), 0xffe0b8, 3, 0.35, { power: 0.5, grow: 1, toCam: 1 }); } }, 350);
+    setTimeout(() => { if (World.openTo(this.areaNo, this._camFrom.p)) { Engine.shake(1.0); Fx.flash(0.3); Sound.play('wall_burst', { vol: 1 }); Fx.glow(_v.copy(this._camTo.p).lerp(this._camFrom.p, 0.5).setY(1.4), 0xffe0b8, 3, 0.35, { power: 0.5, grow: 1, toCam: 1 }); } }, 350);
     if (N.spot) { const s = N.spot; this._spotTo = s; }
   },
   // エリアの明かり: 影の出る明かり(spot)と、points(2つまで。部屋の雰囲気の明かりを そのエリアへ 移す)
@@ -601,7 +602,7 @@ export const Game = {
       this._heatPulse = 1;
     }
     this._heatTier = tier;
-    const want = [0, 0.22, 0.32, 0.42, 0.5][tier] * (Engine.shakeWeak ? 0.5 : 1);
+    const want = [0, 0.3, 0.42, 0.52, 0.6][tier] * (Engine.shakeWeak ? 0.5 : 1);
     this._heatK += (want - this._heatK) * Math.min(1, dt * (want > this._heatK ? 6 : 2.5));
     this._heatPulse = Math.max(0, (this._heatPulse || 0) - dt * 2.5);
     const danger = play && this.areas && !this._passed && !(this.crumbleT > 0) && this.timeLeft < 5 && this.timeLeft > 0;
@@ -627,12 +628,16 @@ export const Game = {
   },
   _clearBursts() {
     const f = new THREE.Vector3().subVectors(Engine.baseLook, Engine.basePos).setY(0).normalize(), side = new THREE.Vector3(-f.z, 0, f.x);
-    const cols = [0xffd166, 0xffffff, 0xff7ad0, 0x7fe0ff, 0xffd166];
-    cols.forEach((col, k) => setTimeout(() => {
+    const sets = [[0xffd166, 0xff4d6d], [0x3ad8ff, 0xffffff], [0xff8ae0, 0xffd166], [0x7dff6a, 0x3ad8ff], [0xffd166, 0xff9f43]];
+    { const c0 = new THREE.Vector3().copy(Engine.basePos).addScaledVector(f, 3.2); c0.y = 2.6; Fx.confetti(c0, 170, 1.2); }   // 紙ふぶき(まず ばっと)
+    sets.forEach((pair, k) => setTimeout(() => {
       if (this.state !== 'finish' && this.state !== 'result') return;
       const p = new THREE.Vector3().copy(Engine.basePos).addScaledVector(f, 4.5 + Math.random() * 2).addScaledVector(side, (k % 2 ? 1 : -1) * (0.6 + Math.random() * 1.4)); p.y = 2.2 + Math.random() * 1.2;
-      Fx.burst(p, col, 80, { speed: 3.6, life: 1.3, gold: col === 0xffd166, white: 0.05 });
-      Fx.glow(p, col, 1.4, 0.3, { power: 0.45, grow: 1, toCam: 0 });
+      Fx.burst(p, pair[0], 32, { speed: 3.8, life: 1.3, gold: pair[0] === 0xffd166, white: 0 });   // 2色を まぜて ひらく
+      Fx.burst(p, pair[1], 18, { speed: 2.6, life: 1.5, gold: true, white: 0 });
+      Fx.sparks(p, 24, pair[0], { speed: 4.5, life: 0.7, up: 0.6, gravity: 0.5, streak: 0.05, size: 0.05 });
+      Fx.glow(p, pair[0], 1.6, 0.3, { power: 0.5, grow: 1, toCam: 0 });
+      Fx.confetti(p, 26, 0.8);
       Sound.play('clear_burst', { vol: 0.7, minGap: 0.05 });
     }, 120 + k * 260));
   },
@@ -729,10 +734,15 @@ export const Game = {
         this.collapses++; Sound.play('crumble', { vol: 1.0, dist: dd }); Sound.play('ceiling_fall', { vol: 0.85, dist: dd, minGap: 0.3 });
         setTimeout(() => Sound.play('rubble_trickle', { vol: 0.5, dist: dd + 2 }), 1300);
       }
-      Engine.shake(CONFIG.SHAKE_BIG); this._rumbleT = 1.2;
-      if (play && !(this.crumbleT > 0) && !this.finale) { this._bigFx(c, Math.min(1, (n - 25) / 80)); }
-      if (play) this._lightPop(c, 0xffd8a8, 22, 0.18);
-      if (play && Engine.slowMo(0.55, 0.42)) { Audio.setSlow(true); this._unslowT = 0.6; }
+      // 続けて 崩れるとき(1.5秒以内)は 文字と音だけ。スロー・寄り・光は 間をあける(10面が うるさくならないように)
+      const nowT = performance.now(), calm = nowT - (this._bigAt || -1e9) < 1500;
+      Engine.shake(calm ? CONFIG.SHAKE_BIG * 0.5 : CONFIG.SHAKE_BIG); this._rumbleT = calm ? 0.6 : 1.2;
+      if (!calm && play) {
+        this._bigAt = nowT;
+        if (!(this.crumbleT > 0) && !this.finale) this._bigFx(c, Math.min(1, (n - 25) / 80));
+        this._lightPop(c, 0xffd8a8, 22, 0.18);
+        if (Engine.slowMo(0.55, 0.42)) { Audio.setSlow(true); this._unslowT = 0.6; }
+      }
       if (play && !(this.crumbleT > 0) && !this.finale) UI.big(n >= 80 ? 'だいほうかい!' : 'くずれた!', 'gold', 1.1);   // クリアの 崩れの間は 出さない
     } else if (n >= 6 && play) { Sound.play('concrete', { vol: 0.7, dist: 6 }); Engine.shake(0.35); }
   },

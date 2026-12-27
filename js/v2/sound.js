@@ -44,6 +44,10 @@ const LAYERS = {
   glass_fine: [{ s: 'glass_rain', vol: 0.45, delay: 0.08, gap: 1.5 }], chandelier: [{ s: 'glass_rain', vol: 0.6, delay: 0.15, gap: 1.5 }, { s: '@sub', vol: 0.5 }], aquarium: [{ s: 'glass_rain', vol: 0.4, delay: 0.05, gap: 1.5 }],
   explosion: [], mega_collapse: [],
 };
+// 見せ場の 大きな音: スローの こもり・低い音に しない(頭の「ドーン」を 明るく)
+const BRIGHT = new Set(['room_collapse', 'mega_collapse', 'wall_burst', 'explosion', 'clear_sting', 'target_down']);
+// いっぱいのとき 先に止めてよい 小さな音(がれき・かけら)
+const CHEAP = new Set(['debris', 'shards', 'rubble_trickle', 'concrete', 'wood', 'plastic', 'paper', 'soft', 'glass_small', 'casing', 'impact', 'bottle_break', 'ceramic_break', 'heavy_land', 'tire_bounce']);
 const PENTA = [0, 2, 4, 7, 9];
 const STEP = (k) => Math.pow(2, (PENTA[k % 5] + 12 * Math.floor(k / 5)) / 12);
 
@@ -139,7 +143,15 @@ export const Sound = {
     this._act = this._act.filter((a) => a.end > now);
     const same = this._act.filter((a) => a.name === src);
     if (same.length >= (MAXV[src] || 4)) { const o = same[0]; try { o.g.gain.setTargetAtTime(0, now, 0.03); o.s.stop(now + 0.15); } catch (e) {} o.end = 0; }
-    if (this._act.length >= 24) return false;
+    const ui = !!opt.ui, bright = BRIGHT.has(src);
+    if (!ui) {   // 合図(ui)は 数えない。いっぱいなら 古い がれきの音から 止める
+      const live = this._act.filter((a) => !a.ui);
+      if (live.length >= 24) {
+        const o = live.find((a) => CHEAP.has(a.name)) || (bright ? live.find((a) => !BRIGHT.has(a.name)) : null);
+        if (!o) return false;
+        try { o.g.gain.setTargetAtTime(0, now, 0.02); o.s.stop(now + 0.1); } catch (e) {} o.end = 0; this._act = this._act.filter((a) => a !== o);
+      }
+    }
     // 同じ種類が 続かないように
     let vi = (Math.random() * list.length) | 0;
     if (list.length > 1 && vi === this._lastV[src]) vi = (vi + 1 + ((Math.random() * (list.length - 1)) | 0)) % list.length;
@@ -148,20 +160,20 @@ export const Sound = {
     const s = c.createBufferSource(); s.buffer = it.b;
     const pv = PVAR[src] != null ? PVAR[src] : 0.14;
     let pitch = (opt.pitch || 1) * (1 + (Math.random() - 0.5) * pv);
-    if (Audio._slow && !opt.ui) pitch *= 0.72;
+    if (Audio._slow && !ui && !bright) pitch *= 0.72;
     s.playbackRate.value = pitch;
     const dist = Math.max(0, opt.dist || 0);
     // 同時に たくさん鳴っているときは 1つずつを 少し小さく(割れない)
-    const crowd = 1 / Math.sqrt(1 + Math.max(0, this._act.length - 6) * 0.12);
+    const crowd = ui ? 1 : 1 / Math.sqrt(1 + Math.max(0, this._act.length - 6) * 0.12);
     const g = c.createGain(); g.gain.value = (opt.vol != null ? opt.vol : 1) * it.k * (GAIN[src] || 1) * crowd * (0.92 + Math.random() * 0.16) / (1 + dist * 0.09);
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.max(1800, 18000 * Math.exp(-dist * 0.08)); lp.Q.value = 0.5;
     let out = lp;
     if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-0.7, Math.min(0.7, opt.pan || 0)); lp.connect(p); out = p; }
-    s.connect(lp); out.connect(g); g.connect(opt.ui ? Audio.sfxBus : this._bus());
+    s.connect(lp); out.connect(g); g.connect(ui || bright ? Audio.sfxBus : this._bus());   // 見せ場の音は こもりの道を 通さない
     if (this._rev && !opt.ui) { const w = c.createGain(); w.gain.value = Math.min(0.75, 0.18 + dist * 0.035); g.connect(w).connect(this._rev); }
     s.start(now);
     const end = now + it.b.duration / pitch + 0.05;
-    this._act.push({ name: src, s, g, end });
+    this._act.push({ name: src, s, g, end, ui });
     s.onended = () => { try { g.disconnect(); } catch (e) {} };
     return true;
   },
@@ -177,6 +189,7 @@ export const Sound = {
       o.connect(g).connect(bus); o.start(t); o.stop(t + dur + 0.05);
       o.onended = () => { try { g.disconnect(); } catch (e) {} };
     };
+    if (kind === '@sub') { if (t - (this._subT || -9) < 0.6 && v <= (this._subV || 0) * 1.3) return; this._subT = t; this._subV = v; }   // 地ひびきが 重なって 濁らないように
     const sl = Audio._slow ? 0.72 : 1;
     if (kind === '@kick') { one('sine', 150 * sl, 45, 0.11, 0.42 * v, 0.002); one('triangle', 300 * sl, 90, 0.05, 0.12 * v, 0.001); }   // 撃つ「ドン」
     else if (kind === '@thump') { one('sine', 110 * sl, 38, 0.16, 0.38 * v, 0.003); }   // 重い物が落ちた
