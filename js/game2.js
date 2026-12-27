@@ -53,7 +53,7 @@ const HITFX = {
   marble: { n: 10, c: 0xfff2d8, sp: 4, st: 0.025, g: 0xfff0d8, gs: 0.6, life: 0.32 },
   _:      { n: 9, c: 0xfff0d0, sp: 3.8, st: 0.022, g: 0xffe6c0, gs: 0.55, life: 0.3 },
 };
-const SLOW_SND = { vol: 0.8 };
+
 const SND = { plaster: 'concrete', concrete: 'concrete', ceil: 'concrete', wood: 'wood', metal: 'metal', plastic: 'plastic', fabric: 'soft', paper: 'paper', carpet: 'debris', glass: 'glass_big', lamp: 'glass_small', screen: 'tv_break', led: 'zap',
   marble: 'marble_crack', stone: 'concrete', gold: 'gold_clang', chrome: 'metal', paint: 'car_crush', rubber: 'soft', ceramic: 'ceramic_break', bottle: 'bottle_break', neon: 'neon' };
 
@@ -283,7 +283,7 @@ export const Game = {
     this._mT = (this._mT || 0) + dt;
     for (const m of this.marks) {
       const done = World.tgDone(m.t);
-      if (done && !m.done) { m.done = true; m.k = 1; Audio.play('star'); if (this.state === 'play' && !(this.crumbleT > 0)) { Engine.slowMo(0.35, 0.4); Fx.flash(0.25); Engine.shake(0.8); Fx.glow(m.s.position, 0xffd23a, 2.4, 0.45, { power: 0.8, grow: 1.4, toCam: 0.6 }); Fx.sparks(m.s.position, 40, 0xffd870, { speed: 5, life: 0.8, up: 0.9, gravity: 0.8, streak: 0.04 }); Engine.zoomPunch(2.2, 0.4); Sound.play('target_break', { vol: 0.9 }); const T = (this.areas[m.a] || {}).goal; UI.float(Engine.w / 2, Engine.h * 0.36, (T && T.target ? T.target : '大物') + ' げきは!', 'gold'); } }
+      if (done && !m.done) { m.done = true; m.k = 1; Audio.play('star'); if (this.state === 'play' && !(this.crumbleT > 0)) { Engine.slowMo(0.35, 0.4); Fx.flash(0.25); Engine.shake(0.8); Fx.glow(m.s.position, 0xffd23a, 2.4, 0.45, { power: 0.8, grow: 1.4, toCam: 0.6 }); Fx.sparks(m.s.position, 40, 0xffd870, { speed: 5, life: 0.8, up: 0.9, gravity: 0.8, streak: 0.04 }); Engine.zoomPunch(2.2, 0.4); Sound.play('target_down', { vol: 0.9 }); const T = (this.areas[m.a] || {}).goal; UI.float(Engine.w / 2, Engine.h * 0.36, (T && T.target ? T.target : '大物') + ' げきは!', 'gold'); } }
       if (m.done) { m.k -= dt * 3; m.s.scale.setScalar(Math.max(0, 0.075 * (1 + (1 - m.k)))); m.s.material.opacity = Math.max(0, m.k); m.s.visible = m.k > 0; continue; }
       m.s.visible = m.a === this.areaNo && this.state !== 'result' && !(this.moveT > 0 && this.moveT < this.moveDur * 0.55);   // 移る前半は 出さない(割れる前の 壁の上に 浮いて見える)
       m.s.position.y = m.y + Math.sin(this._mT * 4) * 0.08;
@@ -439,7 +439,7 @@ export const Game = {
     if (!last) {
       this.crumbleT = 1.5; this._sinkAt = 0.5;
       World.collapseArea(a, Engine.basePos); Engine.shake(1.5); Fx.flash(0.45); Engine.slowMo(0.6, 0.45, true); this._crumbleDust(a); Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.7 });
-      this._bigFx(this._roomCenter(), 0.6); Sound.play('clear_sting', { vol: 0.9 }); Sound.play('slowmo_in', SLOW_SND);
+      { const rc = this._roomCenter(); this._bigFx(rc, 0.6); this._lightPop(rc, 0xffe2b8, 26, 0.22); } Sound.play('clear_sting', { vol: 0.9 }); Audio.setSlow(true); this._unslowT = 0.6;
       UI.big(perfect ? 'パーフェクト!' : 'エリア クリア!', perfect ? '+2000点' : '', 1.4);
       return;
     }
@@ -448,7 +448,7 @@ export const Game = {
     const cam = Engine.camera, pv = new THREE.Vector3();
     World.collapseArea(a, Engine.basePos, true, (x, y, z) => { if (Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z) < 3) return 1; pv.set(x, y, z).project(cam); return Math.abs(pv.x) < 1.15 && Math.abs(pv.y) < 1.15 && pv.z < 1 ? 1 : 0; });   // カメラの すぐ近くの物も 見えている物として 崩す
     Engine.shake(2.2); Fx.flash(0.6); Engine.slowMo(0.55, 0.5, true); Engine.hitStop(0.08); this._rumbleT = 2.4;
-    this._bigFx(this._roomCenter(), 1); Sound.play('finale_boom', { vol: 1 }); Sound.play('slowmo_in', SLOW_SND);
+    { const rc = this._roomCenter(); this._bigFx(rc, 1); this._lightPop(rc, 0xffe6c0, 32, 0.3); } Sound.play('mega_collapse', { vol: 1 }); Audio.setSlow(true); this._unslowT = 0.7;
     setTimeout(() => { if (this.finale) { const c = this._roomCenter(4.5); Fx.wave(c, 9, 0xffc890, 0.9, 0.5); Fx.glow(_v.set(c.x, 2, c.z), 0xfff0d8, 6, 0.5, { power: 0.4, grow: 1, toCam: 2 }); } }, 450);
     for (let k = 0; k <= a; k++) this._crumbleDust(k, k === a ? 14 : 4);
     Sound.play('room_collapse', { vol: 1 }); Sound.play('crumble', { vol: 0.9 }); Sound.play('pillar_crack', { vol: 0.8 });
@@ -492,7 +492,8 @@ export const Game = {
       Score.score += Math.round(this.timeLeft) * 400;
       UI.big('クリア!', '+' + (Math.round(this.timeLeft) * 500) + '点', 1.8);
       Audio.play('perfect');
-      for (let k = 0; k < 4; k++) { _v.set(Engine.basePos.x, 1.4 + Math.random(), Engine.basePos.z).addScaledVector(_v2.subVectors(Engine.baseLook, Engine.basePos).setY(0).normalize(), 3 + Math.random() * 3); _v.x += (Math.random() - 0.5) * 2; Fx.sparks(_v, 40, k % 2 ? 0xffd166 : 0xffffff, { speed: 3, gravity: 0.5, up: 1.2, life: 1.2 }); }
+      for (let k = 0; k < 4; k++) { _v.set(Engine.basePos.x, 1.4 + Math.random(), Engine.basePos.z).addScaledVector(_v2.subVectors(Engine.baseLook, Engine.basePos).setY(0).normalize(), 3 + Math.random() * 3); _v.x += (Math.random() - 0.5) * 2; Fx.sparks(_v, 40, k % 2 ? 0xffd166 : 0xffffff, { speed: 3, gravity: 0.5, up: 1.2, life: 1.2, streak: 0.04 }); }
+      this._clearBursts();
       this.finish(true); return;
     }
     const N = this.areas[a + 1];
@@ -596,7 +597,6 @@ export const Game = {
     const play = this.state === 'play' && !(this.moveT > 0);
     const c = play ? Score.combo : 0, tier = c >= 100 ? 4 : c >= 50 ? 3 : c >= 25 ? 2 : c >= 10 ? 1 : 0;
     if (tier > this._heatTier && play) {
-      Sound.play('combo_up', { vol: 0.7, pitch: 1 + (tier - 1) * 0.12 });
       const el = document.getElementById('combo'); if (el && el.animate) el.animate([{ transform: 'scale(1.6)', color: '#fff' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,1.6,.4,1)' });
       this._heatPulse = 1;
     }
@@ -604,9 +604,11 @@ export const Game = {
     const want = [0, 0.22, 0.32, 0.42, 0.5][tier] * (Engine.shakeWeak ? 0.5 : 1);
     this._heatK += (want - this._heatK) * Math.min(1, dt * (want > this._heatK ? 6 : 2.5));
     this._heatPulse = Math.max(0, (this._heatPulse || 0) - dt * 2.5);
-    const col = ['#ff7a1a', '#ff7a1a', '#ff5a2a', '#ff3a6a', '#ffc23a'][tier];
+    const danger = play && this.areas && !this._passed && !(this.crumbleT > 0) && this.timeLeft < 5 && this.timeLeft > 0;
+    const col = danger ? '#ff1e1e' : ['#ff7a1a', '#ff7a1a', '#ff5a2a', '#ff3a6a', '#ffc23a'][tier];
     if (col !== this._heatCol) { this._heatCol = col; this._heat.style.setProperty('--hc', col); }
-    const o = Math.min(0.8, this._heatK * (1 + 0.15 * Math.sin(performance.now() / 160)) + this._heatPulse * 0.3);
+    let o = Math.min(0.8, this._heatK * (1 + 0.15 * Math.sin(performance.now() / 160)) + this._heatPulse * 0.3);
+    if (danger) { const ph = this.timeLeft % 1; o = Math.max(o, (Engine.shakeWeak ? 0.25 : 0.45) * Math.pow(ph, 3)); }   // 1秒ごとに どくん(時計の 音と そろう)
     if (Math.abs(o - (this._heatO || 0)) > 0.01) { this._heatO = o; this._heat.style.opacity = o.toFixed(3); }
   },
   // ---------- 着弾の 光と火花(素材ごと) ----------
@@ -622,6 +624,21 @@ export const Game = {
       if (res.lamp) Fx.flash(0.08);
     }
     if (res.n >= 10) Fx.glow(p, 0xffe2b8, 1.4 + big, 0.2, { power: 0.6, grow: 1.0, toCam: 0.4 });   // 大きく こわした
+  },
+  _clearBursts() {
+    const f = new THREE.Vector3().subVectors(Engine.baseLook, Engine.basePos).setY(0).normalize(), side = new THREE.Vector3(-f.z, 0, f.x);
+    const cols = [0xffd166, 0xffffff, 0xff7ad0, 0x7fe0ff, 0xffd166];
+    cols.forEach((col, k) => setTimeout(() => {
+      if (this.state !== 'finish' && this.state !== 'result') return;
+      const p = new THREE.Vector3().copy(Engine.basePos).addScaledVector(f, 4.5 + Math.random() * 2).addScaledVector(side, (k % 2 ? 1 : -1) * (0.6 + Math.random() * 1.4)); p.y = 2.2 + Math.random() * 1.2;
+      Fx.burst(p, col, 80, { speed: 3.6, life: 1.3, gold: col === 0xffd166, white: 0.05 });
+      Fx.glow(p, col, 1.4, 0.3, { power: 0.45, grow: 1, toCam: 0 });
+      Sound.play('clear_burst', { vol: 0.7, minGap: 0.05 });
+    }, 120 + k * 260));
+  },
+  // 部屋の明かりが 一瞬 はじける(銃口用の 明かりを 借りる)
+  _lightPop(c, color, power, sec) {
+    const L = Engine.points[0]; L.position.set(c.x, Math.max(1.2, c.y || 0), c.z); L.color.set(color); L.intensity = power; L.distance = 9; this._flashT = this._flashMax = sec; this._flashI = power;
   },
   // 大きな崩れ・部屋クリアの 見せ場: 光・床を走る 輪・ほこりの 輪・寄る
   _bigFx(c, k) {
@@ -670,7 +687,7 @@ export const Game = {
     const glassy = top === 'glass' || top === 'bottle', metalish = top === 'metal' || top === 'chrome' || top === 'gold' || top === 'paint';
     Dust.puff(h.point, Math.min(18, (metalish ? 2 : 5) + rn), { color: M.dust, size: 0.45 + Math.min(0.55, rn * 0.045), alpha: glassy ? 0.15 : metalish ? 0.35 : 0.62, life: 2.6, dir: h.normal, speed: 1.1 });
     this._hitFx(h.point, h.normal, top, rn, res);
-    Engine.points[0].position.copy(h.point).addScaledVector(h.normal, 0.35); Engine.points[0].color.set((HITFX[top] || HITFX._).g); Engine.points[0].intensity = metalish || res.lamp || res.byMat.screen ? 16 : 10; Engine.points[0].distance = 5; this._flashT = 0.07;
+    Engine.points[0].position.copy(h.point).addScaledVector(h.normal, 0.35); Engine.points[0].color.set((HITFX[top] || HITFX._).g); Engine.points[0].intensity = this._flashI = metalish || res.lamp || res.byMat.screen ? 16 : 10; Engine.points[0].distance = 5; this._flashT = this._flashMax = 0.08;
     if (!play) return;
     const snd = res.glass ? 'glass_big' : res.crackGlass && top === 'glass' ? 'glass_small' : SND[top] || 'concrete';   // ガラスは 1発目 ひび(小さい音)・2発目 割れる
     Sound.play(snd, { vol: 0.9, dist, pan, minGap: 0.04 });
@@ -681,6 +698,7 @@ export const Game = {
     if (res.pillar) Sound.play('pillar_crack', { vol: 0.9, dist, pan, minGap: 0.2 });
     if (res.rack) Sound.play('electric_big', { vol: 0.7, dist, pan, minGap: 0.3 });
     if (res.n >= 6) Sound.play('debris', { vol: 0.45, dist: dist + 2, pan, minGap: 0.15 });
+    if (Sound.hit) Sound.hit(res.n, { dist, pan });   // 音係: 1発で こわれた数に 合わせて 重さを 足す
     Engine.shake(Math.min(0.6, 0.07 + res.n * 0.03));   // 1発ごとの 手ごたえ(欠けただけでも 少し ゆれる)
     if (res.n >= 8 || res.glass) Engine.hitStop(0.035);
     if (res.n >= 14) Engine.zoomPunch(Math.min(2.5, 0.8 + res.n * 0.05), 0.22);
@@ -711,8 +729,9 @@ export const Game = {
         setTimeout(() => Sound.play('rubble_trickle', { vol: 0.5, dist: dd + 2 }), 1300);
       }
       Engine.shake(CONFIG.SHAKE_BIG); this._rumbleT = 1.2;
-      if (play && !(this.crumbleT > 0) && !this.finale) { this._bigFx(c, Math.min(1, (n - 25) / 80)); Sound.play('big_boom', { vol: 0.9, minGap: 0.4 }); }
-      if (play && Engine.slowMo(0.55, 0.42)) { Audio.setSlow(true); this._unslowT = 0.6; Sound.play('slowmo_in', SLOW_SND); }
+      if (play && !(this.crumbleT > 0) && !this.finale) { this._bigFx(c, Math.min(1, (n - 25) / 80)); }
+      if (play) this._lightPop(c, 0xffd8a8, 22, 0.18);
+      if (play && Engine.slowMo(0.55, 0.42)) { Audio.setSlow(true); this._unslowT = 0.6; }
       if (play && !(this.crumbleT > 0) && !this.finale) UI.big(n >= 80 ? 'だいほうかい!' : 'くずれた!', 'gold', 1.1);   // クリアの 崩れの間は 出さない
     } else if (n >= 6 && play) { Sound.play('concrete', { vol: 0.7, dist: 6 }); Engine.shake(0.35); }
   },
@@ -815,7 +834,7 @@ export const Game = {
       if (steps === 3) this.acc = 0;
       UI.update(realDt, this.state === 'pause');
       Fx.update(dt, realDt); if (World.state) Fx.glassCrackSync(World.state);
-      if (this._flashT > 0) { this._flashT -= realDt; if (this._flashT <= 0) Engine.points[0].intensity = 0; }
+      if (this._flashT > 0) { this._flashT -= realDt; Engine.points[0].intensity = this._flashT <= 0 ? 0 : (this._flashI || 6) * Math.pow(this._flashT / (this._flashMax || 0.07), 1.5); }   // すっと 消える
       this._updateMarks(realDt);
       this._updateHeat(realDt);
       this._updateHalos(realDt);
