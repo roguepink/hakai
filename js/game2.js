@@ -447,7 +447,7 @@ export const Game = {
     this.finale = true; this.crumbleT = 2.6; this._sinkAt = 1.25;
     const cam = Engine.camera, pv = new THREE.Vector3();
     World.collapseArea(a, Engine.basePos, true, (x, y, z) => { if (Math.hypot(x - cam.position.x, y - cam.position.y, z - cam.position.z) < 3) return 1; pv.set(x, y, z).project(cam); return Math.abs(pv.x) < 1.15 && Math.abs(pv.y) < 1.15 && pv.z < 1 ? 1 : 0; });   // カメラの すぐ近くの物も 見えている物として 崩す
-    Engine.shake(2.2); Fx.flash(0.6); Engine.slowMo(0.55, 0.5, true); Engine.hitStop(0.08); this._rumbleT = 2.4;
+    Engine.shake(2.2); Fx.flash(0.6); Engine.slowMo(0.55, 0.5, true); Engine.hitStop(0.08); this._rumbleT = 2.4; Sound.play('rumble', { vol: 0.9 });
     { const rc = this._roomCenter(); this._bigFx(rc, 1); this._lightPop(rc, 0xffe6c0, 32, 0.3); } Sound.play('mega_collapse', { vol: 1 }); Audio.setSlow(true); this._unslowT = 0.7;
     setTimeout(() => { if (this.finale) { const c = this._roomCenter(4.5); Fx.wave(c, 9, 0xffc890, 0.9, 0.5); Fx.glow(_v.set(c.x, 2, c.z), 0xfff0d8, 6, 0.5, { power: 0.4, grow: 1, toCam: 2 }); } }, 450);
     for (let k = 0; k <= a; k++) this._crumbleDust(k, k === a ? 14 : 4);
@@ -518,7 +518,7 @@ export const Game = {
     { const f = this._camFrom, t = this._camTo, y0 = Math.atan2(f.l.x - f.p.x, f.l.z - f.p.z), y1 = Math.atan2(t.l.x - t.p.x, t.l.z - t.p.z); let d = Math.abs(y1 - y0) % (Math.PI * 2); if (d > Math.PI) d = Math.PI * 2 - d; this._turnBig = d > 2.2; }
     this._midClear = false;
     Input.enabled = false; Input.clear();
-    setTimeout(() => { if (World.openTo(this.areaNo, this._camFrom.p)) { Engine.shake(1.0); Fx.flash(0.3); Sound.play('wall_burst', { vol: 1 }); } }, 350);
+    setTimeout(() => { if (World.openTo(this.areaNo, this._camFrom.p)) { Engine.shake(1.0); Fx.flash(0.3); Sound.play('wall_burst', { vol: 1 }); Sound.play('explosion', { vol: 0.7 }); Fx.glow(_v.copy(this._camTo.p).lerp(this._camFrom.p, 0.5).setY(1.4), 0xffe0b8, 3, 0.35, { power: 0.5, grow: 1, toCam: 1 }); } }, 350);
     if (N.spot) { const s = N.spot; this._spotTo = s; }
   },
   // エリアの明かり: 影の出る明かり(spot)と、points(2つまで。部屋の雰囲気の明かりを そのエリアへ 移す)
@@ -701,7 +701,8 @@ export const Game = {
     if (Sound.hit) Sound.hit(res.n, { dist, pan });   // 音係: 1発で こわれた数に 合わせて 重さを 足す
     Engine.shake(Math.min(0.6, 0.07 + res.n * 0.03));   // 1発ごとの 手ごたえ(欠けただけでも 少し ゆれる)
     if (res.n >= 8 || res.glass) Engine.hitStop(0.035);
-    if (res.n >= 14) Engine.zoomPunch(Math.min(2.5, 0.8 + res.n * 0.05), 0.22);
+    if (res.glitter && res.glass >= 18) Sound.play('glass_rain', { vol: Math.min(1, 0.5 + res.glass * 0.01), dist, pan, minGap: 0.5 });   // ガラスが 一気に 降る
+    if ((res.byMat.paint || 0) + (res.byMat.metal || 0) + (res.byMat.chrome || 0) >= 5) Sound.play('metal_crush', { vol: 0.8, dist, pan, minGap: 0.35 });   // 車・金庫が ひしゃげる
     if (res.glitter) for (const g of res.glitter) {   // ガラスが 割れた: きらきら光る 小さな粒が 飛び散る
       _v.set(g[0], g[1], g[2]); const n = Math.min(48, 16 + g[3] * 2);
       Fx.sparks(_v, n, 0xffffff, { speed: 3.2, gravity: 0.9, up: 0.7, life: 1.0, normal: h.normal, tw: 1, size: 0.035, streak: 0.012 });
@@ -745,6 +746,7 @@ export const Game = {
       const lb = World.bodies[World.body[i]], ls = lb && lb.landSnd;
       if (ls && speed > 3 && !lb._landed) { lb._landed = true; Sound.play(ls, { vol: 1, dist, minGap: 0.3 }); }   // 落ちたときの音(シャンデリアなど・1回)
       if (big) Sound.play('heavy_land', { vol: Math.min(1, 0.3 + speed * 0.08), dist, minGap: 0.06 });
+      if (vol > 0.08 && speed > 5) Sound.play('debris_big', { vol: Math.min(1, 0.4 + vol * 3), dist, minGap: 0.25 });   // 重い がれき
       else Sound.play(mat === 'glass' || mat === 'lamp' ? 'shards' : 'debris', { vol: 0.35, dist, minGap: 0.08 });
       if (big && speed > 5) Engine.shake(Math.min(0.4, vol * 4));
       const mm = mat === 'metal' || mat === 'chrome' || mat === 'paint' || mat === 'gold';
