@@ -754,7 +754,7 @@ export const Game = {
     // 強く落ちた重い物は 下の物を少し壊し、自分も割れる
     const st = M.st;
     if ((st && speed > 3.5 && Math.random() < 0.8) || (big && speed > 6.5 && Math.random() < 0.5)) {
-      if (big && speed > 6.5) World.blast(_v.set(p.x, p.y - 0.05, p.z), UP, 0.26, { max: 3, power: 0.4 });
+      if (big && speed > 6.5) World.blast(_v.set(p.x, p.y - 0.05, p.z), UP, 0.26, { max: 3, power: 0.4, noFlash: true });
       World._pulverize(i, p, UP, 0.45); d.dead = true;
     }
   },
